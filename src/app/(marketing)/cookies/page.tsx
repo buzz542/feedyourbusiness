@@ -19,11 +19,15 @@ export default function Page() {
             removed when you sign out.
           </li>
           <li>
-            The sign-in check (the same name, ending in -code-verifier). It is set when you ask for
-            a sign-in link and used once to finish signing in.
+            The sign-in check (the same name, ending in -code-verifier). It is set when you create
+            an account or ask for a password reset link, and used once to finish.
           </li>
         </ul>
-        <p>Both are set only when you sign in, and only on our own site.</p>
+        <p>
+          Both are set only when you sign in, create an account or reset your password, and only on
+          our own site. They are strictly necessary for signing in, so the law does not require us
+          to ask for consent to them.
+        </p>
       </Section>
     </LegalDraft>
   );

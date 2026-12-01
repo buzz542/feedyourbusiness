@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { LegalDraft, Section } from "../_components/legal-draft";
 
 export const metadata: Metadata = { title: "Terms" };
 
-/** Terms of service (docs/PLAN.md 2.4, 12.9), drafted for the solicitor. */
+/** Terms of service (docs/PLAN.md 2.4, 12.9), in force from launch. */
 export default function Page() {
   return (
     <LegalDraft title="Terms">
       <p>
-        These terms are between you and FeedYourBusiness. Our trading name, address and contact
-        email are added here before launch.
+        These terms are between you and FeedYourBusiness. You can reach us at{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+          {CONTACT_EMAIL}
+        </a>
+        .
       </p>
       <Section id="who" title="Who can use FeedYourBusiness">
         <p>
@@ -54,9 +58,21 @@ export default function Page() {
       </Section>
       <Section id="cooling-off" title="Your right to cancel and refunds">
         <p>
-          When you start your trial you ask us to start the service straight away. The wording of
-          that request, and your rights to cancel and to a refund, are being reviewed by our
-          solicitor and are set out here before we take any payment.
+          If you are a consumer in the UK, you can cancel within 14 days of your first payment and
+          get a refund. When you start your trial you ask us to start the service straight away, so
+          if you cancel within those 14 days we refund what you paid, less a fair amount for the
+          days you have used.
+        </p>
+        <p>
+          To cancel, use Settings or email us. To ask for a refund, email us at{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+            {CONTACT_EMAIL}
+          </a>{" "}
+          within those 14 days. We refund to the card you paid with, within 14 days of your request.
+        </p>
+        <p>
+          After those 14 days, canceling stops the next charge, and we do not refund part of a month
+          you have already paid for, except where the law says we must.
         </p>
       </Section>
       <Section id="ending" title="Ending your account">

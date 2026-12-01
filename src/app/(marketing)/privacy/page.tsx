@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { isLaunchSource, sources } from "@/sources/registry";
 import type { CollectSource } from "@/sources/types";
 import { DataProviderNotice } from "../_components/data-provider-notice";
@@ -10,7 +11,7 @@ import { listInWords } from "../_components/source-list";
 export const metadata: Metadata = { title: "Privacy notice" };
 
 /**
- * The privacy notice (docs/PLAN.md 2.3, 12.9), drafted for the solicitor: for people who use
+ * The privacy notice (docs/PLAN.md 2.3, 12.9), in force from launch: for people who use
  * FeedYourBusiness, and the Article 14 notice for people whose public posts it shows. Processors, sources
  * and vendors come from the code (tests compare the lists).
  */
@@ -24,8 +25,12 @@ export default function Page() {
       <p>
         FeedYourBusiness shows makers of software public posts where people ask for a tool like
         theirs, so they can reply in their own words. This notice explains what personal data we
-        handle, why, and your rights. FeedYourBusiness is the controller. Our trading name, address
-        and contact email are added here before launch.
+        handle, why, and your rights. FeedYourBusiness is the controller. You can contact us about
+        your data at{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+          {CONTACT_EMAIL}
+        </a>
+        .
       </p>
 
       <Section id="authors" title="If you wrote a public post we show">

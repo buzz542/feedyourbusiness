@@ -78,7 +78,7 @@ describe("every legal page", () => {
       expect(footer).toContain(`href="${href}"`);
   });
 
-  it("passes the copy gate as rendered, and says it is a draft", () => {
+  it("passes the copy gate as rendered, is in force, and has no placeholders left (launch, 2 Dec 2026)", () => {
     const claims = claimNumbers(readFileSync("docs/claims.md", "utf8"));
     for (const [name, Page] of [
       ["privacy", Privacy],
@@ -87,8 +87,36 @@ describe("every legal page", () => {
       ["cookies", Cookies],
     ] as const) {
       const t = text(renderToStaticMarkup(<Page />));
-      expect(t, name).toContain("Draft for legal review.");
+      expect(t, name).not.toContain("Draft for legal review");
+      expect(t, name).not.toMatch(/before launch|solicitor|to be confirmed/i);
+      expect(t, name).toContain("Last updated 2 December 2026.");
       expect(checkCopy([{ text: t, line: 1 }], name, loadDenylist(), claims), name).toEqual([]);
     }
+  });
+
+  it("names who runs the service and how to reach them, in the terms and the privacy notice", () => {
+    for (const Page of [Privacy, Terms]) {
+      const t = text(renderToStaticMarkup(<Page />));
+      expect(t).toContain("tobyburrows1@icloud.com");
+    }
+  });
+
+  it("sets out the 14-day right to cancel and how refunds work", () => {
+    const t = text(renderToStaticMarkup(<Terms />));
+    expect(t).toContain("14 days");
+    expect(t).toMatch(/refund/i);
+    expect(t).toMatch(/days you have used/);
+  });
+
+  it("describes the code-verifier cookie as used by password reset links, not sign-in links", () => {
+    const t = text(renderToStaticMarkup(<Cookies />));
+    expect(t).toContain("password reset link");
+    expect(t).not.toContain("ask for a sign-in link");
+  });
+
+  it("shows the contact email in the footer, and no placeholder about launch", () => {
+    const footer = text(renderToStaticMarkup(<SiteFooter />));
+    expect(footer).toContain("tobyburrows1@icloud.com");
+    expect(footer).not.toMatch(/before launch/i);
   });
 });

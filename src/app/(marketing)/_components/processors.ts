@@ -51,8 +51,9 @@ export const PROCESSORS: readonly Processor[] = [
   {
     name: "Bright Data",
     purpose: "collecting public Reddit pages for us",
-    where: "Israel, to be confirmed with Bright Data before Reddit collection is switched on",
-    transfer: "the UK's adequacy decision for Israel, if processing runs there",
+    where: "Israel, and other countries where Bright Data runs its systems",
+    transfer:
+      "the UK's adequacy decision for Israel, and the UK international data transfer addendum elsewhere",
     hosts: [],
   },
 ];

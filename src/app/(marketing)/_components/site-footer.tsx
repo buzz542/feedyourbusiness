@@ -49,8 +49,14 @@ export function SiteFooter({ signedIn = false }: { signedIn?: boolean }) {
           </ul>
         </nav>
       </div>
-      {/* UK e-commerce rules need a trading name, a geographic address and a monitored email here. */}
-      <p className="mt-6">Trading name, address and contact email are added before launch.</p>
+      {/* UK e-commerce rules want a trading name, a geographic address and a monitored email here.
+          No trading name yet (the founder, 1 Dec 2026); the address is still to come. */}
+      <p className="mt-6">
+        Contact:{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink hover:underline">
+          {CONTACT_EMAIL}
+        </a>
+      </p>
     </footer>
   );
 }
