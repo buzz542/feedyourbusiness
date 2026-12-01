@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { LegalDraft, Section } from "../_components/legal-draft";
 
-export const metadata: Metadata = { title: "Cookies" };
+export const metadata: Metadata = {
+  title: "Cookies",
+  description:
+    "The only cookies FeedYourBusiness sets are the ones signing in needs. No advertising or tracking cookies.",
+  alternates: { canonical: "/cookies" },
+};
 
 /** Cookies (docs/PLAN.md 2.3.9, 12.9): essential only, each one listed. */
 export default function Page() {

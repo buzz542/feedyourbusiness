@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Where posts come from",
   description:
     "Every source FeedYourBusiness collects from, how, and for how long, including our Reddit data provider.",
+  alternates: { canonical: "/sources" },
 };
 
 /** The sources page (docs/PLAN.md 4.2, 9.6 item 4, D12): exactly the registry, nothing hidden. */

@@ -5,6 +5,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Pricing",
   description: "One plan, £39 a month, tax included where it applies, with a 3-day trial for £1.",
+  alternates: { canonical: "/pricing" },
 };
 
 /**

@@ -3,7 +3,12 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { LegalDraft, Section } from "../_components/legal-draft";
 
-export const metadata: Metadata = { title: "Terms" };
+export const metadata: Metadata = {
+  title: "Terms",
+  description:
+    "The terms for using FeedYourBusiness: who can use it, the price and trial, canceling, and refunds.",
+  alternates: { canonical: "/terms" },
+};
 
 /** Terms of service (docs/PLAN.md 2.4, 12.9), in force from launch. */
 export default function Page() {

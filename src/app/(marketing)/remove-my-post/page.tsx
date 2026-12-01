@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Remove my post",
   description:
     "Ask FeedYourBusiness to delete the posts we hold from you on a platform and never store your posts from it again.",
+  alternates: { canonical: "/remove-my-post" },
 };
 
 /** One option per source the form takes, labeled with the registry's display name. */

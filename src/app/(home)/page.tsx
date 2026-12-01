@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
 import { isLaunchOpen } from "@/lib/launch";
+import { SOFTWARE_APPLICATION } from "@/lib/seo";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
 
 const DESCRIPTION =
@@ -11,6 +12,7 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: { absolute: "FeedYourBusiness: find people already asking for what you built" },
   description: DESCRIPTION,
+  alternates: { canonical: "/" },
 };
 
 const EXAMPLE_BEFORE = "Does anyone know a tool that ";
@@ -181,6 +183,11 @@ function AppPreview() {
 export default function Home() {
   return (
     <div className="flex flex-col gap-28 pb-8">
+      {/* What the product is, for search engines (src/lib/seo.ts). Our own constant, not user input. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_APPLICATION) }}
+      />
       <section
         aria-labelledby="hero"
         className="grid items-center gap-12 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:pt-16"

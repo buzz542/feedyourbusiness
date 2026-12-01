@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import { LegalDraft, Section } from "../_components/legal-draft";
 
-export const metadata: Metadata = { title: "Acceptable use" };
+export const metadata: Metadata = {
+  title: "Acceptable use",
+  description:
+    "How to use FeedYourBusiness well: reply in your own words, say you built it, and follow each platform's rules.",
+  alternates: { canonical: "/acceptable-use" },
+};
 
-/** The acceptable use policy (docs/PLAN.md 2.2.4, 12.9), drafted for the solicitor. */
+/** The acceptable use policy (docs/PLAN.md 2.2.4, 12.9), in force from launch. */
 export default function Page() {
   return (
     <LegalDraft title="Acceptable use">

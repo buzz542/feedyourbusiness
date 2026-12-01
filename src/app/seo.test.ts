@@ -47,3 +47,40 @@ describe("search description and name", () => {
     expect(metadata.openGraph).toMatchObject({ siteName: "FeedYourBusiness" });
   });
 });
+
+describe("each public page names its own address on feedyourbusiness.app", () => {
+  // The site also answers at vercel.app addresses: the canonical tag tells search engines which
+  // address is the real one, so they never count the same page twice.
+  it.each([
+    ["/", () => import("./(home)/page")],
+    ["/pricing", () => import("./(marketing)/pricing/page")],
+    ["/sources", () => import("./(marketing)/sources/page")],
+    ["/terms", () => import("./(marketing)/terms/page")],
+    ["/privacy", () => import("./(marketing)/privacy/page")],
+    ["/cookies", () => import("./(marketing)/cookies/page")],
+    ["/acceptable-use", () => import("./(marketing)/acceptable-use/page")],
+    ["/remove-my-post", () => import("./(marketing)/remove-my-post/page")],
+  ] as const)("%s has a canonical address and a description", async (path, load) => {
+    const { metadata } = await load();
+    expect(metadata.alternates?.canonical).toBe(path);
+    expect(String(metadata.description ?? "").length).toBeGreaterThan(40);
+  });
+});
+
+describe("structured data on the homepage", () => {
+  it("describes FeedYourBusiness as a web app with its real price, and nothing invented", async () => {
+    const { SOFTWARE_APPLICATION } = await import("@/lib/seo");
+    expect(SOFTWARE_APPLICATION).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: "FeedYourBusiness",
+      url: "https://feedyourbusiness.app",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      offers: { "@type": "Offer", price: "39", priceCurrency: "GBP" },
+    });
+    // No ratings, reviews or user counts: we have none to show.
+    const json = JSON.stringify(SOFTWARE_APPLICATION);
+    expect(json).not.toMatch(/aggregateRating|review|ratingValue|userInteractionCount/i);
+  });
+});

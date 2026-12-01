@@ -8,7 +8,12 @@ import { LegalDraft, Section } from "../_components/legal-draft";
 import { PROCESSORS } from "../_components/processors";
 import { listInWords } from "../_components/source-list";
 
-export const metadata: Metadata = { title: "Privacy notice" };
+export const metadata: Metadata = {
+  title: "Privacy notice",
+  description:
+    "What personal data FeedYourBusiness handles, why, who processes it for us, and your rights.",
+  alternates: { canonical: "/privacy" },
+};
 
 /**
  * The privacy notice (docs/PLAN.md 2.3, 12.9), in force from launch: for people who use
