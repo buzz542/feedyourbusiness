@@ -68,6 +68,7 @@ export default function Page() {
           if you cancel within those 14 days we refund what you paid, less a fair amount for the
           days you have used.
         </p>
+        <p>If you ask within 24 hours of your first £39 payment, we refund that payment in full.</p>
         <p>
           To cancel, use Settings or email us. To ask for a refund, email us at{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="underline">

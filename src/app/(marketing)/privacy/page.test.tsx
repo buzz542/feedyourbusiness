@@ -108,6 +108,13 @@ describe("every legal page", () => {
     expect(t).toMatch(/days you have used/);
   });
 
+  it("refunds the first £39 payment in full when asked within 24 hours of it", () => {
+    const t = text(renderToStaticMarkup(<Terms />));
+    expect(t).toContain(
+      "If you ask within 24 hours of your first £39 payment, we refund that payment in full.",
+    );
+  });
+
   it("describes the code-verifier cookie as used by password reset links, not sign-in links", () => {
     const t = text(renderToStaticMarkup(<Cookies />));
     expect(t).toContain("password reset link");
