@@ -13,6 +13,7 @@ const SECRETS = {
   RESEND_API_KEY: "re_supersecretvalue",
   CRON_SECRET,
   AUTHOR_HASH_PEPPER: "a-long-random-author-pepper-of-over-32-chars",
+  APP_HMAC_SECRET: "a-long-random-hmac-secret-of-over-32-characters",
 };
 
 const GOOD_ENV = {
@@ -84,6 +85,7 @@ describe("runHealthChecks", () => {
         "author_pepper",
         "cron_secret",
         "email",
+        "hmac_secret",
         "site_url",
         "sources",
         "stripe_config",
@@ -124,6 +126,25 @@ describe("runHealthChecks", () => {
     it("asks for 32 or more characters", async () => {
       const report = await runHealthChecks(deps({ env: withEnv({ CRON_SECRET: "x".repeat(20) }) }));
       expect(report.checks.cron_secret?.status).toBe("invalid");
+    });
+  });
+
+  describe("hmac_secret", () => {
+    // It signs unsubscribe links and the removal form's rate limit, so a bad one stops the daily
+    // email and the Remove my post form (seen in production, 1 Dec 2026).
+    const hmac = async (value: string | undefined) =>
+      (await runHealthChecks(deps({ env: withEnv({ APP_HMAC_SECRET: value }) }))).checks.hmac_secret
+        ?.status;
+
+    it("is ok for 32 or more random characters", async () => {
+      expect(await hmac("h".repeat(32))).toBe("ok");
+    });
+
+    it("flags a missing, short or placeholder value", async () => {
+      expect(await hmac(undefined)).toBe("missing");
+      expect(await hmac("h".repeat(31))).toBe("invalid");
+      expect(await hmac("replace_me_with_a_long_random_string_ok")).toBe("invalid");
+      expect(await hmac("an-example-secret-that-is-long-enough-to-pass")).toBe("invalid");
     });
   });
 

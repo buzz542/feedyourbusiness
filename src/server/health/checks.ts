@@ -3,6 +3,7 @@ import { checkSources } from "./sources";
 import { ADVERTISED_PRICE, TRIAL_FEE } from "@/server/billing/constants";
 import { HANDLED_EVENT_TYPES } from "@/server/billing/events";
 import type { BillingStripe, WebhookEndpointInfo } from "@/server/billing/ports";
+import { isUsableHmacSecret } from "@/server/email/unsubscribe";
 import { isCronAuthorized } from "@/server/http/cron";
 import { json } from "@/server/http/respond";
 import { PROCESSOR_HOSTS } from "@/server/net/hosts";
@@ -348,6 +349,23 @@ function checkAuthorPepper(env: Env): CheckResult {
   return { status: "ok" };
 }
 
+/**
+ * APP_HMAC_SECRET signs one-click unsubscribe links and the removal form's daily IP hash, so a bad
+ * one stops the daily email and the Remove my post form. Only its shape is checked, never shown.
+ */
+function checkHmacSecret(env: Env): CheckResult {
+  const secret = env.APP_HMAC_SECRET;
+  if (!secret) return { status: "missing", detail: "APP_HMAC_SECRET" };
+  if (!isUsableHmacSecret(secret)) {
+    return {
+      status: "invalid",
+      detail:
+        "APP_HMAC_SECRET must be 32 or more random characters, or daily emails and removal requests fail",
+    };
+  }
+  return { status: "ok" };
+}
+
 export async function runHealthChecks(deps: HealthDeps): Promise<HealthReport> {
   const timeoutMs = deps.timeoutMs ?? 8000;
   const now = (deps.now ?? (() => new Date()))();
@@ -373,6 +391,7 @@ export async function runHealthChecks(deps: HealthDeps): Promise<HealthReport> {
     email: checkEmail(env),
     cron_secret: checkCronSecret(env),
     author_pepper: checkAuthorPepper(env),
+    hmac_secret: checkHmacSecret(env),
     sources: checkSources(env),
   };
   return {

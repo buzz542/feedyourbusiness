@@ -13,8 +13,12 @@ export class UnsubscribeSecretError extends Error {
   override name = "UnsubscribeSecretError";
 }
 
+/** The rule every APP_HMAC_SECRET use applies; the health check reports it. */
+export const isUsableHmacSecret = (secret: string | undefined): secret is string =>
+  !!secret && secret.length >= 32 && !/replace|example|changeme/i.test(secret);
+
 function key(secret: string | undefined): string {
-  if (!secret || secret.length < 32 || /replace|example|changeme/i.test(secret))
+  if (!isUsableHmacSecret(secret))
     throw new UnsubscribeSecretError("APP_HMAC_SECRET must be 32 or more random characters");
   return secret;
 }

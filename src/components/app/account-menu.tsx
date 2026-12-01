@@ -1,7 +1,8 @@
 import { signOutAction } from "@/app/auth/actions";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 /**
- * The account: your email and Sign out. "menu" is a native disclosure for the narrow top bar, so it
+ * The account: your email, a way to reach a person, and Sign out. "menu" is a native disclosure for the narrow top bar, so it
  * works by keyboard with no script; "inline" sits at the foot of the side panel.
  */
 export function AccountMenu({
@@ -18,6 +19,12 @@ export function AccountMenu({
           {email}
         </p>
       ) : null}
+      <a
+        href={`mailto:${CONTACT_EMAIL}`}
+        className="mt-1.5 block text-ink underline underline-offset-4 hover:text-accent"
+      >
+        Get help
+      </a>
       <form action={signOutAction} className="mt-1.5">
         <button type="submit" className="text-ink underline underline-offset-4 hover:text-accent">
           Sign out
