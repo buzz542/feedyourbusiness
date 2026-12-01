@@ -60,6 +60,14 @@ describe("robots.txt", () => {
     expect(rules.allow).toBe("/");
     expect(rules.disallow).toEqual(expect.arrayContaining(["/app", "/admin", "/api"]));
   });
+
+  it("points crawlers at the sitemap once open, and not while closed", async () => {
+    const { default: robots } = await import("@/app/robots");
+    vi.stubEnv("LAUNCH_OPEN", "true");
+    expect(robots().sitemap).toBe("https://feedyourbusiness.app/sitemap.xml");
+    vi.stubEnv("LAUNCH_OPEN", "");
+    expect(robots().sitemap).toBeUndefined();
+  });
 });
 
 describe("the private beta sentence", () => {
