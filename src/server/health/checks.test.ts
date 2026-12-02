@@ -50,7 +50,7 @@ function deps(
       if (overrides.ping) throw overrides.ping;
     }),
     stripe: () => ({
-      async getPrice(priceId: string) {
+      async getPrice() {
         if (overrides.price instanceof Error) throw overrides.price;
         return overrides.price ?? TEST_PRICE;
       },
