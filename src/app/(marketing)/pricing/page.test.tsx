@@ -25,12 +25,25 @@ const claims = readFileSync(
 describe("pricing page", () => {
   it("shows the full price with tax, the trial, the card, the reminder and two-click cancel", () => {
     expect(html).toContain("£29 a month, tax included where it applies.");
-    expect(html).toContain(
-      "free 3-day trial. A card is required to start it, and nothing is charged today.",
-    );
+    expect(html).toContain("A card is required to start it, and nothing is charged today.");
     expect(html).not.toContain("£1");
     expect(html).toContain("at least 48 hours before the first £29 charge");
     expect(html).toContain("Cancel online in Settings in two clicks.");
+  });
+
+  it("offers two ways in, the free trial first and unmissable, or straight into the plan (2 Dec 2026)", () => {
+    expect(html).toContain("Recommended");
+    expect(html).toContain("Free 3-day trial");
+    expect(html).toContain("£0 today");
+    expect(html).toContain("Start the plan now");
+    expect(html).toContain("£29 today");
+    expect(html).toContain("£29 is charged today, then £29 every month until you cancel.");
+    expect(html).toContain("No trial: your first month starts today.");
+    // Both ways in start at sign-in; the choice is confirmed on the billing page.
+    expect(
+      renderToStaticMarkup(<PricingPage />).match(/href="\/login\?next=%2Fapp"/g)?.length,
+    ).toBeGreaterThanOrEqual(2);
+    expect(html).toContain("Start your free 3-day trial");
   });
 
   it("states the numbers the billing code uses", () => {

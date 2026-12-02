@@ -30,6 +30,13 @@ export function formatInterval(interval: PriceTerms["interval"], count = 1): str
 export function renewalTerms(price: PriceTerms, trialDays: number = TRIAL_DAYS): string {
   const amount = formatMoney(price.unitAmount, price.currency);
   const every = formatInterval(price.interval, price.intervalCount);
+  // No trial (a customer who chooses to start the plan now, 2 Dec 2026): charged today.
+  if (trialDays <= 0) {
+    return (
+      `${amount} is charged today, then every ${every} until you cancel. ` +
+      `You can cancel online from Settings in two clicks.`
+    );
+  }
   return (
     `Your ${trialDays}-day trial is free. When it ends, your card is charged ${amount}, ` +
     `then every ${every} until you cancel. You can cancel online from Settings in two clicks.`

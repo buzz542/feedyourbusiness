@@ -97,6 +97,9 @@ function PrimaryCta({ placement }: { placement: "hero" | "pricing" | "final" }) 
 function Terms() {
   return (
     <div className="flex flex-col gap-1 text-sm text-muted">
+      <p className="w-fit rounded-full bg-selected px-3 py-1 text-base font-semibold text-ink">
+        Free 3-day trial. Nothing is charged today.
+      </p>
       <p>
         £29 a month, tax included where it applies, after a free{" "}
         <span className="whitespace-nowrap">3-day trial</span>. Cancel in Settings in two clicks.
@@ -319,6 +322,9 @@ export default function Home() {
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-5xl font-semibold tracking-tight">£29</span>
             <span className="text-muted">a month</span>
+            <span className="w-fit rounded-full bg-selected px-3 py-1 text-sm font-semibold text-ink">
+              Free for 3 days
+            </span>
           </div>
           <ul className="flex flex-col gap-3 leading-relaxed">
             <li>
@@ -329,6 +335,7 @@ export default function Home() {
               When the trial ends, your card is charged £29, then £29 every month until you cancel.
             </li>
             <li>We email you at least 48 hours before the first £29 charge.</li>
+            <li>Prefer to skip the trial? Start the plan now and pay £29 today.</li>
             <li>Cancel in Settings in two clicks.</li>
             <li>£29 a month, tax included where it applies. Prices in pounds sterling.</li>
           </ul>

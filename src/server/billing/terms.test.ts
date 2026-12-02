@@ -23,6 +23,10 @@ describe("renewalTerms", () => {
     expect(terms).toContain("3-day trial is free");
     expect(terms).not.toContain("£1.00");
     expect(terms).toContain("£29.00");
+    // Starting the plan now: charged today, no trial.
+    const now = renewalTerms({ unitAmount: 2900, currency: "gbp", interval: "month" }, 0);
+    expect(now).toContain("£29.00 is charged today, then every month until you cancel");
+    expect(now).not.toContain("trial");
     expect(terms).toContain("every month until you cancel");
     expect(terms).toContain("cancel online from Settings in two clicks");
   });

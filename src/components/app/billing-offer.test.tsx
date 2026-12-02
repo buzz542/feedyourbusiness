@@ -25,6 +25,24 @@ describe("BillingOffer", () => {
     expect(html).toContain("then every month until you cancel");
   });
 
+  it("offers two clear ways in: a free 3-day trial first (recommended), or straight into the plan", () => {
+    // The founder, 2 Dec 2026: a choice, with the trial unmissable.
+    const html = renderToStaticMarkup(
+      <BillingOffer price={TEST_PRICE} now={NOW} startCheckout={start} />,
+    );
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Free 3-day trial");
+    expect(text).toContain("Recommended");
+    expect(text).toContain("£0 today");
+    expect(text).toContain("Your 3-day trial is free. When it ends, your card is charged £29.00");
+    expect(text).toContain("Start the plan now");
+    expect(text).toContain("£29.00 is charged today, then every month until you cancel");
+    expect(html).toContain("Start my free 3-day trial");
+    expect(html).toContain("Start the plan now, £29.00 today");
+    // One consent box covers both.
+    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+  });
+
   it("names the zone of the charge time, and the browser shows the visitor's own (a US evening)", () => {
     // 9pm in New York on November 2 is 02:00 UTC on November 3.
     const evening = new Date("2026-11-03T02:00:00Z");

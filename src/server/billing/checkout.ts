@@ -34,6 +34,8 @@ export async function createCheckoutSession(args: {
   customerId: string | null;
   /** When the customer ticked the consent box (10.2); travels in the subscription's metadata. */
   consentAt: Date;
+  /** "trial" (the default): a free 3-day trial first. "now": the plan starts and is charged today. */
+  start?: "trial" | "now";
 }): Promise<{ url: string }> {
   const { stripe, config, user, customerId } = args;
 
@@ -55,16 +57,20 @@ export async function createCheckoutSession(args: {
     throw new BillingError("price_not_advertised", "Configured price is not the advertised price");
   }
 
-  const terms = renewalTerms({
-    unitAmount: price.unitAmount,
-    currency: price.currency,
-    interval: price.interval,
-    intervalCount: price.intervalCount ?? 1,
-  });
-
   // One trial per customer (the founder, 19 Nov 2026): a returning customer, who already has a Stripe
-  // customer, pays the monthly price from the start, with no trial.
-  const trialing = customerId === null;
+  // customer, pays the monthly price from the start. A customer may also choose to skip the trial
+  // (2 Dec 2026): the plan then starts and is charged today.
+  const trialing = customerId === null && args.start !== "now";
+  const terms = renewalTerms(
+    {
+      unitAmount: price.unitAmount,
+      currency: price.currency,
+      interval: price.interval,
+      intervalCount: price.intervalCount ?? 1,
+    },
+    trialing ? TRIAL_DAYS : 0,
+  );
+
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "subscription",
     // The trial is free (the founder, 2 Dec 2026): nothing is charged at checkout, and the card

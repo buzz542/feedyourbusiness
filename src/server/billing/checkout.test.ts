@@ -84,6 +84,27 @@ describe("createCheckoutSession", () => {
     expect(params).not.toHaveProperty("customer_email");
   });
 
+  it("starts the plan straight away, with no trial, when the customer chooses to (2 Dec 2026)", async () => {
+    await create({ start: "now" });
+    const params = stripe.checkoutCalls[0]!;
+    expect(params.line_items).toEqual([{ price: "price_abc123", quantity: 1 }]);
+    expect(params.subscription_data?.trial_period_days).toBeUndefined();
+    expect(params.subscription_data?.trial_settings).toBeUndefined();
+    expect(params.payment_method_collection).toBe("always");
+  });
+
+  it("says in the payment page text which way it starts: a free trial first, or charged today", async () => {
+    await create({ config: { ...TEST_CONFIG, managedPayments: false } });
+    await create({ config: { ...TEST_CONFIG, managedPayments: false }, start: "now" });
+    const text = (i: number) => {
+      const submit = stripe.checkoutCalls[i]!.custom_text?.submit;
+      return submit && typeof submit === "object" ? (submit.message ?? "") : "";
+    };
+    expect(text(0)).toContain("Your 3-day trial is free");
+    expect(text(1)).toContain("£29.00 is charged today");
+    expect(text(1)).not.toContain("trial");
+  });
+
   it("gives a returning customer no trial and no fee: the monthly price from the start", async () => {
     await create({ customerId: "cus_existing" });
     const params = stripe.checkoutCalls[0]!;

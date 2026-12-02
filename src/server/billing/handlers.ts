@@ -108,8 +108,10 @@ export function createCheckoutHandler(deps: BillingDeps): Handler {
       } catch {
         /* falls through to the schema check, which rejects null */
       }
-      if (!checkoutBody.safeParse(body).success) return json(400, { error: "consent_required" });
+      const parsed = checkoutBody.safeParse(body);
+      if (!parsed.success) return json(400, { error: "consent_required" });
       const { url } = await createCheckoutSession({
+        start: parsed.data.plan,
         consentAt: deps.now?.() ?? new Date(),
         stripe: deps.stripe,
         config: deps.config,
@@ -142,7 +144,11 @@ export function createPortalHandler(deps: BillingDeps): Handler {
 }
 
 const cancelBody = z.object({ action: z.enum(["cancel", "resume"]) });
-const checkoutBody = z.object({ consent: z.literal(true) });
+const checkoutBody = z.object({
+  consent: z.literal(true),
+  /** A free trial first (the default), or straight into the plan (2 Dec 2026). */
+  plan: z.enum(["trial", "now"]).default("trial"),
+});
 
 /** Two-click cancellation: the Settings page posts here after one confirmation click. */
 export function createCancelHandler(deps: BillingDeps): Handler {

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 const ERRORS: Record<string, string> = {
-  consent_required: "Check the box to start your trial.",
+  consent_required: "Check the box to continue.",
   subscription_exists: "You already have a subscription. See Settings.",
   private_beta: "FeedYourBusiness is in private beta.",
 };
@@ -13,19 +13,25 @@ const ERRORS: Record<string, string> = {
 export function CheckoutForm({
   consentWording,
   startCheckout,
+  nowLabel,
 }: {
   consentWording: string;
-  startCheckout: (consent: boolean) => Promise<{ url?: string; error?: string }>;
+  startCheckout: (
+    consent: boolean,
+    plan: "trial" | "now",
+  ) => Promise<{ url?: string; error?: string }>;
+  /** The second button, which says what is charged today. */
+  nowLabel: string;
 }) {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function start() {
+  async function start(plan: "trial" | "now") {
     setBusy(true);
     setError(null);
     try {
-      const result = await startCheckout(consent);
+      const result = await startCheckout(consent, plan);
       if (result.url) {
         window.location.assign(result.url);
         return;
@@ -51,9 +57,14 @@ export function CheckoutForm({
         />
         <span>{consentWording}</span>
       </label>
-      <Button disabled={!consent || busy} onClick={start} className="self-start">
-        Start your 3-day trial
-      </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button disabled={!consent || busy} onClick={() => start("trial")}>
+          Start my free 3-day trial
+        </Button>
+        <Button variant="secondary" disabled={!consent || busy} onClick={() => start("now")}>
+          {nowLabel}
+        </Button>
+      </div>
       <p role="status" aria-live="polite" className="text-sm text-muted">
         {error}
       </p>

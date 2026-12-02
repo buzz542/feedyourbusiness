@@ -87,7 +87,7 @@ test.describe("billing in Stripe test mode", () => {
     // 1. The billing page, the consent box, then the redirect to Stripe Checkout.
     await page.goto("/app/billing");
     await expect(page.getByText("tax included where it applies")).toBeVisible();
-    const start = page.getByRole("button", { name: "Start your free trial" });
+    const start = page.getByRole("button", { name: "Start my free 3-day trial" });
     await expect(start).toBeDisabled();
     await page.getByRole("checkbox").check();
     const toStripe = page.waitForRequest((r) => r.url().startsWith("https://checkout.stripe.com/"));

@@ -18,12 +18,9 @@ export default function PricingPage() {
   return (
     <>
       <h1 className="font-serif text-4xl leading-tight tracking-tight">Pricing</h1>
-      <section
-        aria-labelledby="plan-heading"
-        className="mt-8 flex flex-col gap-4 rounded-xl border border-rule p-6"
-      >
+      <section aria-labelledby="plan-heading" className="mt-8 flex flex-col gap-5">
         <h2 id="plan-heading" className="font-serif text-2xl tracking-tight">
-          One plan
+          One plan, two ways to start
         </h2>
         <p>
           <span className="text-3xl">£29 a month</span>
@@ -31,27 +28,52 @@ export default function PricingPage() {
             , tax included where it applies. Prices in pounds sterling.
           </span>
         </p>
+        {/* Two ways in (the founder, 2 Dec 2026): the free trial first, as the way most people
+            start, or straight into the plan. Both go to sign-in; /app/billing asks again. */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-3 rounded-xl border-2 border-ink p-6">
+            <p className="w-fit rounded-full bg-ink px-2.5 py-0.5 text-xs font-medium text-paper">
+              Recommended
+            </p>
+            <h3 className="text-xl font-semibold">Free 3-day trial</h3>
+            <p className="text-4xl font-semibold tracking-tight">£0 today</p>
+            <ul className="flex list-disc flex-col gap-2 pl-5">
+              <li>A card is required to start it, and nothing is charged today.</li>
+              <li>We email you at least 48 hours before the first £29 charge.</li>
+              <li>
+                When the trial ends, your card is charged £29, then £29 every month until you
+                cancel.
+              </li>
+            </ul>
+            <Link
+              href="/login?next=%2Fapp"
+              className="mt-auto self-start rounded-full bg-accent-fill px-4 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90"
+            >
+              Start your free 3-day trial
+            </Link>
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl border border-rule p-6">
+            <h3 className="text-xl font-semibold">Start the plan now</h3>
+            <p className="text-4xl font-semibold tracking-tight">£29 today</p>
+            <ul className="flex list-disc flex-col gap-2 pl-5">
+              <li>£29 is charged today, then £29 every month until you cancel.</li>
+              <li>No trial: your first month starts today.</li>
+            </ul>
+            <Link
+              href="/login?next=%2Fapp"
+              className="mt-auto self-start rounded-full border border-control px-4 py-1.5 text-sm font-medium hover:border-ink"
+            >
+              Start the plan now
+            </Link>
+          </div>
+        </div>
         <ul className="flex list-disc flex-col gap-2 pl-5">
-          <li>
-            Start with a free 3-day trial. A card is required to start it, and nothing is charged
-            today.
-          </li>
-          <li>We email you at least 48 hours before the first £29 charge.</li>
-          <li>
-            When the trial ends, your card is charged £29, then £29 every month until you cancel.
-          </li>
           <li>
             Cancel online in Settings in two clicks. You keep access until the end of your trial or
             the month you paid for.
           </li>
           <li>No other plans and no add-ons.</li>
         </ul>
-        <Link
-          href="/login?next=%2Fapp"
-          className="self-start rounded-full bg-accent-fill px-4 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90"
-        >
-          Start your 3-day trial
-        </Link>
         {isLaunchOpen() ? null : (
           <p className="text-sm text-muted">
             FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.

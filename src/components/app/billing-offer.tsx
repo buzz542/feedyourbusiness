@@ -18,7 +18,10 @@ export function BillingOffer({
 }: {
   price: PriceInfo | null;
   now: Date;
-  startCheckout: (consent: boolean) => Promise<{ url?: string; error?: string }>;
+  startCheckout: (
+    consent: boolean,
+    plan: "trial" | "now",
+  ) => Promise<{ url?: string; error?: string }>;
 }) {
   if (
     !price ||
@@ -43,25 +46,56 @@ export function BillingOffer({
     intervalCount: price.intervalCount ?? 1,
   };
   const firstCharge = new Date(now.getTime() + TRIAL_DAYS * 86_400_000);
+  const amount = formatMoney(price.unitAmount, price.currency);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <p className="text-2xl">
         {priceInWords(price)}
         <span className="text-base text-muted">, tax included where it applies</span>
       </p>
-      <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
-        <li>{renewalTerms(terms)}</li>
-        <li>
-          Your card is charged on <ChargeDate iso={firstCharge.toISOString()} /> unless you cancel
-          before then.
-        </li>
-        <li>
-          We email you at least 48 hours before the first{" "}
-          {formatMoney(price.unitAmount, price.currency)} charge.
-        </li>
-        <li>Cancel any time in Settings, in two clicks.</li>
-      </ul>
-      <CheckoutForm consentWording={CONSENT_WORDING} startCheckout={startCheckout} />
+      {/* Two ways in (the founder, 2 Dec 2026): the free trial first, shown as the way most people
+          start, or straight into the plan. One consent box below covers both. */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section
+          aria-labelledby="option-trial"
+          className="flex flex-col gap-2 rounded-xl border-2 border-ink p-4"
+        >
+          <p className="w-fit rounded-full bg-ink px-2.5 py-0.5 text-xs font-medium text-paper">
+            Recommended
+          </p>
+          <h3 id="option-trial" className="text-lg font-semibold">
+            Free {TRIAL_DAYS}-day trial
+          </h3>
+          <p className="text-3xl font-semibold tracking-tight">£0 today</p>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+            <li>{renewalTerms(terms)}</li>
+            <li>
+              Your card is charged on <ChargeDate iso={firstCharge.toISOString()} /> unless you
+              cancel before then.
+            </li>
+            <li>We email you at least 48 hours before the first {amount} charge.</li>
+          </ul>
+        </section>
+        <section
+          aria-labelledby="option-now"
+          className="flex flex-col gap-2 rounded-xl border border-rule p-4"
+        >
+          <h3 id="option-now" className="text-lg font-semibold">
+            Start the plan now
+          </h3>
+          <p className="text-3xl font-semibold tracking-tight">{amount} today</p>
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
+            <li>{renewalTerms(terms, 0)}</li>
+            <li>No trial: your first month starts today.</li>
+          </ul>
+        </section>
+      </div>
+      <p className="text-sm">Cancel any time in Settings, in two clicks.</p>
+      <CheckoutForm
+        consentWording={CONSENT_WORDING}
+        startCheckout={startCheckout}
+        nowLabel={`Start the plan now, ${amount} today`}
+      />
     </div>
   );
 }

@@ -81,6 +81,13 @@ describe("landing page", () => {
     expect(text).toContain("£29 a month, tax included where it applies");
   });
 
+  it("says the free 3-day trial up front, in the first screen and in the pricing, with the way to skip it", () => {
+    // The founder, 2 Dec 2026: make the trial unmissable.
+    expect(text).toContain("Free 3-day trial. Nothing is charged today.");
+    expect(text).toContain("Free for 3 days");
+    expect(text).toContain("Prefer to skip the trial? Start the plan now and pay £29 today.");
+  });
+
   it("says X is coming later while X is off, and no other sentence mentions X", () => {
     expect(text).toContain("X is coming later.");
     const sentences = text.split(/(?<=[.?!])\s+/);

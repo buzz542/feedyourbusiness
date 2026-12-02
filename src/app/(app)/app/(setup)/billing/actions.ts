@@ -8,7 +8,10 @@ import { createCheckoutHandler } from "@/server/billing/handlers";
  * every rule holds here too (allowlist, terms, confirmed product, one subscription, consent);
  * server actions also get Next's origin check (12.2).
  */
-export async function startCheckout(consent: boolean): Promise<{ url?: string; error?: string }> {
+export async function startCheckout(
+  consent: boolean,
+  plan: "trial" | "now" = "trial",
+): Promise<{ url?: string; error?: string }> {
   let deps;
   try {
     deps = getBillingDeps();
@@ -20,7 +23,7 @@ export async function startCheckout(consent: boolean): Promise<{ url?: string; e
     new Request(`${site}/api/billing/checkout`, {
       method: "POST",
       headers: { origin: site, "content-type": "application/json" },
-      body: JSON.stringify({ consent: consent === true }),
+      body: JSON.stringify({ consent: consent === true, plan: plan === "now" ? "now" : "trial" }),
     }),
   );
   const body = (await response.json()) as { url?: string; error?: string };

@@ -54,6 +54,15 @@ describe("consent before checkout", () => {
     },
   );
 
+  it("starts with a trial by default, and straight into the plan when the body says plan: now", async () => {
+    await createCheckoutHandler(deps())(post({ consent: true }));
+    await createCheckoutHandler(deps())(post({ consent: true, plan: "now" }));
+    expect(stripe.checkoutCalls[0]!.subscription_data?.trial_period_days).toBe(3);
+    expect(stripe.checkoutCalls[1]!.subscription_data?.trial_period_days).toBeUndefined();
+    const bad = await createCheckoutHandler(deps())(post({ consent: true, plan: "free forever" }));
+    expect(bad.status).toBe(400);
+  });
+
   it("puts the consent time in the subscription's metadata", async () => {
     const response = await createCheckoutHandler(deps())(post({ consent: true }));
     expect(response.status).toBe(200);
