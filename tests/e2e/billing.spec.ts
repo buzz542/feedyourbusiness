@@ -103,8 +103,8 @@ test.describe("billing in Stripe test mode", () => {
     expect(session.cancel_url).toContain("/app/billing?checkout=canceled");
     const items = await stripe().checkout.sessions.listLineItems(sessionId!);
     const priceIds = items.data.map((item) => item.price?.id);
-    expect(priceIds).toContain(process.env.STRIPE_PRICE_ID);
-    expect(priceIds).toContain(process.env.STRIPE_TRIAL_PRICE_ID);
+    // The trial is free (the founder, 2 Dec 2026): the plan is the only line item.
+    expect(priceIds).toEqual([process.env.STRIPE_PRICE_ID]);
 
     // An unfinished Checkout Session never entitles anyone through the welcome step.
     await page.goto(`/app/reply?welcome=1&session_id=${sessionId}`);

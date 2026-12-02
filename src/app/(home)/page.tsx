@@ -42,7 +42,7 @@ const FAQ: Array<[string, ReactNode]> = [
   ],
   [
     "How does the trial work?",
-    "Start with a 3-day trial for £1, charged today. A card is required to start it. When the trial ends, your card is charged £39, then £39 every month until you cancel.",
+    "Start with a free 3-day trial. A card is required to start it, and nothing is charged today. When the trial ends, your card is charged £29, then £29 every month until you cancel.",
   ],
   [
     "How do I cancel?",
@@ -96,9 +96,8 @@ function Terms() {
   return (
     <div className="flex flex-col gap-1 text-sm text-muted">
       <p>
-        £39 a month, tax included where it applies, after a{" "}
-        <span className="whitespace-nowrap">3-day trial</span> for £1. Cancel in Settings in two
-        clicks.
+        £29 a month, tax included where it applies, after a free{" "}
+        <span className="whitespace-nowrap">3-day trial</span>. Cancel in Settings in two clicks.
       </p>
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
@@ -312,17 +311,20 @@ export default function Home() {
         <SectionHeading id="pricing">Clear pricing. No surprises.</SectionHeading>
         <div className="grid max-w-3xl gap-6 rounded-3xl border border-rule p-7 sm:p-10">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-5xl font-semibold tracking-tight">£39</span>
+            <span className="text-5xl font-semibold tracking-tight">£29</span>
             <span className="text-muted">a month</span>
           </div>
           <ul className="flex flex-col gap-3 leading-relaxed">
-            <li>Start with a 3-day trial for £1, charged today. A card is required to start it.</li>
             <li>
-              When the trial ends, your card is charged £39, then £39 every month until you cancel.
+              Start with a free 3-day trial. A card is required to start it, and nothing is charged
+              today.
             </li>
-            <li>We email you at least 48 hours before the first £39 charge.</li>
+            <li>
+              When the trial ends, your card is charged £29, then £29 every month until you cancel.
+            </li>
+            <li>We email you at least 48 hours before the first £29 charge.</li>
             <li>Cancel in Settings in two clicks.</li>
-            <li>£39 a month, tax included where it applies. Prices in pounds sterling.</li>
+            <li>£29 a month, tax included where it applies. Prices in pounds sterling.</li>
           </ul>
           <div>
             <PrimaryCta placement="pricing" />

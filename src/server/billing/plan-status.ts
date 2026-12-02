@@ -36,7 +36,7 @@ export interface PlanView {
 export const summaryText = (view: PlanView, timeZone = "UTC"): string =>
   view.summary.map((s) => (typeof s === "string" ? s : formatChargeTime(s.at, timeZone))).join("");
 
-/** "£39.00 a month", or null when the price cannot be read or is not the full price. */
+/** "£29.00 a month", or null when the price cannot be read or is not the full price. */
 export function priceInWords(price: PriceInfo | null): string | null {
   if (!price || price.unitAmount === null || !price.interval) return null;
   if (price.taxBehavior !== "inclusive") return null;

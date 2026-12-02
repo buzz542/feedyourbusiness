@@ -2,7 +2,7 @@ import { CONSENT_WORDING } from "@/server/billing/consent";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
 import { priceInWords } from "@/server/billing/plan-status";
 import type { PriceInfo } from "@/server/billing/ports";
-import { renewalTerms } from "@/server/billing/terms";
+import { formatMoney, renewalTerms } from "@/server/billing/terms";
 import { ChargeDate } from "./charge-date";
 import { CheckoutForm } from "./checkout-form";
 
@@ -55,7 +55,10 @@ export function BillingOffer({
           Your card is charged on <ChargeDate iso={firstCharge.toISOString()} /> unless you cancel
           before then.
         </li>
-        <li>We email you at least 48 hours before the first £39 charge.</li>
+        <li>
+          We email you at least 48 hours before the first{" "}
+          {formatMoney(price.unitAmount, price.currency)} charge.
+        </li>
         <li>Cancel any time in Settings, in two clicks.</li>
       </ul>
       <CheckoutForm consentWording={CONSENT_WORDING} startCheckout={startCheckout} />

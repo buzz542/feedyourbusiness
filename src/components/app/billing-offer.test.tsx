@@ -15,10 +15,10 @@ describe("BillingOffer", () => {
     const html = renderToStaticMarkup(
       <BillingOffer price={TEST_PRICE} now={NOW} startCheckout={start} />,
     );
-    expect(html).toContain("£39.00 a month<span");
+    expect(html).toContain("£29.00 a month<span");
     expect(html).toContain(", tax included where it applies");
     expect(html).toContain("November 5, 2026 at 12:00 PM UTC");
-    expect(html).toContain("at least 48 hours before the first £39 charge");
+    expect(html).toContain("at least 48 hours before the first £29.00 charge");
     expect(html).toContain("Cancel any time in Settings, in two clicks.");
     expect(html).toContain('type="checkbox"');
     expect(html).toContain(CONSENT_WORDING);

@@ -45,13 +45,13 @@ export default function Page() {
       </Section>
       <Section id="price" title="Price, trial and renewal">
         <p>
-          One plan: £39 a month, tax included where it applies. Stripe sells the subscription to you
+          One plan: £29 a month, tax included where it applies. Stripe sells the subscription to you
           as merchant of record and handles tax.
         </p>
         <p>
-          You start with a 3-day trial for £1, charged at the start, and a card is required. We
-          email you at least 48 hours before the first £39 charge. When the trial ends your card is
-          charged £39, then £39 every month until you cancel.
+          You start with a free 3-day trial. A card is required, and nothing is charged until the
+          trial ends. We email you at least 48 hours before the first £29 charge. When the trial
+          ends your card is charged £29, then £29 every month until you cancel.
         </p>
       </Section>
       <Section id="cancel" title="Canceling">
@@ -68,7 +68,7 @@ export default function Page() {
           if you cancel within those 14 days we refund what you paid, less a fair amount for the
           days you have used.
         </p>
-        <p>If you ask within 24 hours of your first £39 payment, we refund that payment in full.</p>
+        <p>If you ask within 24 hours of your first £29 payment, we refund that payment in full.</p>
         <p>
           To cancel, use Settings or email us. To ask for a refund, email us at{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="underline">

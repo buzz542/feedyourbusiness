@@ -282,7 +282,7 @@ describe("trial reminder, time travel on the hourly Pro schedule", () => {
 
     expect(to).toBe("maker@example.test");
     expect(subject).toBe("Your FeedYourBusiness trial ends soon");
-    expect(text).toContain("£39.00");
+    expect(text).toContain("£29.00");
     expect(text).toContain("October 20, 2026");
     expect(text).toContain("every month until you cancel");
     expect(text).toContain("two clicks in Settings");
@@ -388,14 +388,14 @@ describe("trial reminder, time travel on the hourly Pro schedule", () => {
     expect(stripe.previewCalls).toContain(subscriptionId);
     expect(mailer.sent).toHaveLength(1);
     expect(mailer.sent[0]!.text).toContain("$34.80");
-    expect(mailer.sent[0]!.text).not.toContain("£39.00");
+    expect(mailer.sent[0]!.text).not.toContain("£29.00");
     expect(mailer.sent[0]!.text).toContain("tax included");
   });
 
   it("with a tax-inclusive price, the price is the full amount and no preview is needed", async () => {
     await runHourly(9 * 24);
     expect(stripe.previewCalls).toEqual([]);
-    expect(mailer.sent[0]!.text).toContain("£39.00");
+    expect(mailer.sent[0]!.text).toContain("£29.00");
   });
 
   it("never sends a reminder without the full amount: no preview, no email, retried next run", async () => {

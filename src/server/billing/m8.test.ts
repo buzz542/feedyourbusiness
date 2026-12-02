@@ -17,7 +17,6 @@ const deps = (): BillingDeps => ({
   config: {
     siteUrl: "https://app.example.test",
     priceId: "price_1",
-    trialPriceId: "price_trial123",
     managedPayments: true,
   } as BillingDeps["config"],
   stripe,

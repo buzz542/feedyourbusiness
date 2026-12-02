@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "One plan, £39 a month, tax included where it applies, with a 3-day trial for £1.",
+  description: "One plan, £29 a month, tax included where it applies, with a free 3-day trial.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -26,16 +26,19 @@ export default function PricingPage() {
           One plan
         </h2>
         <p>
-          <span className="text-3xl">£39 a month</span>
+          <span className="text-3xl">£29 a month</span>
           <span className="text-muted">
             , tax included where it applies. Prices in pounds sterling.
           </span>
         </p>
         <ul className="flex list-disc flex-col gap-2 pl-5">
-          <li>Start with a 3-day trial for £1, charged today. A card is required to start it.</li>
-          <li>We email you at least 48 hours before the first £39 charge.</li>
           <li>
-            When the trial ends, your card is charged £39, then £39 every month until you cancel.
+            Start with a free 3-day trial. A card is required to start it, and nothing is charged
+            today.
+          </li>
+          <li>We email you at least 48 hours before the first £29 charge.</li>
+          <li>
+            When the trial ends, your card is charged £29, then £29 every month until you cancel.
           </li>
           <li>
             Cancel online in Settings in two clicks. You keep access until the end of your trial or

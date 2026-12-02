@@ -105,7 +105,7 @@ test.describe("homepage", () => {
     const cta = hero.getByRole("link", { name: /Start your trial|Sign in with your invitation/ });
     await expect(cta).toHaveAttribute("href", "/login?next=%2Fapp");
     await expect(hero).toContainText(
-      "£39 a month, tax included where it applies, after a 3-day trial for £1. Cancel in Settings in two clicks.",
+      "£29 a month, tax included where it applies, after a free 3-day trial. Cancel in Settings in two clicks.",
     );
     await page.getByRole("link", { name: "See an example" }).click();
     await expect(page.locator("#example")).toBeInViewport();
@@ -123,8 +123,8 @@ test.describe("homepage", () => {
     for (const href of await ctas.evaluateAll((els) => els.map((e) => e.getAttribute("href"))))
       expect(href).toBe("/login?next=%2Fapp");
     await page.goto("/pricing");
-    await expect(page.getByRole("main")).toContainText("£39");
-    await expect(page.getByRole("main")).toContainText("£1");
+    await expect(page.getByRole("main")).toContainText("£29");
+    await expect(page.getByRole("main")).toContainText("free 3-day trial");
     await expect(page.getByRole("main")).toContainText(/cancel/i);
   });
 
