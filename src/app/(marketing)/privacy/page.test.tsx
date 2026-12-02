@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadDenylist } from "../../../../compliance/lib/denylist.mjs";
 import { checkCopy, claimNumbers } from "../../../../compliance/lib/scan-copy";
 import { PROCESSOR_HOSTS } from "@/server/net/hosts";
@@ -40,6 +40,19 @@ describe("privacy notice", () => {
     expect(privacy).toContain("We collect public posts from Hacker News, Bluesky and Reddit.");
     expect(privacy).toContain("We do not collect posts from X.");
     expect(privacy).not.toMatch(/Reddit and X posts|X through/);
+  });
+
+  it("names X, how it is collected and its 7 days once X is switched on (2 Dec 2026)", () => {
+    vi.stubEnv("SOURCE_X_ENABLED", "true");
+    try {
+      const on = text(renderToStaticMarkup(<Privacy />));
+      expect(on).toContain("We collect public posts from Hacker News, Bluesky, Reddit and X.");
+      expect(on).toContain("Hacker News, Bluesky and X through their official APIs");
+      expect(on).toContain("Reddit and X posts are deleted from FeedYourBusiness 7 days");
+      expect(on).not.toContain("We do not collect posts from X.");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("states the vendor's snapshot retention, or that Reddit stays off until it does", () => {

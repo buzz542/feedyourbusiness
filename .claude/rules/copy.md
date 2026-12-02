@@ -18,9 +18,9 @@ mechanical parts.
 - Describe what the product does, not outcomes it cannot promise. No "find your first customers in
   24 hours".
 - Say plainly where posts come from: Hacker News and Bluesky through official APIs, Reddit through a
-  third-party data provider, the rest as searches the user opens. X is out of Launch 1 (the founder,
-  8 Nov 2026): the landing and sources pages say "X is coming later." and nothing else about X
-  collection; the privacy notice says "We do not collect posts from X."
+  third-party data provider, the rest as searches the user opens. X joined the launch list on 2 Dec 2026 (the founder, F18), through the official API only: while
+  `SOURCE_X_ENABLED` is off the landing page says "X is coming later." and the privacy notice says "We do not
+  collect posts from X."; while it is on, the pages name X with the official APIs and its 7 days (`xCollecting()`).
   Never claim "we don't scrape", "official APIs only" or anything that hides the data provider
   (`compliance:copy` blocks those phrases). The sources page and privacy notice name Bright Data and say it
   is not a data license from Reddit.

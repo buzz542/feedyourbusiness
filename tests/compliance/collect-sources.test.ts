@@ -273,29 +273,31 @@ describe("launch sources on deployments", () => {
   const allOn = Object.fromEntries(collect.map((s) => [killSwitchName(s), "true"]));
   const production = { ...allOn, VERCEL_ENV: "production", BRIGHTDATA_DPA_SIGNED_ON: "2026-11-01" };
 
-  it("the launch list is Hacker News, Bluesky and Reddit, and X is not in it", () => {
-    expect([...LAUNCH_COLLECT_SOURCES].sort()).toEqual(["bluesky", "hackernews", "reddit"]);
-    expect(isLaunchSource({ id: "x", mode: "collect" })).toBe(false);
+  it("the launch list is Hacker News, Bluesky, Reddit and X (X joined on 2 Dec 2026, F18)", () => {
+    expect([...LAUNCH_COLLECT_SOURCES].sort()).toEqual(["bluesky", "hackernews", "reddit", "x"]);
+    expect(isLaunchSource({ id: "x", mode: "collect" })).toBe(true);
     expect(isLaunchSource({ id: "x_links", mode: "link" })).toBe(true);
   });
 
-  it.each(["production", "preview"])("X stays off on a %s deployment with its switch on", (env) => {
-    const e = { ...production, VERCEL_ENV: env };
+  it.each(["production", "preview"])("X follows its own switch on a %s deployment", (env) => {
     const x = collect.find((s) => s.id === "x")!;
-    expect(isEnabled(x, e)).toBe(false);
-    expect(collectSources(e).map((s) => s.id)).not.toContain("x");
-    expect(allowedHosts(e)).not.toContain("api.x.com");
+    const on = { ...production, VERCEL_ENV: env };
+    expect(isEnabled(x, on)).toBe(true);
+    expect(allowedHosts(on)).toContain("api.x.com");
+    const off = { ...on, SOURCE_X_ENABLED: undefined };
+    expect(isEnabled(x, off)).toBe(false);
+    expect(collectSources(off).map((s) => s.id)).not.toContain("x");
+    expect(allowedHosts(off)).not.toContain("api.x.com");
   });
 
   it("a planted non-launch source is off in production, and the health check says why", () => {
-    const fake = planted({ id: "x" });
+    const fake = planted({ id: "zz_planted" });
     expect(isEnabled(fake, production)).toBe(false);
     expect(isEnabled(fake, { ...production, VERCEL_ENV: undefined, NODE_ENV: "production" })).toBe(
       false,
     );
-    const health = checkSources(production);
-    expect(health.status).toBe("invalid");
-    expect(health.detail).toMatch(/x held: not in launch/);
+    // Every registered collect source is in the launch list now, so production holds none back.
+    expect(checkSources(production).detail ?? "").not.toMatch(/held: not in launch/);
   });
 
   it("launch sources still switch on in production, and a local run is not held back", () => {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
 import { isLaunchOpen } from "@/lib/launch";
+import { xCollecting } from "@/sources/registry";
 import { SOFTWARE_APPLICATION } from "@/lib/seo";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
 
@@ -20,7 +21,8 @@ const EXAMPLE_MARK = "chases late invoices for me";
 const EXAMPLE_AFTER = "? I am tired of writing reminder emails every week.";
 const EXAMPLE_WHY = "They are asking for a tool that sends invoice reminders.";
 
-const FAQ: Array<[string, ReactNode]> = [
+/** The questions; `xOn` says whether X is collected now, which changes the retention line. */
+const faq = (xOn: boolean): Array<[string, ReactNode]> => [
   [
     "What does FeedYourBusiness do?",
     "It finds public conversations about the problem your product solves and explains why each one matches. You decide which ones to answer.",
@@ -65,7 +67,7 @@ const FAQ: Array<[string, ReactNode]> = [
   ],
   [
     "What do you store and for how long?",
-    "For each post: the link, the community, when it was posted, a short excerpt, our labels and a keyed hash of the author, never their username. Posts are deleted from FeedYourBusiness after 30 days, or 7 days for Reddit.",
+    `For each post: the link, the community, when it was posted, a short excerpt, our labels and a keyed hash of the author, never their username. Posts are deleted from FeedYourBusiness after 30 days, or 7 days for ${xOn ? "Reddit and X" : "Reddit"}.`,
   ],
   [
     "You show a post I wrote. How do I remove it?",
@@ -180,6 +182,7 @@ function AppPreview() {
  * testimonials, counts, badges or competitor names.
  */
 export default function Home() {
+  const xOn = xCollecting();
   return (
     <div className="flex flex-col gap-28 pb-8">
       {/* What the product is, for search engines (src/lib/seo.ts). Our own constant, not user input. */}
@@ -286,9 +289,11 @@ export default function Home() {
         <SectionHeading id="sources">Where conversations come from</SectionHeading>
         <ul className="grid gap-3 md:grid-cols-2">
           {[
-            "Hacker News and Bluesky through their official APIs.",
+            xOn
+              ? "Hacker News, Bluesky and X through their official APIs."
+              : "Hacker News and Bluesky through their official APIs.",
             "Reddit through a web data company that collects public Reddit pages for us, named on our sources page.",
-            "X is coming later.",
+            ...(xOn ? [] : ["X is coming later."]),
             "LinkedIn, Facebook and Threads as one-tap searches you open yourself.",
           ].map((line) => (
             <li key={line} className="rounded-2xl border border-rule px-5 py-4 leading-relaxed">
@@ -298,7 +303,8 @@ export default function Home() {
         </ul>
         <p className="max-w-3xl leading-relaxed text-muted">
           We never post, reply or message for you, and we never write your replies. Posts are
-          deleted from FeedYourBusiness after 30 days, or 7 days for Reddit.
+          deleted from FeedYourBusiness after 30 days, or 7 days for{" "}
+          {xOn ? "Reddit and X" : "Reddit"}.
         </p>
         <p>
           <Link href="/sources" className="font-medium underline underline-offset-4">
@@ -335,7 +341,7 @@ export default function Home() {
       <section aria-labelledby="faq" className="flex flex-col gap-8">
         <SectionHeading id="faq">Questions</SectionHeading>
         <div className="flex max-w-3xl flex-col divide-y divide-rule border-y border-rule">
-          {FAQ.map(([q, a]) => (
+          {faq(xOn).map(([q, a]) => (
             <details key={q} className="group py-1">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
                 {q}

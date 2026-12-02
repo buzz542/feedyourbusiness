@@ -38,7 +38,7 @@ export const sources: readonly Source[] = [
  * once 2.1.7 holds. X is out of launch: its code stays, switched off, and the public pages say it is
  * coming later. Adding X here is the founder's decision after launch (F18).
  */
-export const LAUNCH_COLLECT_SOURCES = ["hackernews", "bluesky", "reddit"] as const;
+export const LAUNCH_COLLECT_SOURCES = ["hackernews", "bluesky", "reddit", "x"] as const;
 
 export const isLaunchSource = (source: Pick<Source, "id" | "mode">): boolean =>
   source.mode === "link" || (LAUNCH_COLLECT_SOURCES as readonly string[]).includes(source.id);
@@ -122,6 +122,15 @@ export function isEnabled(source: Source, env: Env = process.env): boolean {
  */
 export function heldOutOfLaunch(source: Source, env: Env = process.env): boolean {
   return !isLaunchSource(source) && !isLocalRun(env);
+}
+
+/**
+ * Whether X is collected right now (the founder, 2 Dec 2026, F18: X joined the launch list and
+ * follows SOURCE_X_ENABLED). The public pages name X only when this is true.
+ */
+export function xCollecting(env: Env = process.env): boolean {
+  const x = sources.find((s) => s.id === "x");
+  return x !== undefined && isEnabled(x, env);
 }
 
 export function enabledSources(env: Env = process.env): Source[] {

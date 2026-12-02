@@ -5,8 +5,8 @@ import type { CollectSource, LinkSource, Source } from "@/sources/types";
  * Every launch source as the sources page states it (docs/PLAN.md 4.2, 9.6 item 4, D12): how posts
  * are collected, how long they are kept, and the vendor for a vendor source. `HOW` must have an entry
  * for every launch collect source (`LAUNCH_COLLECT_SOURCES`; a test checks), so a source cannot be
- * added without saying where its posts come from. X is out of launch (8 Nov 2026): no card, and
- * the page says it is coming later.
+ * added without saying where its posts come from. X joined the launch list on 2 Dec 2026 (F18);
+ * its card says whether it is switched on.
  */
 export const HOW: Record<string, string> = {
   hackernews: "Through the official Hacker News search API (run by Algolia) and the item API.",
@@ -14,6 +14,7 @@ export const HOW: Record<string, string> = {
     "Through the official Bluesky API, from FeedYourBusiness's own Bluesky account. Read only.",
   reddit:
     "Through Bright Data, a web data company that collects public Reddit pages for us. This is not a data license from Reddit.",
+  x: "Through the official X API. Read only.",
 };
 
 export const NEVER_COLLECTED = [
@@ -70,7 +71,6 @@ export function SourceList({ sources }: { sources: readonly Source[] }) {
             </li>
           ))}
         </ul>
-        <p>X is coming later.</p>
       </section>
       <section aria-labelledby="searches" className="mt-8 space-y-3">
         <h2 id="searches" className="font-serif text-2xl tracking-tight">

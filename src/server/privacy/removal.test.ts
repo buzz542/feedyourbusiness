@@ -255,8 +255,6 @@ describe("RemovalForm", () => {
   });
   it.each([
     [{ source: "linkedin" }],
-    // X is out of launch (8 Nov 2026): its lookup cannot run, so the form takes no X request.
-    [{ source: "x" }],
     [{ contactEmail: "not an email" }],
     [{ confirm: false }],
     [{ linkOrHandle: "" }],

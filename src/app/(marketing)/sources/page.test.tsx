@@ -27,17 +27,17 @@ const collect = sources.filter(
 
 describe("sources page", () => {
   it("describes exactly the launch collect sources, no more and no fewer (8 Nov 2026)", () => {
-    expect(collect.map((s) => s.id).sort()).toEqual(["bluesky", "hackernews", "reddit"]);
+    expect(collect.map((s) => s.id).sort()).toEqual(["bluesky", "hackernews", "reddit", "x"]);
     expect(Object.keys(HOW).sort()).toEqual(collect.map((s) => s.id).sort());
     const cards = renderToStaticMarkup(<SourcesPage />).match(/<h3[^>]*>[^<]*<\/h3>/g) ?? [];
     expect(cards.map((h) => h.replace(/<[^>]+>/g, "")).sort()).toEqual(
-      ["Bluesky", "Hacker News", "Reddit"].sort(),
+      ["Bluesky", "Hacker News", "Reddit", "X"].sort(),
     );
   });
 
-  it("says X is coming later, and lists no X collection", () => {
-    expect(page).toContain("X is coming later.");
-    expect(page).not.toContain("official X API");
+  it("has an X card that says how X is collected, and whether it is on", () => {
+    expect(page).toContain("Through the official X API. Read only.");
+    expect(page).not.toContain("X is coming later.");
   });
 
   it("shows Reddit as switched on only when its own switch is on", () => {
@@ -92,7 +92,7 @@ describe("sources page", () => {
     } finally {
       vi.unstubAllEnvs();
     }
-    const planted = { ...collect[0]!, id: "x", displayName: "Planted" } as Source;
+    const planted = { ...collect[0]!, id: "zz_planted", displayName: "Planted" } as Source;
     expect(text(renderToStaticMarkup(<SourceList sources={[planted]} />))).not.toContain("Planted");
   });
 

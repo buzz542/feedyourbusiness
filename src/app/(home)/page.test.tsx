@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { unclaimedBlocks } from "../../../compliance/lib/claims-blocks";
 import { loadDenylist } from "../../../compliance/lib/denylist.mjs";
 import { checkCopy, claimNumbers } from "../../../compliance/lib/scan-copy";
@@ -81,10 +81,24 @@ describe("landing page", () => {
     expect(text).toContain("£29 a month, tax included where it applies");
   });
 
-  it("says X is coming later, and no other sentence mentions X (out of launch, 8 Nov 2026)", () => {
+  it("says X is coming later while X is off, and no other sentence mentions X", () => {
     expect(text).toContain("X is coming later.");
     const sentences = text.split(/(?<=[.?!])\s+/);
     expect(sentences.filter((s) => /\bX\b/.test(s))).toEqual(["X is coming later."]);
+  });
+
+  it("names X with the official APIs once X is switched on, and keeps 7 days for it (2 Dec 2026)", () => {
+    vi.stubEnv("SOURCE_X_ENABLED", "true");
+    try {
+      const on = renderToStaticMarkup(<Home />)
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ");
+      expect(on).toContain("Hacker News, Bluesky and X through their official APIs.");
+      expect(on).not.toContain("X is coming later.");
+      expect(on).toContain("or 7 days for Reddit and X.");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("shows no testimonials, counts or badges", () => {

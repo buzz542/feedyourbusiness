@@ -20,7 +20,7 @@ Changed on 17 Nov 2026, by the founder: Launch 1 ships Reply only, collecting fr
 once 2.1.7 holds) and ships Reply, Rivals and Build. X is out of launch: its code stays, switched off,
 and `LAUNCH_COLLECT_SOURCES` in `src/sources/registry.ts` holds every other collect source off on
 deployments. The public pages say "X is coming later." instead of the X wording in 9.6 item 4, and
-retention lines name Reddit alone. This narrows what is collected; sections 1 and 2 are unchanged.
+retention lines name Reddit alone. This narrows what is collected; sections 1 and 2 are unchanged. Changed on 2 Dec 2026, by the founder: X joins `LAUNCH_COLLECT_SOURCES` through the official API only (F18), and follows `SOURCE_X_ENABLED`; the public pages name X, and its 7 days, only while it is switched on. The price is £29 a month with a free 3-day trial (card still required).
 
 Who to reply to today. What your rivals get wrong. What to build next.
 

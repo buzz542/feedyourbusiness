@@ -14,8 +14,8 @@ const html = renderToStaticMarkup(<Page />);
 describe("/remove-my-post", () => {
   it("offers every source we collect from, and asks for a link or username and an email", () => {
     for (const source of FORM_SOURCES) expect(html).toContain(`value="${source}"`);
-    // X is out of launch (8 Nov 2026): no option for a request its lookup could not handle.
-    expect(html).not.toContain('value="x"');
+    // X joined the launch list on 2 Dec 2026 (F18): people can ask for X posts to be removed.
+    expect(html).toContain('value="x"');
     expect(html).toContain("Link to the post, or your username");
     expect(html).toContain('type="email"');
     expect(html).toContain('name="confirm"');
