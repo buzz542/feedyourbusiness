@@ -308,11 +308,47 @@ describe("FilterBar", () => {
 
   it("shows every filter with the current values, and keeps the view", () => {
     expect(html).toContain('name="view" value="saved"');
-    expect(html).toMatch(/<option value="wish" selected="">Wish<\/option>/);
+    // The intent pill chosen is carried by the form, so Apply keeps it.
+    expect(html).toContain('name="category" value="wish"');
     expect(html).toMatch(/<option value="bluesky" selected="">Bluesky<\/option>/);
     expect(html).toContain("Acme Invoices");
     expect(html).toContain('value="60"');
     expect(html).toContain('value="invoice"');
+  });
+
+  it("offers one clickable intent pill per category, plus All, each keeping the other filters", () => {
+    // The founder, 2 Dec 2026: intent as pills across the top, not a dropdown.
+    const pills = [...html.matchAll(/<a[^>]*data-intent="(\w*)"[^>]*>/g)].map((m) => [
+      m[1],
+      /href="([^"]+)"/.exec(m[0])![1]!.replaceAll("&amp;", "&"),
+      m[0].includes('aria-current="page"'),
+    ]);
+    expect(pills).toEqual([
+      ["", "/app/reply?view=saved&source=bluesky&q=invoice", false],
+      [
+        "looking_for_tool",
+        "/app/reply?view=saved&category=looking_for_tool&source=bluesky&q=invoice",
+        false,
+      ],
+      ["pain_point", "/app/reply?view=saved&category=pain_point&source=bluesky&q=invoice", false],
+      [
+        "mentions_you",
+        "/app/reply?view=saved&category=mentions_you&source=bluesky&q=invoice",
+        false,
+      ],
+      [
+        "mentions_competitor",
+        "/app/reply?view=saved&category=mentions_competitor&source=bluesky&q=invoice",
+        false,
+      ],
+      ["wish", "/app/reply?view=saved&category=wish&source=bluesky&q=invoice", true],
+    ]);
+    expect(visible(html)).toContain("Looking for a tool");
+    const none = render({ view: "all" });
+    expect(none).toMatch(
+      /<a[^>]*data-intent=""[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*data-intent=""/,
+    );
+    expect(none).not.toContain('name="category"');
   });
 
   it("shows how many filters are on", () => {

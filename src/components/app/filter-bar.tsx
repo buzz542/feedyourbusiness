@@ -28,7 +28,8 @@ function Field({ label, grow, children }: { label: string; grow?: boolean; child
 }
 
 /**
- * Reply filters across the top (docs/PLAN.md 4.4), as a plain GET form, so every view can be
+ * Reply filters across the top (docs/PLAN.md 4.4): intent pills (the founder, 2 Dec 2026), each a
+ * link that keeps the other filters, then a plain GET form, so every view can be
  * bookmarked and, on wider screens, the form works without JavaScript (on a phone the sheet needs
  * it). Under it, how many filters are on and one
  * link per filter that removes it. On a phone the form is in a sheet that opens from the bottom,
@@ -80,18 +81,35 @@ export function FilterBar({
       </span>
     </Field>
   );
+  // The intent pills choose the category; the form carries it so Apply keeps it.
+  const category = filter.category ? (
+    <input type="hidden" name="category" value={filter.category} />
+  ) : null;
+  const pill = (key: string, label: string, href: string, current: boolean) => (
+    <Link
+      key={key}
+      href={href}
+      data-intent={key}
+      aria-current={current ? "page" : undefined}
+      className={`inline-flex min-h-9 items-center rounded-full border px-3 text-sm ${
+        current
+          ? "border-ink bg-ink text-paper"
+          : "border-control bg-surface text-ink hover:border-ink"
+      }`}
+    >
+      {label}
+    </Link>
+  );
+  const intents = (
+    <nav aria-label="Intent" className="flex flex-wrap gap-2">
+      {pill("", "All", feedHref(filter, { category: undefined }), !filter.category)}
+      {CATEGORIES.map((c) =>
+        pill(c, CATEGORY_LABELS[c], feedHref(filter, { category: c }), filter.category === c),
+      )}
+    </nav>
+  );
   const choices = (
     <>
-      <Field label="Category">
-        <select name="category" defaultValue={filter.category ?? ""} className={FIELD}>
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
-            </option>
-          ))}
-        </select>
-      </Field>
       {sources.length >= 2 ? (
         <Field label="Source">
           <select name="source" defaultValue={filter.source ?? ""} className={FIELD}>
@@ -141,6 +159,7 @@ export function FilterBar({
       <h2 id="filters" className="sr-only">
         Filters
       </h2>
+      {intents}
       <form
         method="get"
         action="/app/reply"
@@ -149,6 +168,7 @@ export function FilterBar({
         className="hidden flex-col gap-3 sm:flex"
       >
         {view}
+        {category}
         {search}
         <div className="flex flex-wrap items-end gap-3">
           {choices}
@@ -188,6 +208,7 @@ export function FilterBar({
           className="grid grid-cols-2 gap-3"
         >
           {view}
+          {category}
           {choices}
           {search}
           {apply}
