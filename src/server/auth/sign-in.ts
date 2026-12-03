@@ -127,6 +127,46 @@ export async function requestPasswordReset(
 }
 
 export const SET_PASSWORD_PATH = "/app/password";
+
+/** The page a password reset link opens first (the founder, 3 Dec 2026). */
+export const RESET_CONFIRM_PATH = "/reset-password";
+const TOKEN_HASH = /^[A-Za-z0-9_-]{10,200}$/;
+
+/**
+ * A reset link carries a token hash (Supabase's email template), so it works in any browser and on
+ * any device, unlike the code flow, which needs the browser that asked. The callback sends it to a
+ * page with a button first: mail scanners open links, and only pressing the button spends the
+ * one-time token. Null for anything else.
+ */
+export function resetLinkPath(
+  tokenHash: string | null | undefined,
+  type: string | null | undefined,
+): string | null {
+  if (type !== "recovery" || !tokenHash || !TOKEN_HASH.test(tokenHash)) return null;
+  return `${RESET_CONFIRM_PATH}?token_hash=${encodeURIComponent(tokenHash)}`;
+}
+
+/** The button on the reset page: verify the token, sign in, then set a new password. */
+export async function confirmPasswordReset(deps: SignInDeps, tokenHash: unknown): Promise<string> {
+  if (typeof tokenHash !== "string" || !TOKEN_HASH.test(tokenHash)) return LINK_ERROR_PATH;
+  let user: AuthUser | null;
+  try {
+    user = await deps.auth.verifyEmailToken(tokenHash, "recovery");
+  } catch (error) {
+    logFailure("reset token", error);
+    return LINK_ERROR_PATH;
+  }
+  if (!user) return LINK_ERROR_PATH;
+  if (!deps.isAllowed(user.email)) {
+    try {
+      await deps.auth.signOut();
+    } catch (error) {
+      logFailure("sign out", error);
+    }
+    return PRIVATE_BETA_PATH;
+  }
+  return SET_PASSWORD_PATH;
+}
 export const MIN_PASSWORD_LENGTH = 10;
 /** bcrypt, which Supabase uses, ignores everything after 72 bytes. */
 export const MAX_PASSWORD_BYTES = 72;

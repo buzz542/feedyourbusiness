@@ -15,7 +15,7 @@ export interface AuthUser {
 }
 
 /** Sign-in token types an email link may carry. Signup, recovery and the rest are refused. */
-export type EmailTokenType = "magiclink" | "email";
+export type EmailTokenType = "magiclink" | "email" | "recovery";
 
 /** Supabase Auth through the user's own (cookie) session. PKCE throughout. */
 export interface AuthGateway {

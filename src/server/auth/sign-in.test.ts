@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeAccountAdmin, FakeAuthGateway, FakeTermsStore } from "./fakes";
 import type { SignInDeps } from "./sign-in";
 import {
+  confirmPasswordReset,
+  resetLinkPath,
   acceptTerms,
   callbackUrl,
   createAccount,
@@ -100,6 +102,37 @@ describe("requestMagicLink", () => {
     });
     expect(spy.mock.calls.flat().join(" ")).not.toContain("founder@example.test");
     spy.mockRestore();
+  });
+});
+
+describe("password reset links that work in any browser (3 Dec 2026)", () => {
+  it("sends a recovery token hash to the confirm page first, never spending it on the visit", () => {
+    expect(resetLinkPath("abc123def456abc123", "recovery")).toBe(
+      "/reset-password?token_hash=abc123def456abc123",
+    );
+    expect(resetLinkPath("abc123def456abc123", "magiclink")).toBeNull();
+    expect(resetLinkPath(null, "recovery")).toBeNull();
+    expect(resetLinkPath("bad hash!", "recovery")).toBeNull();
+  });
+
+  it("verifies the token only when the button is pressed, then goes to set a new password", async () => {
+    auth.pendingTokenHashes.set("hash-reset-1", { email: "founder@example.test", createdAt: NOW });
+    expect(await confirmPasswordReset(deps, "hash-reset-1")).toBe("/app/password");
+    expect(auth.signedIn?.email).toBe("founder@example.test");
+  });
+
+  it("works even where email token links are otherwise off, as on production", async () => {
+    auth.pendingTokenHashes.set("hash-reset-2", { email: "founder@example.test", createdAt: NOW });
+    expect(
+      await confirmPasswordReset({ ...deps, allowEmailTokenHash: false }, "hash-reset-2"),
+    ).toBe("/app/password");
+  });
+
+  it("sends an unknown, used or malformed token back to login with the link error", async () => {
+    expect(await confirmPasswordReset(deps, "unknown-hash-1")).toBe("/login?error=link");
+    expect(await confirmPasswordReset(deps, "bad hash!")).toBe("/login?error=link");
+    expect(await confirmPasswordReset(deps, 42)).toBe("/login?error=link");
+    expect(auth.signedIn).toBeNull();
   });
 });
 

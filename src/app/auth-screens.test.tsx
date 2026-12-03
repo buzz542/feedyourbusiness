@@ -186,3 +186,22 @@ describe("the sign-up form checks what the server checks, and shows it", () => {
     expect(html).toMatch(/<form[^>]*noValidate/);
   });
 });
+
+describe("the reset password page (3 Dec 2026)", () => {
+  it("shows one button that carries the token, and spends nothing just by opening", async () => {
+    const { default: Page } = await import("@/app/(marketing)/reset-password/page");
+    const html = renderToStaticMarkup(
+      await Page({ searchParams: Promise.resolve({ token_hash: "abc123def456abc123" }) }),
+    );
+    expect(html).toContain("Set a new password");
+    expect(html).toMatch(/<input[^>]*name="token_hash"[^>]*value="abc123def456abc123"/);
+    expect(tags(html, "button")).toHaveLength(1);
+  });
+
+  it("sends a visit without a token to the login page's link error", async () => {
+    const { default: Page } = await import("@/app/(marketing)/reset-password/page");
+    const { redirect } = await import("next/navigation");
+    await Page({ searchParams: Promise.resolve({}) });
+    expect(redirect).toHaveBeenCalledWith("/login?error=link");
+  });
+});
