@@ -83,9 +83,37 @@ describe("landing page", () => {
 
   it("says the free 3-day trial up front, in the first screen and in the pricing, with the way to skip it", () => {
     // The founder, 2 Dec 2026: make the trial unmissable.
-    expect(text).toContain("Free 3-day trial. Nothing is charged today.");
     expect(text).toContain("Free for 3 days");
     expect(text).toContain("Prefer to skip the trial? Start the plan now and pay £29 today.");
+  });
+
+  it("puts the trial in the main button and the risk-free reasons right under it (3 Dec 2026)", () => {
+    // Free-trial practice: name the free trial in the action itself, then answer the worries
+    // (cost today, being charged without warning, getting out) right under it.
+    vi.stubEnv("LAUNCH_OPEN", "true");
+    let open = "";
+    try {
+      open = renderToStaticMarkup(<Home />);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="example"'));
+    const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(heroText).toContain("Start your free trial");
+    for (const reason of [
+      "£0 today",
+      "3 days free",
+      "Reminder 48 hours before you pay",
+      "Cancel in two clicks",
+    ])
+      expect(heroText).toContain(reason);
+    expect(heroText).toContain("Then £29 a month, tax included where it applies.");
+  });
+
+  it("labels the hero mockup as an example inside it, with no caption line above (3 Dec 2026)", () => {
+    expect(text).not.toContain("Example, invented, for a product that sends invoice reminders");
+    expect(text).toContain("Example product");
+    expect(text).not.toContain("Your product");
   });
 
   it("says X is coming later while X is off, and no other sentence mentions X", () => {

@@ -54,7 +54,7 @@ export function SiteHeader() {
             href="/pricing"
             className="inline-flex min-h-9 items-center rounded-full bg-accent-fill px-4 text-sm font-medium whitespace-nowrap text-accent-ink hover:opacity-90"
           >
-            Start your trial
+            Start free trial
           </CtaLink>
         ) : null}
       </nav>

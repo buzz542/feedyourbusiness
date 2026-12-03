@@ -5,12 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 describe("the site navigation", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("sends Start your trial to pricing, where the full terms sit beside the action", async () => {
+  it("sends Start free trial to pricing, where the full terms sit beside the action", async () => {
     vi.stubEnv("LAUNCH_OPEN", "true");
     const { default: Layout } = await import("./layout");
     const html = renderToStaticMarkup(<Layout>{null}</Layout>);
     const nav = /<nav aria-label="Site"[\s\S]*?<\/nav>/.exec(html)![0];
-    expect(nav).toMatch(/<a[^>]*href="\/pricing"[^>]*>Start your trial<\/a>/);
+    expect(nav).toMatch(/<a[^>]*href="\/pricing"[^>]*>Start free trial<\/a>/);
     expect(nav).not.toContain('href="/login?next=%2Fapp"');
   });
 
@@ -37,7 +37,7 @@ describe("the site navigation", () => {
   it("shows no trial button while sign-up is closed", async () => {
     vi.stubEnv("LAUNCH_OPEN", "");
     const { default: Layout } = await import("./layout");
-    expect(renderToStaticMarkup(<Layout>{null}</Layout>)).not.toContain("Start your trial");
+    expect(renderToStaticMarkup(<Layout>{null}</Layout>)).not.toContain("Start free trial");
   });
 
   it("keeps a page's own width: its content sits in one readable column", async () => {

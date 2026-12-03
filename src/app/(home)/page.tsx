@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
+import { CheckIcon } from "@/components/ui/icons";
 import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
 import { SOFTWARE_APPLICATION } from "@/lib/seo";
@@ -89,21 +90,34 @@ function PrimaryCta({ placement }: { placement: "hero" | "pricing" | "final" }) 
       href="/login?next=%2Fapp"
       className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90"
     >
-      {isLaunchOpen() ? "Start your trial" : "Sign in with your invitation"}
+      {isLaunchOpen() ? "Start your free trial" : "Sign in with your invitation"}
     </CtaLink>
   );
 }
 
+/**
+ * The reasons not to worry, right under the button (the founder, 3 Dec 2026, free-trial practice):
+ * what it costs today, how long it is free, that we warn before charging, and how to get out.
+ */
+const TRIAL_REASONS = [
+  "£0 today",
+  "3 days free",
+  "Reminder 48 hours before you pay",
+  "Cancel in two clicks",
+] as const;
+
 function Terms() {
   return (
-    <div className="flex flex-col gap-1 text-sm text-muted">
-      <p className="w-fit rounded-full bg-selected px-3 py-1 text-base font-semibold text-ink">
-        Free 3-day trial. Nothing is charged today.
-      </p>
-      <p>
-        £29 a month, tax included where it applies, after a free{" "}
-        <span className="whitespace-nowrap">3-day trial</span>. Cancel in Settings in two clicks.
-      </p>
+    <div className="flex flex-col gap-2 text-sm text-muted">
+      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink">
+        {TRIAL_REASONS.map((reason) => (
+          <li key={reason} className="inline-flex items-center gap-1.5">
+            <CheckIcon size={16} />
+            {reason}
+          </li>
+        ))}
+      </ul>
+      <p>Then £29 a month, tax included where it applies.</p>
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
       )}
@@ -123,15 +137,12 @@ function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
 function AppPreview() {
   return (
     <figure aria-label="Example post card" className="flex flex-col gap-3">
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">
-        Example, invented, for a product that sends invoice reminders
-      </p>
       <div className="theme-dark overflow-hidden rounded-3xl border border-rule bg-panel p-2 text-ink shadow-2xl shadow-black/10 sm:p-3">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)]">
           <div className="hidden flex-col gap-1 p-3 text-sm sm:flex" aria-hidden="true">
             <span className="mb-3 inline-flex items-center gap-2 font-semibold">
               <BrandMark className="h-4" />
-              Your product
+              Example product
             </span>
             <span className="rounded-lg bg-selected px-2.5 py-1.5 text-ink">Today</span>
             <span className="px-2.5 py-1.5 text-muted">Saved</span>

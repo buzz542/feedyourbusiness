@@ -43,6 +43,28 @@ describe("BillingOffer", () => {
     expect(html.match(/type="checkbox"/g)).toHaveLength(1);
   });
 
+  it("puts each option's own button inside it, outlines the chosen one, and states the refund rule (3 Dec 2026)", () => {
+    const html = renderToStaticMarkup(
+      <BillingOffer price={TEST_PRICE} now={NOW} startCheckout={start} />,
+    );
+    const card = (id: string) => {
+      const from = html.indexOf(`data-option="${id}"`);
+      return html.slice(from, html.indexOf("</section>", from));
+    };
+    expect(card("trial")).toContain("Start my free 3-day trial");
+    expect(card("now")).toContain("Start the plan now, £29.00 today");
+    // The trial is chosen to begin with, and only the chosen card has the strong outline.
+    expect(card("trial")).toContain('data-selected="true"');
+    expect(card("now")).toContain('data-selected="false"');
+    const outline = (id: string) => /^[^>]*class="([^"]*)"/.exec(card(id))?.[1] ?? "";
+    expect(outline("trial")).toContain("border-ink");
+    expect(outline("now")).not.toContain("border-ink");
+    // Honest about the law: a full refund within 24 hours, then the 14-day right, less days used.
+    expect(CONSENT_WORDING).toContain("full refund if I ask within 24 hours of my first payment");
+    expect(CONSENT_WORDING).toContain("within 14 days of my first payment");
+    expect(CONSENT_WORDING).not.toMatch(/no refund|not eligible|ineligible/i);
+  });
+
   it("names the zone of the charge time, and the browser shows the visitor's own (a US evening)", () => {
     // 9pm in New York on November 2 is 02:00 UTC on November 3.
     const evening = new Date("2026-11-03T02:00:00Z");

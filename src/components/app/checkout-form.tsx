@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { cx } from "@/components/ui/cx";
 
 const ERRORS: Record<string, string> = {
   consent_required: "Check the box to continue.",
@@ -9,25 +10,40 @@ const ERRORS: Record<string, string> = {
   private_beta: "FeedYourBusiness is in private beta.",
 };
 
-/** The consent box and the button to Stripe Checkout (docs/PLAN.md 10.1, 10.2). */
+type Plan = "trial" | "now";
+
+export interface PlanOption {
+  title: string;
+  /** What is charged today, in large type. */
+  price: string;
+  /** The terms for this way in. */
+  body: ReactNode;
+  /** The button inside the card. */
+  action: string;
+  badge?: string;
+}
+
+/**
+ * The consent box and the two ways in (docs/PLAN.md 10.1, 10.2; the founder, 2 and 3 Dec 2026):
+ * each option is a card with its own button, the chosen card has the strong outline, and the free
+ * trial is chosen to begin with. One consent box covers both.
+ */
 export function CheckoutForm({
   consentWording,
   startCheckout,
-  nowLabel,
+  options,
 }: {
   consentWording: string;
-  startCheckout: (
-    consent: boolean,
-    plan: "trial" | "now",
-  ) => Promise<{ url?: string; error?: string }>;
-  /** The second button, which says what is charged today. */
-  nowLabel: string;
+  startCheckout: (consent: boolean, plan: Plan) => Promise<{ url?: string; error?: string }>;
+  options: Record<Plan, PlanOption>;
 }) {
   const [consent, setConsent] = useState(false);
+  const [chosen, setChosen] = useState<Plan>("trial");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function start(plan: "trial" | "now") {
+  async function start(plan: Plan) {
+    setChosen(plan);
     setBusy(true);
     setError(null);
     try {
@@ -46,7 +62,7 @@ export function CheckoutForm({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <label className="flex items-start gap-2 text-sm">
         <input
           type="checkbox"
@@ -57,16 +73,59 @@ export function CheckoutForm({
         />
         <span>{consentWording}</span>
       </label>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={!consent || busy} onClick={() => start("trial")}>
-          Start my free 3-day trial
-        </Button>
-        <Button variant="secondary" disabled={!consent || busy} onClick={() => start("now")}>
-          {nowLabel}
-        </Button>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {(["trial", "now"] as const).map((plan) => {
+          const option = options[plan];
+          const selected = chosen === plan;
+          return (
+            <section
+              key={plan}
+              data-option={plan}
+              data-selected={selected ? "true" : "false"}
+              aria-labelledby={`option-${plan}`}
+              onClick={() => setChosen(plan)}
+              className={cx(
+                "flex cursor-pointer flex-col gap-2 rounded-xl border-2 p-4 transition-colors",
+                selected ? "border-ink" : "border-rule",
+              )}
+            >
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="radio"
+                  name="plan"
+                  value={plan}
+                  checked={selected}
+                  onChange={() => setChosen(plan)}
+                  className="size-4"
+                />
+                <span id={`option-${plan}`} className="text-lg font-semibold">
+                  {option.title}
+                </span>
+                {option.badge ? (
+                  <span className="ml-auto rounded-full bg-ink px-2.5 py-0.5 text-xs font-medium text-paper">
+                    {option.badge}
+                  </span>
+                ) : null}
+              </label>
+              <p className="text-3xl font-semibold tracking-tight">{option.price}</p>
+              <div className="text-sm">{option.body}</div>
+              <Button
+                variant={selected ? "primary" : "secondary"}
+                disabled={!consent || busy}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void start(plan);
+                }}
+                className="mt-auto self-start"
+              >
+                {option.action}
+              </Button>
+            </section>
+          );
+        })}
       </div>
       <p role="status" aria-live="polite" className="text-sm text-muted">
-        {error}
+        {error ?? (consent ? "" : "Tick the box above, then choose how to start.")}
       </p>
     </div>
   );
