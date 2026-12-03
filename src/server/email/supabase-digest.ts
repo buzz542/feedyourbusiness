@@ -139,7 +139,7 @@ export async function firstRunProgress(admin: AdminClient, productId: string) {
   const rows = must(
     await admin
       .from("jobs")
-      .select("source, status")
+      .select("source, status, created_at")
       .eq("kind", "first_run")
       .eq("product_id", productId)
       .order("source"),
@@ -147,5 +147,6 @@ export async function firstRunProgress(admin: AdminClient, productId: string) {
   return (rows ?? []).map((r) => ({
     source: r.source ?? "",
     status: r.status as "queued" | "running" | "waiting" | "done" | "failed",
+    startedAt: r.created_at,
   }));
 }

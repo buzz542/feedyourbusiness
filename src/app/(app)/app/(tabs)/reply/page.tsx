@@ -4,7 +4,7 @@ import { ReplyView } from "@/components/app/reply-view";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireEntitledUser } from "@/server/auth/entitled";
-import { firstRunActive } from "@/server/pipeline/first-run";
+import { firstRunActive, firstRunStartedAt } from "@/server/pipeline/first-run";
 import { loadFirstRunProgress } from "@/server/pipeline/first-run-server";
 import { loadSourceProblems } from "@/server/pipeline/source-health-server";
 import { isFeedSource, parseFeedParams, withEnabledSource } from "@/server/store/feed";
@@ -86,6 +86,7 @@ export default async function ReplyPage({
       subreddits={product.subreddits}
       links={linkSources()}
       firstRun={firstRunActive(progress) ? progress : null}
+      firstRunStartedAt={firstRunStartedAt(progress)}
       sourceProblems={problems}
       setState={setPostState}
       markOpened={markConversationOpened}

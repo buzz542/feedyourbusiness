@@ -541,23 +541,45 @@ describe("first run progress", () => {
     expect(html).toContain("Reddit: Collecting");
   });
 
-  it("says up front how long full results take, and which sources come first (3 Dec 2026)", () => {
+  it("says how long it takes, with a meter and the time so far (3 Dec 2026)", () => {
     const html = renderToStaticMarkup(
-      <FirstRunProgress progress={[{ source: "reddit", status: "waiting" }]} />,
+      <FirstRunProgress
+        progress={[
+          { source: "hackernews", status: "done" },
+          { source: "reddit", status: "waiting" },
+        ]}
+        startedAt="2026-11-02T11:55:00Z"
+        now={NOW}
+      />,
     );
     const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(text).toContain("Full results take about 15 to 20 minutes.");
-    expect(text).toContain(
-      "Hacker News, Bluesky and X arrive in a minute or two; Reddit takes the longest.",
-    );
+    expect(html).toContain('role="progressbar"');
+    // 5 minutes in, of about 18 expected; never shows 100 while a source is still collecting.
+    const value = Number(/aria-valuenow="(\d+)"/.exec(html)?.[1]);
+    expect(value).toBeGreaterThan(20);
+    expect(value).toBeLessThan(100);
+    expect(text).toContain("5:00 so far");
   });
 
-  it("says posts show as they are stored, and that the page updates itself", () => {
+  it("keeps the meter under 100 percent until every source is done", () => {
+    const late = renderToStaticMarkup(
+      <FirstRunProgress
+        progress={[{ source: "reddit", status: "waiting" }]}
+        startedAt="2026-11-02T10:00:00Z"
+        now={NOW}
+      />,
+    );
+    expect(Number(/aria-valuenow="(\d+)"/.exec(late)?.[1])).toBeLessThanOrEqual(95);
+  });
+
+  it("says everything shows at once when ready, and that the page updates itself", () => {
     const html = renderToStaticMarkup(
       <FirstRunProgress progress={[{ source: "reddit", status: "waiting" }]} />,
     );
-    expect(visible(html)).toContain("Posts appear here as soon as we store them");
-    expect(visible(html)).toContain("This page updates itself while we collect");
+    expect(visible(html)).toContain("We show every conversation together when it is ready.");
+    expect(visible(html)).toContain("This page updates itself");
+    expect(visible(html)).not.toContain("as soon as we store them");
   });
 });
 
@@ -600,6 +622,34 @@ describe("ReplyView", () => {
         setState={setState}
       />,
     );
+
+  it("holds every post back while the first collection runs, then shows them all at once (3 Dec 2026)", () => {
+    const running = renderToStaticMarkup(
+      <ReplyView
+        filter={parseFeedParams({})}
+        defaultMin={60}
+        feed={{ hasMore: false, items: items.slice(0, 2), total: 2 }}
+        now={NOW}
+        rivals={[]}
+        sources={["hackernews", "bluesky"]}
+        terms={["late invoices"]}
+        subreddits={[]}
+        links={[]}
+        firstRun={[
+          { source: "hackernews", status: "done" },
+          { source: "reddit", status: "waiting" },
+        ]}
+        firstRunStartedAt="2026-11-02T11:55:00Z"
+        setState={setState}
+      />,
+    );
+    expect(running).not.toContain("data-feed-card");
+    expect(running).not.toContain('aria-label="Filter posts"');
+    expect(running).toContain('role="progressbar"');
+    expect(visible(running)).toContain("We show every conversation together when it is ready.");
+    // Done: the posts show as usual.
+    expect(view({}, { items: items.slice(0, 2), total: 2 })).toContain("data-feed-card");
+  });
 
   it("shows a failed source above an empty feed, so the empty state never hides it", () => {
     const out = visible(view({ view: "all" }, { items: [], total: 0 }, ["reddit"]));

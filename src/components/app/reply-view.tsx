@@ -73,6 +73,7 @@ export function ReplyView({
   subreddits,
   links,
   firstRun,
+  firstRunStartedAt = null,
   sourceProblems = [],
   setState,
   markOpened,
@@ -89,6 +90,8 @@ export function ReplyView({
   links: readonly LinkSource[];
   /** The first run's progress while it runs, otherwise null. */
   firstRun: readonly SourceProgress[] | null;
+  /** When the first run started (ISO), for its timer. */
+  firstRunStartedAt?: string | null;
   /** Enabled sources whose last collect run failed (integration errors), shown above the feed. */
   sourceProblems?: readonly string[];
   setState: SetPostState;
@@ -99,6 +102,19 @@ export function ReplyView({
   const filtered = activeFilterCount(filter, defaultMin) > 0;
   const empty = EMPTY[filter.view];
 
+  // While the first collection runs, every post is held back and shown together when it is done
+  // (the founder, 3 Dec 2026), with a meter and a timer in the meantime.
+  if (firstRun)
+    return (
+      <div className="flex flex-col gap-6">
+        <header className="flex flex-col gap-1">
+          <h1 className="font-serif text-3xl tracking-tight">{VIEW_LABELS[filter.view]}</h1>
+          <p className="text-sm text-muted">{VIEW_INTROS[filter.view]}</p>
+        </header>
+        <FirstRunProgress progress={firstRun} startedAt={firstRunStartedAt} now={now} />
+      </div>
+    );
+
   return (
     <div className="flex flex-col gap-6">
       <FeedKeyboard />
@@ -106,7 +122,6 @@ export function ReplyView({
         <h1 className="font-serif text-3xl tracking-tight">{VIEW_LABELS[filter.view]}</h1>
         <p className="text-sm text-muted">{VIEW_INTROS[filter.view]}</p>
       </header>
-      {firstRun ? <FirstRunProgress progress={firstRun} /> : null}
       <SourceProblems sources={sourceProblems} />
       <FilterBar filter={filter} defaultMin={defaultMin} rivals={rivals} sources={sources} />
       {feed.items.length === 0 ? (

@@ -44,7 +44,16 @@ export async function startFirstRun(input: {
 export interface SourceProgress {
   source: string;
   status: JobStatus;
+  /** When the source's first-run job was queued (ISO); the meter counts from the earliest. */
+  startedAt?: string;
 }
+
+/** The earliest start among the sources, or null. */
+export const firstRunStartedAt = (progress: readonly SourceProgress[]): string | null =>
+  progress
+    .map((p) => p.startedAt)
+    .filter((t): t is string => typeof t === "string")
+    .sort()[0] ?? null;
 
 /** True while any source is still collecting. */
 export const firstRunActive = (progress: readonly SourceProgress[]) =>
