@@ -206,6 +206,27 @@ test.describe("launch gallery", () => {
       await page.goto("/app/product");
       await page.waitForLoadState("networkidle");
       await page.screenshot({ path: `${OUT}/3-product.png` });
+      await page.goto("/app/reply?view=all&category=looking_for_tool");
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: `${OUT}/4-intent.png` });
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.goto("/pricing");
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: `${OUT}/5-pricing.png` });
+      await page.goto("/");
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: `${OUT}/6-home.png` });
+    });
+  });
+
+  test.describe("phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 });
+    test("screens", async ({ page }) => {
+      await signIn(page);
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.goto("/app/reply?view=all");
+      await page.waitForLoadState("networkidle");
+      await page.screenshot({ path: `${OUT}/7-phone.png` });
     });
   });
 
