@@ -12,9 +12,9 @@ vi.mock("@/server/auth/supabase-auth", () => ({ createSupabaseAuthGateway: vi.fn
 const tags = (html: string, name: string) => html.match(new RegExp(`<${name}[^>]*>`, "g")) ?? [];
 
 describe("the sign-in form", () => {
-  const render = async (next: string | null = null) => {
+  const render = async (next: string | null = null, mode: "signin" | "reset" = "signin") => {
     const { LoginForm } = await import("@/app/(marketing)/login/login-form");
-    return renderToStaticMarkup(createElement(LoginForm, { next }));
+    return renderToStaticMarkup(createElement(LoginForm, { next, initialMode: mode }));
   };
 
   it("has an email box and a password box, and password managers are told which is which", async () => {
@@ -26,12 +26,14 @@ describe("the sign-in form", () => {
     expect(password).toContain('autoComplete="current-password"');
   });
 
-  it("offers sign in and a reset, with sign in first so Enter uses the password", async () => {
+  it("offers sign in, and Forgot your password opens its own screen rather than submitting", async () => {
     const html = await render();
     const buttons = tags(html, "button");
-    const intents = buttons.map((b) => /value="(\w+)"/.exec(b)?.[1]);
-    expect(intents).toEqual(["password", "reset"]);
+    const intents = buttons.map((b) => /value="(\w+)"/.exec(b)?.[1]).filter(Boolean);
+    expect(intents).toEqual(["password"]);
     for (const text of ["Sign in", "Forgot your password?"]) expect(html).toContain(text);
+    const forgot = buttons.find((b) => b.includes('data-forgot=""'))!;
+    expect(forgot).toContain('type="button"');
     expect(html).not.toContain("Google");
     // The sign-in link is gone: new people create an account instead.
     expect(html).not.toContain("Email me a sign-in link");
@@ -44,11 +46,17 @@ describe("the sign-in form", () => {
     );
   });
 
-  it("lets the reset button skip the browser checks, so an empty password does not block it", async () => {
-    const buttons = tags(await render(), "button");
-    const named = (intent: string) => buttons.find((b) => b.includes(`value="${intent}"`))!;
-    expect(named("reset")).toContain("formNoValidate");
-    expect(named("password")).not.toContain("formNoValidate");
+  it("shows only the email box on the reset screen, with Send reset link and a way back (3 Dec 2026)", async () => {
+    const html = await render(null, "reset");
+    const inputs = tags(html, "input").filter((i) => !i.includes('type="hidden"'));
+    expect(inputs).toHaveLength(1);
+    expect(inputs[0]).toContain('name="email"');
+    expect(html).not.toContain('type="password"');
+    const buttons = tags(html, "button");
+    expect(buttons.map((b) => /value="(\w+)"/.exec(b)?.[1]).filter(Boolean)).toEqual(["reset"]);
+    expect(html).toContain("Send reset link");
+    expect(html).toContain("Back to sign in");
+    expect(html).not.toContain("Create an account");
   });
 
   it("carries the next path in a hidden field", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Button, buttonClass } from "@/components/ui/button";
 import { type LoginState, loginAction } from "./actions";
@@ -17,33 +17,72 @@ const MESSAGES: Record<Exclude<LoginState["kind"], "idle">, string> = {
 };
 
 /**
- * One form, two buttons that share one action (loginAction), told apart by `intent`. Enter in a
- * field presses the first button, so it signs in with the password. The reset button skips the
- * browser's checks (formNoValidate), because the password box may be empty for it. New people use
- * Create an account, a link to /signup.
+ * Sign in, or, after Forgot your password, a screen with only the email box (the founder, 3 Dec
+ * 2026). Both submit to loginAction, told apart by `intent`: "password" signs in, "reset" sends the
+ * link. The email typed on one screen is kept on the other. New people use Create an account, a
+ * link to /signup.
  */
-export function LoginForm({ next }: { next: string | null }) {
+export function LoginForm({
+  next,
+  initialMode = "signin",
+}: {
+  next: string | null;
+  initialMode?: "signin" | "reset";
+}) {
   const [state, submit, pending] = useActionState<LoginState, FormData>(loginAction, {
     kind: "idle",
   });
+  const [mode, setMode] = useState<"signin" | "reset">(initialMode);
+  const [email, setEmail] = useState("");
+  const message = state.kind === "idle" ? "" : MESSAGES[state.kind];
+
+  const emailField = (
+    <>
+      <label htmlFor="email" className="block text-sm font-medium">
+        Email
+      </label>
+      <input
+        id="email"
+        name="email"
+        type="email"
+        autoComplete="username"
+        inputMode="email"
+        required
+        maxLength={320}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="w-full rounded-xl border border-control bg-paper px-3 py-2"
+      />
+    </>
+  );
+
+  if (mode === "reset")
+    return (
+      <div className="mt-8 max-w-sm space-y-6">
+        <form action={submit} className="space-y-3">
+          <h2 className="font-serif text-xl tracking-tight">Reset your password</h2>
+          <p className="text-sm text-muted">
+            Enter your email and we will send you a link to set a new password.
+          </p>
+          {emailField}
+          <Button type="submit" name="intent" value="reset" disabled={pending} className="w-full">
+            {pending ? "Working" : "Send reset link"}
+          </Button>
+          <Button type="button" variant="quiet" onClick={() => setMode("signin")}>
+            Back to sign in
+          </Button>
+          <p role="status" aria-live="polite" className="min-h-6 text-sm">
+            {message}
+          </p>
+        </form>
+      </div>
+    );
 
   return (
     <div className="mt-8 max-w-sm space-y-6">
       <form action={submit} className="space-y-3">
         {next ? <input type="hidden" name="next" value={next} /> : null}
-        <label htmlFor="email" className="block text-sm font-medium">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          autoComplete="username"
-          inputMode="email"
-          required
-          maxLength={320}
-          className="w-full rounded-xl border border-control bg-paper px-3 py-2"
-        />
+        {emailField}
         <label htmlFor="password" className="block text-sm font-medium">
           Password
         </label>
@@ -64,18 +103,11 @@ export function LoginForm({ next }: { next: string | null }) {
         >
           Create an account
         </Link>
-        <Button
-          type="submit"
-          name="intent"
-          value="reset"
-          variant="quiet"
-          disabled={pending}
-          formNoValidate
-        >
+        <Button type="button" variant="quiet" data-forgot="" onClick={() => setMode("reset")}>
           Forgot your password?
         </Button>
         <p role="status" aria-live="polite" className="min-h-6 text-sm">
-          {state.kind === "idle" ? "" : MESSAGES[state.kind]}
+          {message}
         </p>
       </form>
     </div>
