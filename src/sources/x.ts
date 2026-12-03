@@ -71,6 +71,25 @@ export const searchWords = (term: string): string =>
     .filter((word) => word !== "" && word !== "OR" && word !== "AND")
     .join(" ");
 
+/**
+ * On a 400, the names of the parameters X says it rejected, sorted ("Http400_query_start_time"),
+ * so a failed run says what to fix. Only parameter names that look like names are kept; no message
+ * or value from the body is ever kept (2.3.10).
+ */
+async function rejectedParameters(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { errors?: Array<{ parameters?: unknown }> };
+    const names = new Set<string>();
+    for (const error of body.errors ?? [])
+      if (error.parameters && typeof error.parameters === "object")
+        for (const name of Object.keys(error.parameters))
+          if (/^[a-z_]{1,30}$/.test(name)) names.add(name);
+    return names.size ? `Http400_${[...names].sort().join("_")}` : "Http400";
+  } catch {
+    return "Http400";
+  }
+}
+
 /** The search itself. start() calls it only once deletion compliance exists. */
 async function collectRecent(ctx: CollectContext): Promise<RunState> {
   const count = Math.min(ctx.terms.length, Math.floor(ctx.budget / MIN_RESULTS));
@@ -111,6 +130,7 @@ async function collectRecent(ctx: CollectContext): Promise<RunState> {
         response = await get(url);
         if (response.status === 429) break;
       }
+      if (response.status === 400) throw named(await rejectedParameters(response));
       if (!response.ok) throw named(`Http${response.status}`);
       const parsed = SearchResponse.safeParse(await response.json().catch(() => undefined));
       if (!parsed.success) throw named("InvalidResponse");

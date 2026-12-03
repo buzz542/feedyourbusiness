@@ -188,6 +188,22 @@ describe("x source", () => {
     expect(posts.map((p) => p.externalId)).toEqual(["1900000000000000001"]);
   });
 
+  it("names the parameters X rejected on a 400, and nothing else from the body (3 Dec 2026)", async () => {
+    const body = JSON.stringify({
+      errors: [
+        { parameters: { start_time: ["2026-01-01"] }, message: "Invalid start_time: secret text" },
+        { parameters: { query: ["anything"] }, message: "more text" },
+      ],
+      title: "Invalid Request",
+    });
+    const http = fakeHttp([[/search\/recent/, () => new Response(body, { status: 400 })]]);
+    const state = await x.start(ctx(http));
+    expect(state).toMatchObject({ kind: "failed", errorClass: "Http400_query_start_time" });
+    expect(JSON.stringify(state)).not.toMatch(/secret|2026-01-01|anything/);
+    const plain = fakeHttp([[/search\/recent/, 400]]);
+    expect(await x.start(ctx(plain))).toMatchObject({ kind: "failed", errorClass: "Http400" });
+  });
+
   it("fails with a class name on a response that does not match, or without a token", async () => {
     const bad = fakeHttp([[/search\/recent/, JSON.stringify({ data: [{ id: 5 }] })]]);
     expect(await x.start(ctx(bad))).toEqual({
