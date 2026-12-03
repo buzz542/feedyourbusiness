@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-/** About how long a first run takes (Reddit's first runs measured at about 14 minutes, 3 Dec 2026). */
-export const EXPECTED_MS = 18 * 60_000;
+/** About how long a first run takes: Bright Data's 3 to 9 minutes, checked every 2 (3 Dec 2026). */
+export const EXPECTED_MS = 10 * 60_000;
 
 /**
  * The meter's percentage: time so far against the expected time, with finished sources as a floor,

@@ -16,7 +16,7 @@
     },
     {
       "path": "/api/cron/tick",
-      "schedule": "*/10 * * * *"
+      "schedule": "*/2 * * * *"
     }
   ]
 }

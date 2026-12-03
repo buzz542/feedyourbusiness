@@ -43,7 +43,7 @@ export async function runDailyCron(deps: CronDeps): Promise<CronResult> {
 }
 
 /**
- * Every 10 minutes on Pro: purge every tick (2.3.4, 7.2; deduped per 10-minute slot), then advance
+ * Every 2 minutes on Pro (3 Dec 2026): purge (2.3.4, 7.2; deduped per 10-minute slot), then advance
  * due jobs (pending vendor runs, retries). On Hobby this route
  * is not scheduled, and the daily cron purges.
  */

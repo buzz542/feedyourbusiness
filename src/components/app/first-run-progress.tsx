@@ -32,9 +32,9 @@ export function FirstRunProgress({
       className="rounded-xl border border-control bg-surface p-4 text-sm sm:p-5"
     >
       <h2 className="font-serif text-lg tracking-tight">Your first collection is running</h2>
-      {/* The wait, said up front (the founder, 3 Dec 2026); measured: Reddit's first runs finish
-          in about 14 minutes, checked every 10. */}
-      <p className="mt-1 font-medium">Full results take about 15 to 20 minutes.</p>
+      {/* The wait, said up front (the founder, 3 Dec 2026): Bright Data takes 3 to 9 minutes, and
+          the run is checked every 2 (vercel.json tick). */}
+      <p className="mt-1 font-medium">Full results take about 5 to 15 minutes.</p>
       <p className="mt-1 text-muted">
         We show every conversation together when it is ready. This page updates itself, and we will
         email you too, so you can close it.

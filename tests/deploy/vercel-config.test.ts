@@ -146,13 +146,15 @@ describe("vercel.json", () => {
 });
 
 describe("Node version", () => {
-  it("schedules the daily and weekly jobs daily, and the tick every 10 minutes on Pro (D6)", () => {
+  it("schedules the daily and weekly jobs daily, and the tick every 2 minutes on Pro (D6; 3 Dec 2026)", () => {
     const crons = config.crons ?? [];
     const paths = crons.map((c) => c.path);
     expect(paths).toContain("/api/cron/daily");
     expect(paths).toContain("/api/cron/weekly");
     // Without it a first run, or any follow-up run, waits for the next daily job.
-    expect(crons.find((c) => c.path === "/api/cron/tick")?.schedule).toBe("*/10 * * * *");
+    // Every 2 minutes (the founder, 3 Dec 2026): a vendor run is checked 2 minutes after the last
+    // poll (POLL_DELAY_MS), so a first run's Reddit results wait at most a couple of minutes.
+    expect(crons.find((c) => c.path === "/api/cron/tick")?.schedule).toBe("*/2 * * * *");
     for (const route of ["daily", "tick", "weekly"]) {
       const code = readFileSync(`src/app/api/cron/${route}/route.ts`, "utf8");
       expect(code, route).toContain("isCronAuthorized(request, process.env.CRON_SECRET)");

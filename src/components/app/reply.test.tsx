@@ -553,7 +553,7 @@ describe("first run progress", () => {
       />,
     );
     const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(text).toContain("Full results take about 15 to 20 minutes.");
+    expect(text).toContain("Full results take about 5 to 15 minutes.");
     expect(html).toContain('role="progressbar"');
     // 5 minutes in, of about 18 expected; never shows 100 while a source is still collecting.
     const value = Number(/aria-valuenow="(\d+)"/.exec(html)?.[1]);
