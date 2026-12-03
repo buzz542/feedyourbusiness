@@ -40,6 +40,23 @@ describe("sources page", () => {
     expect(page).not.toContain("X is coming later.");
   });
 
+  it("shows a source without a vendor, such as Hacker News or X, as switched on when its switch is on (3 Dec 2026)", () => {
+    // Regression: the card once said "Not switched on yet." for every source with no vendor.
+    const render = (id: string) =>
+      text(renderToStaticMarkup(<SourceList sources={[collect.find((s) => s.id === id)!]} />));
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("SOURCE_HACKERNEWS_ENABLED", "true");
+    vi.stubEnv("SOURCE_X_ENABLED", "true");
+    vi.stubEnv("SOURCE_BLUESKY_ENABLED", "false");
+    try {
+      expect(render("hackernews")).toContain("Switched on.");
+      expect(render("x")).toContain("Switched on.");
+      expect(render("bluesky")).toContain("Not switched on yet.");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("shows Reddit as switched on only when its own switch is on", () => {
     const reddit = collect.find((s) => s.id === "reddit")!;
     const render = () => text(renderToStaticMarkup(<SourceList sources={[reddit]} />));

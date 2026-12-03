@@ -1,4 +1,4 @@
-import { isEnabled, isLaunchSource, vendorClearance } from "@/sources/registry";
+import { isEnabled, isLaunchSource } from "@/sources/registry";
 import type { CollectSource, LinkSource, Source } from "@/sources/types";
 
 /**
@@ -42,7 +42,9 @@ const retention = (days: number) =>
       ? "Deleted from FeedYourBusiness 30 days after we collect it."
       : null;
 
-const isOn = (source: CollectSource) => isEnabled(source) && vendorClearance(source) === "cleared";
+// isEnabled already checks the vendor's clearance for a vendor source, and a source with no vendor
+// (Hacker News, Bluesky, X) has none to check.
+const isOn = (source: CollectSource) => isEnabled(source);
 
 export function SourceList({ sources }: { sources: readonly Source[] }) {
   const collect = sources.filter(
