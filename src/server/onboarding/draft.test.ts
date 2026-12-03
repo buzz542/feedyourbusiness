@@ -186,6 +186,13 @@ describe("the draft prompt", () => {
     expect(DRAFT_SYSTEM).toMatch(/places, platforms or industries/);
     expect(DRAFT_SYSTEM).toMatch(/single generic words/);
   });
+
+  it("also asks for a few broad category searches (the founder, 3 Dec 2026)", () => {
+    // A live X run found nothing with long phrases only; a few short, broad searches find more.
+    expect(DRAFT_SYSTEM).toMatch(/3 to 5 of them short, broad searches of 2 to 4 words/);
+    expect(DRAFT_SYSTEM).toMatch(/"best invoicing app"/);
+    expect(DRAFT_SYSTEM).not.toMatch(/broad topics/);
+  });
 });
 
 /** In-memory draft products, recording the order of calls. */

@@ -131,8 +131,10 @@ Fields:
   people use for it. Product and company names only, never a person.
 - terms: 24 to 30 short phrases, 2 to 60 characters each,
   each written in the words of someone who needs it, the way they would type it in a post asking
-  for help: never marketing keywords, broad
-  topics or single generic words. Make at least 14 of them "problem" or "category". Intent "problem"
+  for help: never marketing keywords or single generic words. Make 3 to 5 of them short, broad searches of 2 to 4 words
+  for the kind of product, as people search for it ("best invoicing app", "invoicing app
+  recommendation", "cheap invoicing software"), intent "category". Make at least 14 of them
+  "problem" or "category". Intent "problem"
   for the pain or the question as they would say it ("how do I chase late invoices", "client still
   has not paid", "anyone else spend hours on invoices"), "category" for asking for a kind of tool
   or service ("invoicing app for freelancers", "any recommendations for an invoicing tool"),
