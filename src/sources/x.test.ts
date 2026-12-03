@@ -72,7 +72,12 @@ describe("x source", () => {
 
   it("makes no call with a budget of 0, even when switched on", async () => {
     const http = fakeHttp(ROUTES);
-    expect(await x.start(ctx(http, { budget: 0 }))).toEqual({ kind: "done", posts: [], units: 0 });
+    expect(await x.start(ctx(http, { budget: 0 }))).toEqual({
+      kind: "done",
+      posts: [],
+      units: 0,
+      searched: [],
+    });
     expect(http).not.toHaveBeenCalled();
   });
 
@@ -113,25 +118,15 @@ describe("x source", () => {
     );
   });
 
-  it("rotates through the terms by day, so every term is searched over a few days", async () => {
+  it("searches the first terms it is given, least recently searched first, and says which (3 Dec 2026)", async () => {
     const terms = Array.from({ length: 7 }, (_, i) => ({ id: `t${i}`, term: `term ${i}` }));
-    const searched = async (day: number) => {
-      const http = fakeHttp([[/search\/recent/, fixture("search-empty.json")]]);
-      const now = new Date(Date.UTC(2026, 11, 1) + day * 86_400_000);
-      await collect(
-        ctx(http, { terms, budget: 20, now, since: new Date(now.getTime() - 86_400_000) }),
-      );
-      return http.mock.calls.map(
-        ([input]) => new URL(String(input)).searchParams.get("query")!.split(" -is:")[0],
-      );
-    };
-    const seen = new Set<string>();
-    for (let day = 0; day < 4; day++) {
-      const today = await searched(day);
-      expect(today).toHaveLength(2);
-      for (const t of today) seen.add(t ?? "");
-    }
-    expect(seen.size).toBe(7);
+    const http = fakeHttp([[/search\/recent/, fixture("search-empty.json")]]);
+    const state = await collect(ctx(http, { terms, budget: 20 }));
+    const asked = http.mock.calls.map(
+      ([input]) => new URL(String(input)).searchParams.get("query")!.split(" -is:")[0],
+    );
+    expect(asked).toEqual(["term 0", "term 1"]);
+    expect(state.searched).toEqual(["t0", "t1"]);
   });
 
   it("maps posts: status link, decoded excerpt, author id, and drops sensitive, old and repeated posts", async () => {

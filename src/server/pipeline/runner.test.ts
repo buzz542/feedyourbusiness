@@ -270,6 +270,44 @@ describe("runJobs", () => {
   });
 });
 
+describe("terms a source searched", () => {
+  it("passes on only the terms the source says it searched, so the rest stay first in line (3 Dec 2026)", async () => {
+    const src = source({
+      id: "x",
+      start: vi.fn(async (): Promise<RunState> => ({
+        kind: "done",
+        posts: [],
+        units: 0,
+        searched: ["t2"],
+      })),
+    });
+    const store = new FakeJobStore();
+    const process = vi.fn(async () => ({ stored: 0 }));
+    const handlers = {
+      collect: createCollectHandler({
+        sourceFor: (id) => (id === "x" ? src : null),
+        fetchFor: () => vi.fn(),
+        budget: new FakeBudget(store),
+        terms: async () => [
+          { id: "t1", term: "first" },
+          { id: "t2", term: "second" },
+        ],
+        process,
+        monthlyCap: () => null,
+        userAgent: "FeedYourBusiness/test",
+      }),
+    };
+    await store.enqueue([
+      { kind: "collect", productId: "p1", source: "x", dedupeKey: `collect:p1:x:${DAY}` },
+    ]);
+    await runJobs({ store, handlers, clock: clockFrom(T0).now });
+    expect(process).toHaveBeenCalledTimes(1);
+    expect((process.mock.calls[0] as unknown as [{ terms: { id: string }[] }])[0].terms).toEqual([
+      { id: "t2", term: "second" },
+    ]);
+  });
+});
+
 describe("settling a vendor run that never finishes", () => {
   /** A vendor source whose run was triggered: from then on the vendor may bill for it. */
   function vendorSetup(poll: NonNullable<CollectSource["poll"]>) {

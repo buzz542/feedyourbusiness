@@ -297,7 +297,9 @@ export function createCollectHandler(deps: CollectHandlerDeps): JobHandler {
       posts: state.posts,
       now: now(),
       since: ctx.since,
-      terms: ctx.terms,
+      // Only the terms the source searched count as searched (term_stats), so the others are the
+      // least recently searched and come first next run (collect_terms; 3 Dec 2026).
+      terms: state.searched ? ctx.terms.filter((t) => state.searched!.includes(t.id)) : ctx.terms,
       timeLeft: () => deadline - now().getTime(),
     });
     const summary = {

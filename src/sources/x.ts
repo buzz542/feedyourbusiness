@@ -71,27 +71,14 @@ export const searchWords = (term: string): string =>
     .filter((word) => word !== "" && word !== "OR" && word !== "AND")
     .join(" ");
 
-/**
- * The terms for today: `count` of them, starting at an offset that moves each day, so every term
- * is searched over a few days instead of the same first few forever (3 Dec 2026).
- */
-function termsForDay<T>(terms: readonly T[], count: number, now: Date): T[] {
-  if (terms.length === 0 || count <= 0) return [];
-  const day = Math.floor(now.getTime() / 86_400_000);
-  const start = (day * count) % terms.length;
-  return Array.from(
-    { length: Math.min(count, terms.length) },
-    (_, i) => terms[(start + i) % terms.length]!,
-  );
-}
-
 /** The search itself. start() calls it only once deletion compliance exists. */
 async function collectRecent(ctx: CollectContext): Promise<RunState> {
   const count = Math.min(ctx.terms.length, Math.floor(ctx.budget / MIN_RESULTS));
-  if (count <= 0) return { kind: "done", posts: [], units: 0 };
+  if (count <= 0) return { kind: "done", posts: [], units: 0, searched: [] };
   const perTerm = Math.min(MAX_RESULTS, Math.floor(ctx.budget / count));
   const startTime = new Date(Math.max(ctx.since.getTime(), ctx.now.getTime() - WINDOW_MS));
   const posts = new Map<string, CollectedPost>();
+  const searched: string[] = [];
   let units = 0;
   try {
     const token = ctx.credential("X_BEARER_TOKEN");
@@ -104,9 +91,12 @@ async function collectRecent(ctx: CollectContext): Promise<RunState> {
           accept: "application/json",
         },
       });
-    for (const [index, term] of termsForDay(ctx.terms, count, ctx.now).entries()) {
+    // The terms come least recently searched first (collect_terms), and only the ones searched are
+    // reported back (`searched`), so every term gets its turn over the days (3 Dec 2026).
+    for (const [index, term] of ctx.terms.slice(0, count).entries()) {
       const words = searchWords(term.term);
       if (!words) continue;
+      searched.push(term.id);
       if (index > 0) await ctx.sleep(PACE_MS);
       const params = new URLSearchParams({
         query: `${words} -is:retweet lang:en`,
@@ -148,7 +138,7 @@ async function collectRecent(ctx: CollectContext): Promise<RunState> {
     // The reads already made are billed: report them, so they are recorded (7.6, 2.1.3).
     return { kind: "failed", errorClass: error instanceof Error ? error.name : "Error", units };
   }
-  return { kind: "done", posts: [...posts.values()], units };
+  return { kind: "done", posts: [...posts.values()], units, searched };
 }
 
 /**
@@ -201,7 +191,8 @@ export function createXSource(options: { deletionComplianceReady: boolean }): Co
   async function start(ctx: CollectContext): Promise<RunState> {
     if (!options.deletionComplianceReady)
       return { kind: "failed", errorClass: "DeletionComplianceMissing" };
-    if (ctx.budget <= 0 || ctx.terms.length === 0) return { kind: "done", posts: [], units: 0 };
+    if (ctx.budget <= 0 || ctx.terms.length === 0)
+      return { kind: "done", posts: [], units: 0, searched: [] };
     return collectRecent(ctx);
   }
 

@@ -67,7 +67,16 @@ export interface CollectContext {
 }
 
 export type RunState =
-  | { kind: "done"; posts: CollectedPost[]; units: number }
+  | {
+      kind: "done";
+      posts: CollectedPost[];
+      units: number;
+      /**
+       * The term ids actually searched, when a source searches only some of what it was given (X,
+       * on a small budget). Only these count as searched, so the rest come first next time.
+       */
+      searched?: string[];
+    }
   | { kind: "pending"; handle: string }
   /** `units`: what a paid source already read before it failed, so it is still recorded. */
   | { kind: "failed"; errorClass: string; units?: number };
