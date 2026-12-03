@@ -110,12 +110,29 @@ describe("x source", () => {
     const http = fakeHttp([[/search\/recent/, fixture("search-empty.json")]]);
     await collect(
       ctx(http, {
-        terms: [{ id: "t1", term: '  "Alternative" to -Kiwitaxi from:someone (cheap) OR #deal ' }],
+        terms: [
+          {
+            id: "t1",
+            term: '  "Alternative" to -Kiwitaxi from:someone (cheap) OR #deal and kids or And luggage ',
+          },
+        ],
       }),
     );
+    // A bare "and" or "or" in any case is an ambiguous operator to X: a 400 for the whole query.
     expect(new URL(String(http.mock.calls[0]![0])).searchParams.get("query")).toBe(
-      "Alternative to Kiwitaxi fromsomeone cheap deal -is:retweet lang:en",
+      "Alternative to Kiwitaxi fromsomeone cheap deal kids luggage -is:retweet lang:en",
     );
+  });
+
+  it("skips a term X rejects and searches the rest (3 Dec 2026)", async () => {
+    const http = fakeHttp([
+      [/query=invoice\+reminders/, 400],
+      [/query=late\+fees/, fixture("search-fees.json")],
+    ]);
+    const state = await collect(ctx(http));
+    expect(http).toHaveBeenCalledTimes(2);
+    expect(state.posts.length).toBeGreaterThan(0);
+    expect(state.searched).toEqual(["t-invoice", "t-fees"]);
   });
 
   it("searches the first terms it is given, least recently searched first, and says which (3 Dec 2026)", async () => {
@@ -188,7 +205,7 @@ describe("x source", () => {
     expect(posts.map((p) => p.externalId)).toEqual(["1900000000000000001"]);
   });
 
-  it("names the parameters X rejected on a 400, and nothing else from the body (3 Dec 2026)", async () => {
+  it("when X rejects every term, names the parameters it rejected and nothing else (3 Dec 2026)", async () => {
     const body = JSON.stringify({
       errors: [
         { parameters: { start_time: ["2026-01-01"] }, message: "Invalid start_time: secret text" },

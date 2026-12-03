@@ -62,13 +62,14 @@ const backoffFrom = (response: Response) => {
 /**
  * The words of a term for X's query, not the exact phrase (the founder, 3 Dec 2026): a quoted
  * phrase like "airport transfer for a group of six" matched nothing. Anything X could read as an
- * operator goes: punctuation (quotes, minus, colon, brackets, hash) and a bare OR or AND.
+ * operator goes: punctuation (quotes, minus, colon, brackets, hash) and a bare "or" or "and" in any
+ * case, which X rejects as ambiguous with a 400 for the whole query (seen live, 3 Dec 2026).
  */
 export const searchWords = (term: string): string =>
   term
     .replace(/[^\p{L}\p{N}\s']/gu, "")
     .split(/\s+/)
-    .filter((word) => word !== "" && word !== "OR" && word !== "AND")
+    .filter((word) => word !== "" && !/^(or|and)$/i.test(word))
     .join(" ");
 
 /**
@@ -99,6 +100,10 @@ async function collectRecent(ctx: CollectContext): Promise<RunState> {
   const posts = new Map<string, CollectedPost>();
   const searched: string[] = [];
   let units = 0;
+  // A term X rejects (400) is skipped, not fatal: one odd term must not cost the others their run.
+  // Only when every term was rejected does the run fail, with the parameters X named.
+  let rejected: string | null = null;
+  let answered = 0;
   try {
     const token = ctx.credential("X_BEARER_TOKEN");
     if (!token) throw named("MissingCredentials");
@@ -130,8 +135,12 @@ async function collectRecent(ctx: CollectContext): Promise<RunState> {
         response = await get(url);
         if (response.status === 429) break;
       }
-      if (response.status === 400) throw named(await rejectedParameters(response));
+      if (response.status === 400) {
+        rejected = await rejectedParameters(response);
+        continue;
+      }
       if (!response.ok) throw named(`Http${response.status}`);
+      answered++;
       const parsed = SearchResponse.safeParse(await response.json().catch(() => undefined));
       if (!parsed.success) throw named("InvalidResponse");
       const found = (parsed.data.data ?? []).slice(0, perTerm);
@@ -154,6 +163,7 @@ async function collectRecent(ctx: CollectContext): Promise<RunState> {
         });
       }
     }
+    if (rejected && answered === 0) throw named(rejected);
   } catch (error) {
     // The reads already made are billed: report them, so they are recorded (7.6, 2.1.3).
     return { kind: "failed", errorClass: error instanceof Error ? error.name : "Error", units };
