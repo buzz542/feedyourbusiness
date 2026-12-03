@@ -43,8 +43,8 @@ function ctx(http: Http, over: Partial<CollectContext> = {}): CollectContext {
 }
 
 const ROUTES: Array<[RegExp, Reply]> = [
-  [/query=%22invoice\+reminders%22/, fixture("search-invoice.json")],
-  [/query=%22late\+fees%22/, fixture("search-fees.json")],
+  [/query=invoice\+reminders/, fixture("search-invoice.json")],
+  [/query=late\+fees/, fixture("search-fees.json")],
 ];
 
 async function collect(c: CollectContext) {
@@ -90,7 +90,8 @@ describe("x source", () => {
     const url = new URL(String(input));
     expect(url.origin + url.pathname).toBe("https://api.x.com/2/tweets/search/recent");
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      query: '"invoice reminders" -is:retweet lang:en',
+      // The words, not the exact phrase (3 Dec 2026): a quoted phrase matched almost nothing.
+      query: "invoice reminders -is:retweet lang:en",
       start_time: SINCE.toISOString(),
       max_results: "100",
       "tweet.fields": "created_at,author_id,lang,possibly_sensitive",
@@ -98,6 +99,39 @@ describe("x source", () => {
     const headers = new Headers(init!.headers);
     expect(headers.get("authorization")).toBe("Bearer test-bearer");
     expect(headers.get("user-agent")).toMatch(/FeedYourBusiness/);
+  });
+
+  it("searches the words, stripping anything X could read as an operator (3 Dec 2026)", async () => {
+    const http = fakeHttp([[/search\/recent/, fixture("search-empty.json")]]);
+    await collect(
+      ctx(http, {
+        terms: [{ id: "t1", term: '  "Alternative" to -Kiwitaxi from:someone (cheap) OR #deal ' }],
+      }),
+    );
+    expect(new URL(String(http.mock.calls[0]![0])).searchParams.get("query")).toBe(
+      "Alternative to Kiwitaxi fromsomeone cheap deal -is:retweet lang:en",
+    );
+  });
+
+  it("rotates through the terms by day, so every term is searched over a few days", async () => {
+    const terms = Array.from({ length: 7 }, (_, i) => ({ id: `t${i}`, term: `term ${i}` }));
+    const searched = async (day: number) => {
+      const http = fakeHttp([[/search\/recent/, fixture("search-empty.json")]]);
+      const now = new Date(Date.UTC(2026, 11, 1) + day * 86_400_000);
+      await collect(
+        ctx(http, { terms, budget: 20, now, since: new Date(now.getTime() - 86_400_000) }),
+      );
+      return http.mock.calls.map(
+        ([input]) => new URL(String(input)).searchParams.get("query")!.split(" -is:")[0],
+      );
+    };
+    const seen = new Set<string>();
+    for (let day = 0; day < 4; day++) {
+      const today = await searched(day);
+      expect(today).toHaveLength(2);
+      for (const t of today) seen.add(t ?? "");
+    }
+    expect(seen.size).toBe(7);
   });
 
   it("maps posts: status link, decoded excerpt, author id, and drops sensitive, old and repeated posts", async () => {
@@ -145,13 +179,13 @@ describe("x source", () => {
     let calls = 0;
     const http = fakeHttp([
       [
-        /query=%22invoice\+reminders%22/,
+        /query=invoice\+reminders/,
         () =>
           ++calls === 1
             ? new Response("", { status: 429, headers: { "retry-after": "4" } })
             : new Response(fixture("search-invoice.json")),
       ],
-      [/query=%22late\+fees%22/, 429],
+      [/query=late\+fees/, 429],
     ]);
     const sleep = vi.fn(async () => {});
     const { posts } = await collect(ctx(http, { sleep }));

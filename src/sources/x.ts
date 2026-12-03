@@ -59,6 +59,32 @@ const backoffFrom = (response: Response) => {
     : DEFAULT_BACKOFF_MS;
 };
 
+/**
+ * The words of a term for X's query, not the exact phrase (the founder, 3 Dec 2026): a quoted
+ * phrase like "airport transfer for a group of six" matched nothing. Anything X could read as an
+ * operator goes: punctuation (quotes, minus, colon, brackets, hash) and a bare OR or AND.
+ */
+export const searchWords = (term: string): string =>
+  term
+    .replace(/[^\p{L}\p{N}\s']/gu, "")
+    .split(/\s+/)
+    .filter((word) => word !== "" && word !== "OR" && word !== "AND")
+    .join(" ");
+
+/**
+ * The terms for today: `count` of them, starting at an offset that moves each day, so every term
+ * is searched over a few days instead of the same first few forever (3 Dec 2026).
+ */
+function termsForDay<T>(terms: readonly T[], count: number, now: Date): T[] {
+  if (terms.length === 0 || count <= 0) return [];
+  const day = Math.floor(now.getTime() / 86_400_000);
+  const start = (day * count) % terms.length;
+  return Array.from(
+    { length: Math.min(count, terms.length) },
+    (_, i) => terms[(start + i) % terms.length]!,
+  );
+}
+
 /** The search itself. start() calls it only once deletion compliance exists. */
 async function collectRecent(ctx: CollectContext): Promise<RunState> {
   const count = Math.min(ctx.terms.length, Math.floor(ctx.budget / MIN_RESULTS));
@@ -78,10 +104,12 @@ async function collectRecent(ctx: CollectContext): Promise<RunState> {
           accept: "application/json",
         },
       });
-    for (const [index, term] of ctx.terms.slice(0, count).entries()) {
+    for (const [index, term] of termsForDay(ctx.terms, count, ctx.now).entries()) {
+      const words = searchWords(term.term);
+      if (!words) continue;
       if (index > 0) await ctx.sleep(PACE_MS);
       const params = new URLSearchParams({
-        query: `"${term.term.replaceAll('"', "")}" -is:retweet lang:en`,
+        query: `${words} -is:retweet lang:en`,
         start_time: startTime.toISOString(),
         max_results: String(perTerm),
         "tweet.fields": FIELDS,
