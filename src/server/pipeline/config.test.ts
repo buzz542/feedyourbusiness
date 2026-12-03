@@ -23,6 +23,18 @@ describe("pipeline config", () => {
       expect(monthlyCapFor(vendor, { BRIGHTDATA_MONTHLY_RECORD_CAP: bad }, "collect"), bad).toBe(0);
   });
 
+  it("caps X's reads a month with X_MONTHLY_READS_CAP, and spends nothing without one (3 Dec 2026)", () => {
+    const x = { access: "official_api" as const, costPerUnitUsd: 0.005 };
+    expect(monthlyCapFor(x, {}, "collect")).toBe(0);
+    expect(monthlyCapFor(x, { X_MONTHLY_READS_CAP: "15000" }, "collect")).toBe(15_000);
+    expect(monthlyCapFor(x, { X_MONTHLY_READS_CAP: "15000" }, "recheck")).toBe(15_000);
+    for (const bad of ["abc", "-5", "1e9", "15000.5"])
+      expect(monthlyCapFor(x, { X_MONTHLY_READS_CAP: bad }, "collect"), bad).toBe(0);
+    // The Bright Data cap never applies to X, nor X's to Bright Data.
+    expect(monthlyCapFor(x, { BRIGHTDATA_MONTHLY_RECORD_CAP: "20000" }, "collect")).toBe(0);
+    expect(monthlyCapFor(vendor, { X_MONTHLY_READS_CAP: "5" }, "recheck")).toBe(20_000);
+  });
+
   it("names a monitored contact in the user agent", () => {
     expect(SOURCE_USER_AGENT).toMatch(
       /^FeedYourBusiness\/1\.0 \(\+https:\/\/feedyourbusiness\.app; tobyburrows1@icloud\.com\)$/,

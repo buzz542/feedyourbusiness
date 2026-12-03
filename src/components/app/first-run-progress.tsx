@@ -23,6 +23,12 @@ export function FirstRunProgress({ progress }: { progress: readonly SourceProgre
       className="rounded-xl border border-control bg-surface p-4 text-sm sm:p-5"
     >
       <h2 className="font-serif text-lg tracking-tight">Your first collection is running</h2>
+      {/* The wait, said up front (the founder, 3 Dec 2026); measured: Reddit's first runs finish
+          in about 14 minutes, checked every 10. */}
+      <p className="mt-1 font-medium">Full results take about 15 to 20 minutes.</p>
+      <p className="mt-1 text-muted">
+        Hacker News, Bluesky and X arrive in a minute or two; Reddit takes the longest.
+      </p>
       <p className="mt-1 text-muted">
         Posts appear here as soon as we store them. This page updates itself while we collect, and
         we will email you when your feed is ready.

@@ -14,10 +14,14 @@ export function monthlyCapFor(
   env: Readonly<Record<string, string | undefined>> = process.env,
   purpose: "collect" | "recheck" = "collect",
 ): number | null {
-  // 2.1.8: every paid source has a global monthly cap. The plan approves one only for the vendor
-  // (BRIGHTDATA_MONTHLY_RECORD_CAP); a paid official API (X) gets 0, so it spends nothing until the
-  // founder approves a cap and its env var (a section 14 change).
-  if (source.access !== "vendor_api") return source.costPerUnitUsd > 0 ? 0 : null;
+  // 2.1.8: every paid source has a global monthly cap. The vendor's is BRIGHTDATA_MONTHLY_RECORD_CAP;
+  // a paid official API (X) uses X_MONTHLY_READS_CAP (the founder, 3 Dec 2026), and spends nothing
+  // while it is unset or not a whole number.
+  if (source.access !== "vendor_api") {
+    if (!(source.costPerUnitUsd > 0)) return null;
+    const xRaw = env.X_MONTHLY_READS_CAP?.trim() ?? "";
+    return /^\d+$/.test(xRaw) ? Number(xRaw) : 0;
+  }
   const raw = env.BRIGHTDATA_MONTHLY_RECORD_CAP?.trim();
   // A value that is not a whole number stops vendor calls rather than lifting the cap.
   const cap = raw === undefined || raw === "" ? 20_000 : /^\d+$/.test(raw) ? Number(raw) : 0;

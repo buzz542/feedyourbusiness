@@ -541,6 +541,17 @@ describe("first run progress", () => {
     expect(html).toContain("Reddit: Collecting");
   });
 
+  it("says up front how long full results take, and which sources come first (3 Dec 2026)", () => {
+    const html = renderToStaticMarkup(
+      <FirstRunProgress progress={[{ source: "reddit", status: "waiting" }]} />,
+    );
+    const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(text).toContain("Full results take about 15 to 20 minutes.");
+    expect(text).toContain(
+      "Hacker News, Bluesky and X arrive in a minute or two; Reddit takes the longest.",
+    );
+  });
+
   it("says posts show as they are stored, and that the page updates itself", () => {
     const html = renderToStaticMarkup(
       <FirstRunProgress progress={[{ source: "reddit", status: "waiting" }]} />,
