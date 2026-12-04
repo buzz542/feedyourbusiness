@@ -237,8 +237,8 @@ export default function Home() {
         <div className="grid gap-4 md:grid-cols-3">
           {[
             [
-              "Describe your product",
-              "Tell FeedYourBusiness what you built and the problem it solves.",
+              "Paste your website",
+              "We draft the searches, the problem you solve and who it is for. You can edit anything.",
             ],
             ["Review relevant conversations", "Read the original question and see why it matches."],
             ["Reply as yourself", "Open the conversation, be helpful, and say you built it."],
@@ -251,9 +251,24 @@ export default function Home() {
         </div>
       </section>
 
+      <section aria-labelledby="why" className="flex max-w-3xl flex-col gap-6">
+        <SectionHeading id="why">Why I built it</SectionHeading>
+        <p className="text-lg leading-relaxed">
+          Every time I started a business of my own, finding the first customers was the hardest
+          part. Not just getting them, but getting their feedback, which matters most at that stage.
+        </p>
+        <p className="text-lg leading-relaxed text-muted">
+          I built FeedYourBusiness to find the people whose problem you are trying to fix, so you
+          can talk to them and hear what they really think.
+        </p>
+        <p className="font-medium">Toby, founder</p>
+      </section>
+
       <section aria-labelledby="value" className="grid gap-10 lg:grid-cols-2 lg:items-start">
         <div className="flex flex-col gap-6">
-          <SectionHeading id="value">A reason to reply. Not another feed to scroll.</SectionHeading>
+          <SectionHeading id="value">
+            Know why each conversation matched before you reply.
+          </SectionHeading>
           <p className="text-lg leading-relaxed text-muted">
             See the question and the reason it matched, so you can decide whether your product is
             genuinely relevant.

@@ -29,6 +29,15 @@ describe("landing page", () => {
     );
   });
 
+  it("says who built it, in the founder's own words, and what the first step is (4 Dec 2026)", () => {
+    expect(text).toContain("Why I built it");
+    expect(text).toContain("finding the first customers was the hardest part");
+    expect(text).toContain("Toby, founder");
+    expect(text).toContain("Paste your website");
+    expect(text).toContain("Know why each conversation matched before you reply.");
+    expect(text).not.toContain("Not another feed to scroll");
+  });
+
   it("labels the example as invented and shows no handle", () => {
     expect(text).toContain("Example, invented");
     expect(text).not.toMatch(/(^|\s)@\w|\bu\/\w/);
