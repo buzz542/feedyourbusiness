@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
+import { LocalPriceNote } from "@/components/local-price-note";
 import { CheckIcon } from "@/components/ui/icons";
+import { ADVERTISED_PRICE } from "@/server/billing/constants";
 import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
 import { SOFTWARE_APPLICATION } from "@/lib/seo";
@@ -365,6 +367,7 @@ export default function Home() {
             <li>Cancel in Settings in two clicks.</li>
             <li>£29 a month, tax included where it applies. Prices in pounds sterling.</li>
           </ul>
+          <LocalPriceNote pence={ADVERTISED_PRICE.unitAmount} />
           <div>
             <PrimaryCta placement="pricing" />
           </div>

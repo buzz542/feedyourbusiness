@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { isLaunchOpen } from "@/lib/launch";
 import Link from "next/link";
+import { LocalPriceNote } from "@/components/local-price-note";
+import { ADVERTISED_PRICE } from "@/server/billing/constants";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -28,6 +30,7 @@ export default function PricingPage() {
             , tax included where it applies. Prices in pounds sterling.
           </span>
         </p>
+        <LocalPriceNote pence={ADVERTISED_PRICE.unitAmount} />
         {/* Two ways in (the founder, 2 Dec 2026): the free trial first, as the way most people
             start, or straight into the plan. Both go to sign-in; /app/billing asks again. */}
         <div className="grid gap-4 sm:grid-cols-2">

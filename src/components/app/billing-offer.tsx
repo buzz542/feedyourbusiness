@@ -3,6 +3,7 @@ import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
 import { priceInWords } from "@/server/billing/plan-status";
 import type { PriceInfo } from "@/server/billing/ports";
 import { formatMoney, renewalTerms } from "@/server/billing/terms";
+import { LocalPriceNote } from "../local-price-note";
 import { ChargeDate } from "./charge-date";
 import { CheckoutForm } from "./checkout-form";
 
@@ -53,6 +54,7 @@ export function BillingOffer({
         {priceInWords(price)}
         <span className="text-base text-muted">, tax included where it applies</span>
       </p>
+      <LocalPriceNote pence={price.unitAmount} />
       {/* Two ways in (the founder, 2 and 3 Dec 2026): each card has its own button and the chosen
           one is outlined; the free trial is chosen to begin with. */}
       <CheckoutForm
