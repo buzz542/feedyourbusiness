@@ -84,3 +84,23 @@ describe("structured data on the homepage", () => {
     expect(json).not.toMatch(/aggregateRating|review|ratingValue|userInteractionCount/i);
   });
 });
+
+describe("site name for search engines", () => {
+  it("tells search engines the site is FeedYourBusiness, also written as two words, and who runs it", async () => {
+    const { SITE_NAME_SCHEMA } = await import("@/lib/seo");
+    const [site, org] = SITE_NAME_SCHEMA;
+    expect(site).toMatchObject({
+      "@type": "WebSite",
+      name: "FeedYourBusiness",
+      alternateName: ["Feed Your Business", "feedyourbusiness.app"],
+      url: "https://feedyourbusiness.app",
+    });
+    expect(org).toMatchObject({
+      "@type": "Organization",
+      name: "FeedYourBusiness",
+      url: "https://feedyourbusiness.app",
+      logo: "https://feedyourbusiness.app/icon.png",
+    });
+    expect(JSON.stringify(SITE_NAME_SCHEMA)).not.toMatch(/aggregateRating|review|sameAs|address/i);
+  });
+});

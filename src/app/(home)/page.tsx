@@ -6,7 +6,7 @@ import { LocalPriceNote } from "@/components/local-price-note";
 import { ADVERTISED_PRICE } from "@/server/billing/constants";
 import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
-import { SOFTWARE_APPLICATION } from "@/lib/seo";
+import { SITE_NAME_SCHEMA, SOFTWARE_APPLICATION } from "@/lib/seo";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
 
 const DESCRIPTION =
@@ -193,6 +193,10 @@ export default function Home() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_APPLICATION) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_NAME_SCHEMA) }}
       />
       <section
         aria-labelledby="hero"

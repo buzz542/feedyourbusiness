@@ -33,3 +33,26 @@ export const SOFTWARE_APPLICATION = {
   operatingSystem: "Web",
   offers: { "@type": "Offer", price: "29", priceCurrency: "GBP" },
 } as const;
+
+/**
+ * The site's name for search engines (WebSite and Organization). Google already treats the plain
+ * phrase "feed your business" as other companies' names, so this says plainly that
+ * FeedYourBusiness, also written as two words, is this site. No address, sameAs links, ratings or
+ * counts: we list only what is true and public.
+ */
+export const SITE_NAME_SCHEMA = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "FeedYourBusiness",
+    alternateName: ["Feed Your Business", "feedyourbusiness.app"],
+    url: SITE_URL,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "FeedYourBusiness",
+    url: SITE_URL,
+    logo: `${SITE_URL}/icon.png`,
+  },
+] as const;
