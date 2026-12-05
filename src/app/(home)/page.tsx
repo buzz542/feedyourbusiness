@@ -107,6 +107,7 @@ function Terms() {
       <p className="font-medium text-ink">
         Free for 3 days, then £29 a month, tax included where it applies.
       </p>
+      <LocalPriceNote pence={ADVERTISED_PRICE.unitAmount} />
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
       )}
