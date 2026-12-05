@@ -92,3 +92,20 @@ export function localPriceNote(gbpPence: number, region: string | null): string 
   const pounds = gbpPence / 100;
   return `About ${local.text} a month at recent exchange rates. You are charged £${pounds} in pounds sterling, and your bank may add a currency fee.`;
 }
+
+/** Pounds first, then every currency we can estimate. */
+export const CURRENCIES: readonly string[] = ["GBP", ...Object.keys(RATES)];
+
+/** The currency a country most likely uses, or GBP where we have no estimate for it. */
+export function currencyForRegion(region: string | null): string {
+  return (region && CURRENCY_BY_REGION[region]) || "GBP";
+}
+
+/** The note for a currency the visitor picked or we guessed; null for pounds or an unknown code. */
+export function noteForCurrency(gbpPence: number, currency: string): string | null {
+  const entry = RATES[currency];
+  if (!entry) return null;
+  const amount = Math.round((gbpPence / 100) * entry.rate);
+  const pounds = gbpPence / 100;
+  return `About ${entry.symbol}${amount.toLocaleString("en-US")} a month at recent exchange rates. You are charged £${pounds} in pounds sterling, and your bank may add a currency fee.`;
+}

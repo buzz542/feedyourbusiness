@@ -47,3 +47,27 @@ describe("localPriceNote", () => {
     expect(localPriceNote(2900, "GB")).toBeNull();
   });
 });
+
+import { CURRENCIES, currencyForRegion, noteForCurrency } from "./local-price";
+
+describe("the currency choice", () => {
+  it("lists pounds first, then every currency we can estimate", () => {
+    expect(CURRENCIES[0]).toBe("GBP");
+    expect(CURRENCIES).toContain("USD");
+    expect(CURRENCIES).toContain("EUR");
+  });
+  it("guesses the currency from a region, and says GBP where there is none", () => {
+    expect(currencyForRegion("US")).toBe("USD");
+    expect(currencyForRegion("DE")).toBe("EUR");
+    expect(currencyForRegion("GB")).toBe("GBP");
+    expect(currencyForRegion(null)).toBe("GBP");
+    expect(currencyForRegion("ZZ")).toBe("GBP");
+  });
+  it("writes the note for a chosen currency, and nothing for pounds", () => {
+    expect(noteForCurrency(2900, "GBP")).toBeNull();
+    expect(noteForCurrency(2900, "CAD")).toMatch(
+      /^About CA\$\d+ a month at recent exchange rates\./,
+    );
+    expect(noteForCurrency(2900, "XXX")).toBeNull();
+  });
+});
