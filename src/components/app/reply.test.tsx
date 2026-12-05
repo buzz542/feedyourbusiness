@@ -21,7 +21,7 @@ import { FeedError, SlowLoading, SLOW_AFTER_MS, SourceProblems } from "./feed-er
 import { FirstRunProgress } from "./first-run-progress";
 import { REFRESH_FOR_MS, refreshDelay } from "./first-run-refresh";
 import { FilterBar } from "./filter-bar";
-import { age, PostCard, sourceLine, unitRange } from "./post-card";
+import { age, olderThread, PostCard, sourceLine, unitRange } from "./post-card";
 import { nextState, PostActions } from "./post-actions";
 import { ReplyView } from "./reply-view";
 import { SearchLinksPanel } from "./search-links-panel";
@@ -84,6 +84,18 @@ describe("PostCard", () => {
     expect(visible(meta)).toBe("Reddit · r/SaaS · Posted 3h ago 84% match");
     expect(meta).not.toMatch(/<br|<div/);
     expect(meta).toContain('dateTime="2026-11-02T09:00:00Z"');
+    expect(visible(meta)).not.toContain("Older thread");
+  });
+
+  it("labels a post older than 3 days as an older thread, so a stale one is not mistaken for news", () => {
+    const old = { ...item, postedAt: "2026-10-29T11:00:00Z" };
+    const meta = part(
+      renderToStaticMarkup(<PostCard item={old} now={NOW} setState={setState} />),
+      "data-card-meta",
+    );
+    expect(visible(meta)).toBe("Reddit · r/SaaS · Posted 4d ago · Older thread 84% match");
+    expect(olderThread("2026-10-30T12:00:00Z", NOW)).toBe(false);
+    expect(olderThread("2026-10-30T11:59:00Z", NOW)).toBe(true);
   });
 
   it("shows the excerpt as stored, all 280 characters, with exactly the highlighted words marked", () => {
@@ -728,6 +740,11 @@ describe("conversation detail (the founder's brief, 27 Nov 2026)", () => {
     const text = visible(out);
     expect(text).toContain("Reddit · r/SaaS");
     expect(text).toMatch(/Posted Nov 2, 2026 ?, 3h ago/);
+    expect(text).not.toContain("Older thread");
+    const old = { ...item, postedAt: "2026-10-29T11:00:00Z" };
+    expect(
+      visible(renderToStaticMarkup(<ConversationDetail item={old} now={NOW} rivalName={null} />)),
+    ).toMatch(/Posted Oct 29, 2026 ?, 4d ago ?\. Older thread/);
     expect(text).toContain("84% match");
     expect(text).toContain("🙏 Is there a tool that chases late invoices?");
     expect(text).toContain(

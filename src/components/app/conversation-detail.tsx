@@ -2,7 +2,7 @@ import { Chip } from "@/components/ui/chip";
 import { Highlight } from "@/components/ui/highlight";
 import { CATEGORY_LABELS, DISCLOSURE, REPLY_TIPS, SOURCE_LABELS } from "@/server/reply/tips";
 import type { FeedItem } from "@/server/store/feed";
-import { age, sourceLine, unitRange } from "./post-card-parts";
+import { age, olderThread, sourceLine, unitRange } from "./post-card-parts";
 
 /** "Nov 2, 2026": the day it was posted, in UTC so the server and the browser agree. */
 const day = (iso: string) =>
@@ -36,6 +36,7 @@ export function ConversationDetail({
         <p>
           Posted <time dateTime={item.postedAt}>{day(item.postedAt)}</time>,{" "}
           {age(item.postedAt, now)} ago
+          {olderThread(item.postedAt, now) ? ". Older thread" : null}
         </p>
         <p className="tabular-nums">{item.relevance}% match</p>
       </div>

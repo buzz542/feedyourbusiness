@@ -81,7 +81,7 @@ export interface CollectHandlerDeps {
   /** Price per unit (costPerUnitFor); the module's costPerUnitUsd when unset. */
   costFor?(source: CollectSource): number;
   userAgent: string;
-  /** Unset, every first run reads the month and the feed minimum is never changed. */
+  /** Unset, every first run reads the week and the feed minimum is never changed. */
   firstRun?: FirstRunDeps;
   sleep?: (ms: number) => Promise<void>;
   /** Defaults to the server's environment. */
@@ -124,19 +124,28 @@ export async function settleAbandoned(budget: BudgetStore, job: Job): Promise<vo
 
 const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
+/**
+ * The longest window a stored payload may carry. A month, not a week: a niche Reddit first run
+ * started before 5 Dec 2026 keeps the month it was billed for when it finishes.
+ */
+const MAX_STORED_WINDOW_HOURS = 30 * 24;
+
 /** A window kept in the payload, if it is a sane number of hours. */
 const storedWindow = (value: unknown): number | null =>
-  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= NICHE_WINDOW_HOURS
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 1 &&
+  value <= MAX_STORED_WINDOW_HOURS
     ? value
     : null;
 
 /**
- * How far back a run reads (the founder, 24 and 27 Nov 2026): a first run reads a month, except a
- * paid source on a wide topic, which reads a week (src/server/pipeline/breadth.ts); a daily run reads
- * the last 48 hours. Retention still applies: posts are
+ * How far back a run reads: a first run reads a week (the founder, 5 Dec 2026; it read a month
+ * from 24 Nov, which filled new feeds with stale threads); a daily run reads the last 48 hours.
+ * Breadth (src/server/pipeline/breadth.ts) now only sets the feed minimum. Retention still applies: posts are
  * deleted 7 or 30 days after we collect them (D4), whatever their age when read.
  */
-export const FIRST_RUN_WINDOW_HOURS = 30 * 24;
+export const FIRST_RUN_WINDOW_HOURS = 7 * 24;
 export const DAILY_WINDOW_HOURS = 48;
 /**
  * A paid source's daily run keeps the week it pays for (27 Nov 2026): the vendor's narrowest
@@ -178,8 +187,8 @@ export function createCollectHandler(deps: CollectHandlerDeps): JobHandler {
     const paid = unitCost > 0;
     const units = (deps.budgetFor?.(source) ?? source.dailyBudget) * (firstRun ? 2 : 1);
 
-    // A paid first run waits for the free sources, then reads a week for a wide topic or a month
-    // for a niche one. Nothing is reserved while it waits. The window is kept in the payload so
+    // A paid first run waits for the free sources, then reads the week (wide or niche; the breadth
+    // sets the feed minimum). Nothing is reserved while it waits. The window is kept in the payload so
     // every poll of the vendor run uses the same one.
     let windowHours =
       storedWindow(job.payload.windowHours) ??
@@ -203,7 +212,7 @@ export function createCollectHandler(deps: CollectHandlerDeps): JobHandler {
           breadthOf(await deps.firstRun.strongRecent(job.productId, now())),
         );
       } catch {
-        // The breadth could not be read: read the month (the niche default) rather than fail a
+        // The breadth could not be read: read the week anyway rather than fail a
         // paid first run that has reserved nothing yet.
         windowHours = NICHE_WINDOW_HOURS;
       }
@@ -233,12 +242,15 @@ export function createCollectHandler(deps: CollectHandlerDeps): JobHandler {
       return { status: "done", payload: { result: "interrupted" } };
     }
 
+    // One reading of the clock: a later `now` would make the window an hour longer than asked,
+    // and the vendor would bill "Past month" for posts the 7-day cut then drops.
+    const at = now();
     const ctx: CollectContext = {
       fetch: deps.fetchFor(source),
       terms: terms ?? [],
-      since: new Date(now().getTime() - windowHours * HOUR),
+      since: new Date(at.getTime() - windowHours * HOUR),
       budget: units,
-      now: now(),
+      now: at,
       ...(typeof job.payload.startedAt === "string"
         ? { startedAt: new Date(job.payload.startedAt) }
         : {}),

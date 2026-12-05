@@ -5,9 +5,9 @@ import { ChevronIcon, ExternalIcon, TipIcon } from "@/components/ui/icons";
 import { CATEGORY_LABELS, DISCLOSURE, REPLY_TIPS, SOURCE_LABELS } from "@/server/reply/tips";
 import type { FeedItem } from "@/server/store/feed";
 import { PostActions, type MarkOpened, type SetPostState } from "./post-actions";
-import { age, sourceLine, unitRange } from "./post-card-parts";
+import { age, olderThread, sourceLine, unitRange } from "./post-card-parts";
 
-export { age, sourceLine, unitRange };
+export { age, olderThread, sourceLine, unitRange };
 
 const Dot = () => (
   <span aria-hidden="true" className="px-1.5">
@@ -60,6 +60,12 @@ export function PostCard({
           <Dot />
           <span className="sr-only">Posted </span>
           <time dateTime={item.postedAt}>{age(item.postedAt, now)} ago</time>
+          {olderThread(item.postedAt, now) ? (
+            <>
+              <Dot />
+              Older thread
+            </>
+          ) : null}
         </p>
         <p className="ml-auto shrink-0 tabular-nums">{item.relevance}% match</p>
       </header>

@@ -16,6 +16,14 @@ export function age(postedAt: string, now: Date): string {
   return hours < 48 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
 }
 
+/** Past this age a post is labeled "Older thread" (the founder, 5 Dec 2026). */
+export const OLDER_THREAD_HOURS = 72;
+
+/** True when the post is more than 3 days old, so the card can say so instead of passing it off as news. */
+export function olderThread(postedAt: string, now: Date): boolean {
+  return now.getTime() - Date.parse(postedAt) > OLDER_THREAD_HOURS * 3_600_000;
+}
+
 /**
  * Stored highlight offsets count code points (as Postgres counts the excerpt); <Highlight> slices
  * UTF-16 units. Converts, or returns null for a range that does not fit.

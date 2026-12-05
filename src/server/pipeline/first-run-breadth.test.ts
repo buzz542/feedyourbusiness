@@ -3,6 +3,7 @@ import type { CollectContext, CollectSource, RunState } from "@/sources/types";
 import {
   breadthOf,
   FREE_WAIT_MS,
+  RECENT_DAYS,
   NICHE_WINDOW_HOURS,
   WIDE_MIN_STRONG,
   WIDE_WINDOW_HOURS,
@@ -14,9 +15,9 @@ import { runJobs } from "./runner";
 
 /**
  * The first run judges how niche the product is (the founder, 27 Nov 2026). The free sources run
- * first; the paid source (Reddit) waits for them, then reads the past week when the topic is wide
- * (plenty of strong recent matches) or the past month when it is niche. When the last first-run
- * source finishes, a niche product's feed minimum drops from 60 to 50. Later runs read recent posts
+ * first; the paid source (Reddit) waits for them, then reads the past week, wide or niche (a niche
+ * topic read a month until 5 Dec 2026). When the last first-run source finishes, a niche product's
+ * feed minimum drops from 60 to 50. Later runs read recent posts
  * only, and a post already in the feed is never linked twice (unique product_id, post_id).
  */
 
@@ -101,11 +102,18 @@ describe("breadth", () => {
     expect(breadthOf(0)).toBe("niche");
   });
 
-  it("reads a week for a wide topic and a month for a niche one", () => {
+  it("judges on the week the first run reads, at the founder's rate of 10 strong posts a fortnight", () => {
+    // A first run reads 7 days (5 Dec 2026), so a 14-day count would see half the posts it was
+    // tuned on and call wide topics niche. Same rate, half the window: 5 in 7 days.
+    expect(RECENT_DAYS).toBe(7);
+    expect(WIDE_MIN_STRONG).toBe(5);
+  });
+
+  it("reads a week for a wide topic and a week for a niche one (the founder, 5 Dec 2026)", () => {
     expect(firstRunWindowHours("wide")).toBe(WIDE_WINDOW_HOURS);
     expect(WIDE_WINDOW_HOURS).toBe(7 * 24);
     expect(firstRunWindowHours("niche")).toBe(NICHE_WINDOW_HOURS);
-    expect(NICHE_WINDOW_HOURS).toBe(30 * 24);
+    expect(NICHE_WINDOW_HOURS).toBe(7 * 24);
   });
 });
 
@@ -140,15 +148,15 @@ describe("the first run judges how niche the product is", () => {
     expect(sinceOf(reddit.start).getTime()).toBe(clock.now().getTime() - 7 * 24 * HOUR);
   });
 
-  it("reads the past month when the topic is niche", async () => {
+  it("reads the past week when the topic is niche", async () => {
     const reddit = src("reddit", 0.0015, done);
     const { store, handlers, enqueue } = setup({ strong: 3, sources: [reddit] });
     await enqueue("reddit", T0);
     await runJobs({ store, handlers, clock: clockFrom(T0).now });
-    expect(sinceOf(reddit.start).getTime()).toBe(T0.getTime() - 30 * 24 * HOUR);
+    expect(sinceOf(reddit.start).getTime()).toBe(T0.getTime() - 7 * 24 * HOUR);
   });
 
-  it("stops waiting after ten minutes and reads the month", async () => {
+  it("stops waiting after ten minutes and reads the week", async () => {
     const reddit = src("reddit", 0.0015, done);
     const { store, handlers, enqueue, firstRun } = setup({ strong: 0, sources: [reddit] });
     firstRun.freeActive = async () => true; // a free source that never finishes
@@ -159,7 +167,7 @@ describe("the first run judges how niche the product is", () => {
       clock.advance(30_000);
     }
     expect(store.jobs[0]!.status).toBe("done");
-    const started = sinceOf(reddit.start).getTime() + 30 * 24 * HOUR;
+    const started = sinceOf(reddit.start).getTime() + 7 * 24 * HOUR;
     expect(started - T0.getTime()).toBeGreaterThanOrEqual(FREE_WAIT_MS);
     expect(started - T0.getTime()).toBeLessThan(FREE_WAIT_MS + 60_000);
   });
@@ -175,7 +183,7 @@ describe("the first run judges how niche the product is", () => {
     expect(reddit.start).toHaveBeenCalledTimes(1);
   });
 
-  it("reads the month when the breadth cannot be looked up, and does not fail", async () => {
+  it("reads the week when the breadth cannot be looked up, and does not fail", async () => {
     const reddit = src("reddit", 0.0015, done);
     const { store, handlers, enqueue, firstRun } = setup({ strong: 50, sources: [reddit] });
     firstRun.strongRecent = async () => {
@@ -184,7 +192,7 @@ describe("the first run judges how niche the product is", () => {
     await enqueue("reddit", T0);
     await runJobs({ store, handlers, clock: () => T0 });
     expect(store.jobs[0]!.status).toBe("done");
-    expect(sinceOf(reddit.start).getTime()).toBe(T0.getTime() - 30 * 24 * HOUR);
+    expect(sinceOf(reddit.start).getTime()).toBe(T0.getTime() - 7 * 24 * HOUR);
   });
 
   it("keeps the chosen window while it polls the vendor run", async () => {
@@ -205,12 +213,12 @@ describe("the first run judges how niche the product is", () => {
     expect(clock.now().getTime() - pollSince).toBe(7 * 24 * HOUR);
   });
 
-  it("the free sources read the month on their first run, whatever the breadth", async () => {
+  it("the free sources read the week on their first run, whatever the breadth", async () => {
     const hn = src("hackernews", 0, done);
     const { store, handlers, enqueue } = setup({ strong: 50, sources: [hn] });
     await enqueue("hackernews", T0);
     await runJobs({ store, handlers, clock: clockFrom(T0).now });
-    expect(sinceOf(hn.start).getTime()).toBe(T0.getTime() - 30 * 24 * HOUR);
+    expect(sinceOf(hn.start).getTime()).toBe(T0.getTime() - 7 * 24 * HOUR);
   });
 
   it("a paid daily run keeps the week it pays for", async () => {
@@ -234,6 +242,18 @@ describe("the first run judges how niche the product is", () => {
     ]);
     await runJobs({ store, handlers, clock: clockFrom(T0).now });
     expect(sinceOf(hn.start).getTime()).toBe(T0.getTime() - 48 * HOUR);
+  });
+
+  it("reads the clock once per run, so a ticking clock never stretches the week into a billed month", async () => {
+    const reddit = src("reddit", 0.0015, done);
+    const { store, handlers } = setup({ strong: 3, sources: [reddit] });
+    await store.enqueue([
+      { kind: "collect", productId: "p1", source: "reddit", dedupeKey: "collect:p1:reddit:t" },
+    ]);
+    let t = T0.getTime();
+    await runJobs({ store, handlers, clock: () => new Date(t++) });
+    const ctx = (reddit.start as ReturnType<typeof vi.fn>).mock.calls[0]![0] as CollectContext;
+    expect(ctx.now.getTime() - ctx.since.getTime()).toBe(7 * 24 * HOUR);
   });
 });
 
@@ -335,6 +355,6 @@ describe("startFirstRun", () => {
     expect(hn.start).toHaveBeenCalledTimes(1);
     expect(bluesky.start).toHaveBeenCalledTimes(1);
     expect(reddit.start).toHaveBeenCalledTimes(1);
-    expect(sinceOf(reddit.start).getTime()).toBe(T0.getTime() - 30 * 24 * HOUR);
+    expect(sinceOf(reddit.start).getTime()).toBe(T0.getTime() - 7 * 24 * HOUR);
   });
 });
