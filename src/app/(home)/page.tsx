@@ -256,8 +256,8 @@ export default function Home() {
       <section aria-labelledby="why" className="flex max-w-3xl flex-col gap-6">
         <SectionHeading id="why">Why I built it</SectionHeading>
         <p className="text-lg leading-relaxed">
-          Every time I started a business of my own, finding the first customers was the hardest
-          part. Not just getting them, but getting their feedback, which matters most at that stage.
+          This is my first business, and finding the first customers has been the hardest part. Not
+          just getting them, but getting their feedback, which matters most at this stage.
         </p>
         <p className="text-lg leading-relaxed text-muted">
           I built FeedYourBusiness to find the people whose problem you are trying to fix, so you
