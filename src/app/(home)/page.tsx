@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
-import { LocalPriceNote } from "@/components/local-price-note";
-import { ADVERTISED_PRICE } from "@/server/billing/constants";
 import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
 import { SITE_NAME_SCHEMA, SOFTWARE_APPLICATION } from "@/lib/seo";
@@ -107,7 +105,6 @@ function Terms() {
       <p className="font-medium text-ink">
         Free for 3 days, then £29 a month, tax included where it applies.
       </p>
-      <LocalPriceNote pence={ADVERTISED_PRICE.unitAmount} />
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
       )}
@@ -359,7 +356,6 @@ export default function Home() {
             <li>Cancel in Settings in two clicks.</li>
             <li>£29 a month, tax included where it applies. Prices in pounds sterling.</li>
           </ul>
-          <LocalPriceNote pence={ADVERTISED_PRICE.unitAmount} />
           <div>
             <PrimaryCta placement="pricing" />
           </div>

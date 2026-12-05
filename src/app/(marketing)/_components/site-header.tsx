@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CurrencyPicker } from "@/components/currency-picker";
 import { Wordmark } from "@/components/ui/brand";
 import { isLaunchOpen } from "@/lib/launch";
 import { CtaLink } from "./tracked";
@@ -41,7 +40,6 @@ export function SiteHeader() {
             Pricing
           </Link>
         </div>
-        <CurrencyPicker />
         <Link
           href="/login"
           className="rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-muted hover:text-ink md:ml-2"
