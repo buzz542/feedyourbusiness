@@ -105,7 +105,7 @@ function Terms() {
   return (
     <div className="flex flex-col gap-2 text-sm text-muted">
       <p className="font-medium text-ink">
-        Free for 3 days, then £29 a month, tax included where it applies. Cancel in two clicks.
+        Free for 3 days, then £29 a month, tax included where it applies.
       </p>
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>

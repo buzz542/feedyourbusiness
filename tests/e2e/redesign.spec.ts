@@ -107,7 +107,7 @@ test.describe("homepage", () => {
     });
     await expect(cta).toHaveAttribute("href", "/login?next=%2Fapp");
     await expect(hero).toContainText(
-      "Free for 3 days, then £29 a month, tax included where it applies. Cancel in two clicks.",
+      "Free for 3 days, then £29 a month, tax included where it applies.",
     );
     await page.getByRole("link", { name: "See an example" }).click();
     await expect(page.locator("#example")).toBeInViewport();

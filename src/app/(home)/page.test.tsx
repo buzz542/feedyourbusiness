@@ -110,9 +110,7 @@ describe("landing page", () => {
     const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(heroText).toContain("Start your free trial");
     // One line under the button, not five (a Reddit reader, 5 Dec 2026): the price stays beside it.
-    expect(heroText).toContain(
-      "Free for 3 days, then £29 a month, tax included where it applies. Cancel in two clicks.",
-    );
+    expect(heroText).toContain("Free for 3 days, then £29 a month, tax included where it applies.");
     expect(heroText).not.toContain("Reminder 48 hours before you pay");
     expect(heroText).not.toContain("£0 today");
   });
