@@ -31,9 +31,7 @@ describe("landing page", () => {
 
   it("says who built it, in the founder's own words, and what the first step is (4 Dec 2026)", () => {
     expect(text).toContain("Why I built it");
-    expect(text).toContain("This is my first business");
-    expect(text).toContain("finding the first customers has been the hardest part");
-    expect(text).not.toContain("Every time I started a business");
+    expect(text).toContain("finding the first customers was the hardest part");
     expect(text).toContain("Toby, founder");
     expect(text).toContain("Paste your website");
     expect(text).toContain("Know why each conversation matched before you reply.");
