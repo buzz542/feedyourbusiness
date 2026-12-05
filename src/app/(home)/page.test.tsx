@@ -109,14 +109,12 @@ describe("landing page", () => {
     const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="example"'));
     const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(heroText).toContain("Start your free trial");
-    for (const reason of [
-      "£0 today",
-      "3 days free",
-      "Reminder 48 hours before you pay",
-      "Cancel in two clicks",
-    ])
-      expect(heroText).toContain(reason);
-    expect(heroText).toContain("Then £29 a month, tax included where it applies.");
+    // One line under the button, not five (a Reddit reader, 5 Dec 2026): the price stays beside it.
+    expect(heroText).toContain(
+      "Free for 3 days, then £29 a month, tax included where it applies. Cancel in two clicks.",
+    );
+    expect(heroText).not.toContain("Reminder 48 hours before you pay");
+    expect(heroText).not.toContain("£0 today");
   });
 
   it("labels the hero mockup as an example inside it, with no caption line above (3 Dec 2026)", () => {

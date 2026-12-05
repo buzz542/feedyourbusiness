@@ -106,7 +106,9 @@ test.describe("homepage", () => {
       name: /Start your free trial|Sign in with your invitation/,
     });
     await expect(cta).toHaveAttribute("href", "/login?next=%2Fapp");
-    await expect(hero).toContainText("Then £29 a month, tax included where it applies.");
+    await expect(hero).toContainText(
+      "Free for 3 days, then £29 a month, tax included where it applies. Cancel in two clicks.",
+    );
     await page.getByRole("link", { name: "See an example" }).click();
     await expect(page.locator("#example")).toBeInViewport();
     await page.screenshot({ path: `${SHOTS}/home-1360.png`, fullPage: true });

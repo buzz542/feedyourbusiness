@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
 import { LocalPriceNote } from "@/components/local-price-note";
-import { CheckIcon } from "@/components/ui/icons";
 import { ADVERTISED_PRICE } from "@/server/billing/constants";
 import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
@@ -98,28 +97,16 @@ function PrimaryCta({ placement }: { placement: "hero" | "pricing" | "final" }) 
 }
 
 /**
- * The reasons not to worry, right under the button (the founder, 3 Dec 2026, free-trial practice):
- * what it costs today, how long it is free, that we warn before charging, and how to get out.
+ * The terms right under the button, in one line (a Reddit reader, 5 Dec 2026: "simplify"): the
+ * price and the trial are still beside the call to action, and the full terms are in the pricing
+ * section and on /pricing.
  */
-const TRIAL_REASONS = [
-  "£0 today",
-  "3 days free",
-  "Reminder 48 hours before you pay",
-  "Cancel in two clicks",
-] as const;
-
 function Terms() {
   return (
     <div className="flex flex-col gap-2 text-sm text-muted">
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-ink">
-        {TRIAL_REASONS.map((reason) => (
-          <li key={reason} className="inline-flex items-center gap-1.5">
-            <CheckIcon size={16} />
-            {reason}
-          </li>
-        ))}
-      </ul>
-      <p>Then £29 a month, tax included where it applies.</p>
+      <p className="font-medium text-ink">
+        Free for 3 days, then £29 a month, tax included where it applies. Cancel in two clicks.
+      </p>
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
       )}
