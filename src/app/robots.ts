@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/seo";
 export default function robots(): MetadataRoute.Robots {
   if (!isLaunchOpen()) return { rules: { userAgent: "*", disallow: "/" } };
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/app", "/admin", "/api"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/app", "/admin", "/api", "/go"] },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

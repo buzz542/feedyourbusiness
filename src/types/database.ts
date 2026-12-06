@@ -198,6 +198,84 @@ export type Database = {
           },
         ]
       }
+      customer_marks: {
+        Row: {
+          created_at: string
+          currency: string | null
+          id: string
+          product_id: string
+          product_post_id: string | null
+          revenue_minor: number | null
+          tracked_link_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          currency?: string | null
+          id?: string
+          product_id: string
+          product_post_id?: string | null
+          revenue_minor?: number | null
+          tracked_link_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          currency?: string | null
+          id?: string
+          product_id?: string
+          product_post_id?: string | null
+          revenue_minor?: number | null
+          tracked_link_id?: string | null
+        }
+        Relationships: []
+      }
+      link_clicks: {
+        Row: {
+          day: string
+          link_id: string
+          n: number
+        }
+        Insert: {
+          day: string
+          link_id: string
+          n?: number
+        }
+        Update: {
+          day?: string
+          link_id?: string
+          n?: number
+        }
+        Relationships: []
+      }
+      tracked_links: {
+        Row: {
+          code: string
+          created_at: string
+          destination: string
+          id: string
+          label: string | null
+          platform: string | null
+          product_id: string
+        }
+        Insert: {
+          code?: string
+          created_at?: string
+          destination: string
+          id?: string
+          label?: string | null
+          platform?: string | null
+          product_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          destination?: string
+          id?: string
+          label?: string | null
+          platform?: string | null
+          product_id?: string
+        }
+        Relationships: []
+      }
       events: {
         Row: {
           at: string
@@ -1163,6 +1241,14 @@ export type Database = {
         Returns: { status: string; token: string | null }[]
       }
       purge_ai_audits: { Args: { p_now: string }; Returns: Json }
+      link_click_totals: {
+        Args: { p_now: string; p_product_id: string }
+        Returns: { link_id: string; recent: number; total: number }[]
+      }
+      record_link_click: {
+        Args: { p_code: string; p_count?: boolean; p_now: string }
+        Returns: { code: string; destination: string; platform: string | null }[]
+      }
       record_rival_feedback: {
         Args: { p_correct: string; p_owner: string; p_product_post_id: string }
         Returns: boolean

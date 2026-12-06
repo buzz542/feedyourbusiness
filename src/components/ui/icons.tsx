@@ -121,6 +121,13 @@ export const RivalsIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Three rising bars: what came of the replies. */
+export const ResultsIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3.5 13.5v-4M8 13.5v-8M12.5 13.5v-6" />
+  </Icon>
+);
+
 export const SearchIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="7" cy="7" r="4.25" />

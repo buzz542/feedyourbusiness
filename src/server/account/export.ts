@@ -16,6 +16,9 @@ export interface ExportSource {
   events?: Array<Record<string, unknown>>;
   /** Suggested replies and what the user posted (the founder, 6 Dec 2026). */
   replyDrafts?: Array<Record<string, unknown>>;
+  /** Tracked links with their click totals, and the customers the user marked (6 Dec 2026). */
+  trackedLinks?: Array<Record<string, unknown>>;
+  customerMarks?: Array<Record<string, unknown>>;
 }
 
 export const EVENT_FIELDS = ["name", "props", "at"] as const;
@@ -29,6 +32,19 @@ export const REPLY_DRAFT_FIELDS = [
   "created_at",
   "sent_at",
 ] as const;
+
+/** A tracked link and its totals: no visitor data exists to export. */
+export const TRACKED_LINK_FIELDS = [
+  "code",
+  "destination",
+  "platform",
+  "label",
+  "created_at",
+  "clicks",
+] as const;
+
+/** A customer mark: when, the revenue if given, and nothing about the customer. */
+export const CUSTOMER_MARK_FIELDS = ["created_at", "revenue_minor", "currency"] as const;
 
 export const PROFILE_FIELDS = [
   "created_at",
@@ -92,6 +108,8 @@ export interface AccountExport {
   feed: Array<Record<string, unknown>>;
   events: Array<Record<string, unknown>>;
   reply_drafts: Array<Record<string, unknown>>;
+  tracked_links: Array<Record<string, unknown>>;
+  customer_marks: Array<Record<string, unknown>>;
 }
 
 export function buildAccountExport(source: ExportSource, now: Date): AccountExport {
@@ -107,5 +125,7 @@ export function buildAccountExport(source: ExportSource, now: Date): AccountExpo
     feed: source.feed.map((r) => pick(r, FEED_FIELDS)!),
     events: (source.events ?? []).map((r) => pick(r, EVENT_FIELDS)!),
     reply_drafts: (source.replyDrafts ?? []).map((r) => pick(r, REPLY_DRAFT_FIELDS)!),
+    tracked_links: (source.trackedLinks ?? []).map((r) => pick(r, TRACKED_LINK_FIELDS)!),
+    customer_marks: (source.customerMarks ?? []).map((r) => pick(r, CUSTOMER_MARK_FIELDS)!),
   };
 }

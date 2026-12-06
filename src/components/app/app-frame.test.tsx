@@ -53,6 +53,7 @@ describe("ViewNavList", () => {
       ["/app/reply?view=replied", "Replied 5 conversations"],
       ["/app/reply?view=hidden", "Hidden 2 conversations"],
       ["/app/rivals", "Rivals"],
+      ["/app/results", "Results"],
       ["/app/product", "Product"],
       ["/app/settings", "Settings"],
     ]);
@@ -104,6 +105,7 @@ describe("ViewNavList", () => {
       "Replied",
       "Hidden",
       "Rivals",
+      "Results",
       "Product",
       "Settings",
     ]);

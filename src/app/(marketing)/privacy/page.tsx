@@ -108,6 +108,12 @@ export default function Page() {
           pages they cite.
         </p>
         <p>
+          If you make a tracked link, we count its clicks by day and keep nothing about the visitor:
+          no cookie, no address and no browser details. If you mark a customer, we keep the mark and
+          any revenue you enter, never a name or an email. Both stay until you delete them or delete
+          your account.
+        </p>
+        <p>
           We record a few actions in our own database to see how FeedYourBusiness is used, with no
           cookies, IP addresses or browser details, and keep them for 13 months.
         </p>

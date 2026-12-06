@@ -794,6 +794,8 @@ describe("review fixes", () => {
     const forUsers = new Set<string>([
       "apply_onboarding_edits(uuid,jsonb,text[],jsonb)",
       "apply_product_edits(uuid,jsonb,jsonb)",
+      // The Results tab's click totals: security invoker, so RLS shows only the caller's links.
+      "link_click_totals(uuid,timestamp with time zone)",
     ]);
     expect(open.filter((o) => !forUsers.has(o.fn))).toEqual([]);
   });

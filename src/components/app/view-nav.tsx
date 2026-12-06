@@ -9,6 +9,7 @@ import {
   HiddenIcon,
   ProductIcon,
   RepliedIcon,
+  ResultsIcon,
   RivalsIcon,
   SavedIcon,
   SettingsIcon,
@@ -18,7 +19,7 @@ import { FEED_VIEWS, type FeedView, type ViewCounts } from "@/lib/feed-views";
 import { useFeedCounts } from "./feed-counts";
 import { VIEW_LABELS } from "./view-labels";
 
-export type NavItem = FeedView | "rivals" | "product" | "settings";
+export type NavItem = FeedView | "rivals" | "results" | "product" | "settings";
 
 const ICONS: Record<NavItem, ComponentType<{ size?: number }>> = {
   today: TodayIcon,
@@ -27,6 +28,7 @@ const ICONS: Record<NavItem, ComponentType<{ size?: number }>> = {
   replied: RepliedIcon,
   hidden: HiddenIcon,
   rivals: RivalsIcon,
+  results: ResultsIcon,
   product: ProductIcon,
   settings: SettingsIcon,
 };
@@ -38,6 +40,7 @@ export const viewHref = (view: FeedView): string =>
 export function currentNavItem(pathname: string | null, view: string | null): NavItem | null {
   if (pathname === "/app/settings" || pathname?.startsWith("/app/settings/")) return "settings";
   if (pathname === "/app/rivals") return "rivals";
+  if (pathname === "/app/results") return "results";
   if (pathname === "/app/product") return "product";
   if (pathname !== "/app/reply") return null;
   return (FEED_VIEWS as readonly string[]).includes(view ?? "") ? (view as FeedView) : "today";
@@ -88,6 +91,7 @@ export function ViewNavList({
   if (variant === "panel")
     items.push(
       { id: "rivals", href: "/app/rivals", label: "Rivals" },
+      { id: "results", href: "/app/results", label: "Results" },
       { id: "product", href: "/app/product", label: "Product" },
       { id: "settings", href: "/app/settings", label: "Settings" },
     );

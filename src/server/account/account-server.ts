@@ -112,6 +112,34 @@ export async function loadAccountExport(
     if (page.error) throw new AccountDataError(page.error.code);
     return page.data ?? [];
   });
+  const trackedLinks = await readAllPages(async (from, to) => {
+    const page = await db
+      .from("tracked_links")
+      .select("id, code, destination, platform, label, created_at")
+      .eq("product_id", productId)
+      .order("created_at")
+      .order("id")
+      .range(from, to);
+    if (page.error) throw new AccountDataError(page.error.code);
+    return page.data ?? [];
+  });
+  const totals = await db.rpc("link_click_totals", {
+    p_product_id: productId,
+    p_now: new Date().toISOString(),
+  });
+  if (totals.error) throw new AccountDataError(totals.error.code);
+  const clicksById = new Map((totals.data ?? []).map((t) => [t.link_id, Number(t.total)]));
+  const customerMarks = await readAllPages(async (from, to) => {
+    const page = await db
+      .from("customer_marks")
+      .select("id, created_at, revenue_minor, currency")
+      .eq("product_id", productId)
+      .order("created_at")
+      .order("id")
+      .range(from, to);
+    if (page.error) throw new AccountDataError(page.error.code);
+    return page.data ?? [];
+  });
   const feed = await readAllPages(async (from, to) => {
     const page = await db
       .from("feed_items")
@@ -134,5 +162,7 @@ export async function loadAccountExport(
     feed,
     events,
     replyDrafts,
+    trackedLinks: trackedLinks.map((l) => ({ ...l, clicks: clicksById.get(l.id) ?? 0 })),
+    customerMarks,
   };
 }

@@ -15,6 +15,7 @@ describe("classifyPath", () => {
     "/robots.txt",
     "/fonts/x.woff2",
     "/auth/callback",
+    "/go/abcdef0123",
   ])("skips %s: no session work, passed through untouched", (path) => {
     expect(classifyPath(path)).toBe("skip");
   });

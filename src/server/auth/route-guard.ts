@@ -23,7 +23,8 @@ const SKIP_EXACT = new Set([
   // The callback manages its own cookies; a session refresh here could clear the PKCE verifier.
   "/auth/callback",
 ]);
-const SKIP_PREFIXES = ["/api/cron/", "/_next/"];
+// /go/ is the tracked-link redirect: it must never read or set a cookie, so no session work runs.
+const SKIP_PREFIXES = ["/api/cron/", "/_next/", "/go/"];
 /** A last path segment with a file extension is a static file. */
 const STATIC_FILE = /\/[^/]+\.[a-z0-9]{1,8}$/i;
 

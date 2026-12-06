@@ -116,6 +116,54 @@ describe("buildAccountExport", () => {
     expect(buildAccountExport(source, NOW).reply_drafts).toEqual([]);
   });
 
+  it("includes tracked links with their click totals and customer marks, and no internal ids", () => {
+    const out = buildAccountExport(
+      {
+        ...source,
+        trackedLinks: [
+          {
+            id: "link-1",
+            product_id: "pp1",
+            code: "abcdef0123",
+            destination: "https://acme.example/pricing",
+            platform: "reddit",
+            label: "Pricing",
+            created_at: "2026-12-06T10:00:00Z",
+            clicks: 12,
+          },
+        ],
+        customerMarks: [
+          {
+            id: "mark-1",
+            product_post_id: "card-9",
+            tracked_link_id: "link-1",
+            created_at: "2026-12-06T11:00:00Z",
+            revenue_minor: 4900,
+            currency: "GBP",
+          },
+        ],
+      },
+      NOW,
+    );
+    expect(out.tracked_links).toEqual([
+      {
+        code: "abcdef0123",
+        destination: "https://acme.example/pricing",
+        platform: "reddit",
+        label: "Pricing",
+        created_at: "2026-12-06T10:00:00Z",
+        clicks: 12,
+      },
+    ]);
+    expect(out.customer_marks).toEqual([
+      { created_at: "2026-12-06T11:00:00Z", revenue_minor: 4900, currency: "GBP" },
+    ]);
+    expect(JSON.stringify([out.tracked_links, out.customer_marks])).not.toMatch(
+      /link-1|mark-1|card-9|pp1/,
+    );
+    expect(buildAccountExport(source, NOW).tracked_links).toEqual([]);
+  });
+
   it("leaves out internal ids and Stripe ids", () => {
     for (const secret of ["cus_secret", "sub_secret", "is_admin", "owner_id", "name_key", "pp1"])
       expect(text).not.toContain(secret);

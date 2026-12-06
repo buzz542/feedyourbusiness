@@ -13,12 +13,14 @@ import {
 } from "@/server/store/feed";
 import type { LinkSource } from "@/sources/types";
 import { SourceProblems } from "./feed-error";
+import type { CardCustomerMark } from "./customer-mark";
 import { FeedKeyboard } from "./feed-keyboard";
 import { FilterBar } from "./filter-bar";
 import { FirstRunProgress } from "./first-run-progress";
 import { PostCard } from "./post-card";
 import type { MarkOpened, SetPostState } from "./post-actions";
 import type { ExistingDraft, MarkReplySent, SuggestReply } from "./reply-draft";
+import type { MarkCustomer, UnmarkCustomer } from "./results-controls";
 import { SearchLinksPanel } from "./search-links-panel";
 import { VIEW_LABELS } from "./view-labels";
 
@@ -81,6 +83,9 @@ export function ReplyView({
   drafts = {},
   suggest,
   markSent,
+  customers = {},
+  markCustomer,
+  unmarkCustomer,
 }: {
   filter: FeedFilter;
   defaultMin: number;
@@ -105,6 +110,10 @@ export function ReplyView({
   drafts?: Readonly<Record<string, ExistingDraft>>;
   suggest?: SuggestReply;
   markSent?: MarkReplySent;
+  /** The user's customer mark per card id. */
+  customers?: Readonly<Record<string, CardCustomerMark>>;
+  markCustomer?: MarkCustomer;
+  unmarkCustomer?: UnmarkCustomer;
 }) {
   const rivalNames = new Map(rivals.map((c) => [c.id, c.name]));
   const filtered = activeFilterCount(filter, defaultMin) > 0;
@@ -184,6 +193,9 @@ export function ReplyView({
                   draft={drafts[item.id] ?? null}
                   suggest={suggest}
                   markSent={markSent}
+                  customer={customers[item.id] ?? null}
+                  markCustomer={markCustomer}
+                  unmarkCustomer={unmarkCustomer}
                 />
               </li>
             ))}
