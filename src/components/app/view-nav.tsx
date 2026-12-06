@@ -9,6 +9,7 @@ import {
   HiddenIcon,
   ProductIcon,
   RepliedIcon,
+  RivalsIcon,
   SavedIcon,
   SettingsIcon,
   TodayIcon,
@@ -17,7 +18,7 @@ import { FEED_VIEWS, type FeedView, type ViewCounts } from "@/lib/feed-views";
 import { useFeedCounts } from "./feed-counts";
 import { VIEW_LABELS } from "./view-labels";
 
-export type NavItem = FeedView | "product" | "settings";
+export type NavItem = FeedView | "rivals" | "product" | "settings";
 
 const ICONS: Record<NavItem, ComponentType<{ size?: number }>> = {
   today: TodayIcon,
@@ -25,6 +26,7 @@ const ICONS: Record<NavItem, ComponentType<{ size?: number }>> = {
   saved: SavedIcon,
   replied: RepliedIcon,
   hidden: HiddenIcon,
+  rivals: RivalsIcon,
   product: ProductIcon,
   settings: SettingsIcon,
 };
@@ -35,6 +37,7 @@ export const viewHref = (view: FeedView): string =>
 /** Which item the address is on: a Reply view (Today by default), Settings, or neither. */
 export function currentNavItem(pathname: string | null, view: string | null): NavItem | null {
   if (pathname === "/app/settings" || pathname?.startsWith("/app/settings/")) return "settings";
+  if (pathname === "/app/rivals") return "rivals";
   if (pathname === "/app/product") return "product";
   if (pathname !== "/app/reply") return null;
   return (FEED_VIEWS as readonly string[]).includes(view ?? "") ? (view as FeedView) : "today";
@@ -84,6 +87,7 @@ export function ViewNavList({
   // The lower nav (the founder's brief): Product, then Settings.
   if (variant === "panel")
     items.push(
+      { id: "rivals", href: "/app/rivals", label: "Rivals" },
       { id: "product", href: "/app/product", label: "Product" },
       { id: "settings", href: "/app/settings", label: "Settings" },
     );
@@ -99,7 +103,7 @@ export function ViewNavList({
               key={item.id}
               className={cx(
                 variant === "bar" && "flex-1",
-                variant === "panel" && item.id === "product" && "mt-6",
+                variant === "panel" && item.id === "rivals" && "mt-6",
               )}
             >
               <Link

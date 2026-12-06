@@ -31,6 +31,9 @@ export const Category = z.enum([
 
 const Sentiment = z.enum(["negative", "mixed", "positive"]);
 
+/** What a post about a rival means for the maker (the founder's brief, 6 Dec 2026). */
+export const RivalIntent = z.enum(["switching", "alternative", "complaint", "neutral"]);
+
 export const Classification = z.object({
   results: z
     .array(
@@ -46,7 +49,8 @@ export const Classification = z.object({
           .object({
             issue: Issue,
             sentiment: Sentiment,
-            switching: z.boolean(),
+            intent: RivalIntent,
+            intent_score: z.number().int().min(0).max(100),
             summary: z.string().max(200),
           })
           .nullable(),
@@ -68,7 +72,13 @@ export const ClassificationAnswer: z.ZodType<ClassificationResult> = z.object({
       tool_mentioned: z.string().nullable(),
       competitor_key: z.string().nullable(),
       rival: z
-        .object({ issue: Issue, sentiment: Sentiment, switching: z.boolean(), summary: z.string() })
+        .object({
+          issue: Issue,
+          sentiment: Sentiment,
+          intent: RivalIntent,
+          intent_score: z.number(),
+          summary: z.string(),
+        })
         .nullable(),
     }),
   ),

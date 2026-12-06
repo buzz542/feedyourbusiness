@@ -37,10 +37,16 @@ export interface ClassifyItem {
 }
 
 /** What a post says about a tool or competitor (docs/PLAN.md 8.2): our paraphrase, never a quote. */
+export type RivalIntent = "switching" | "alternative" | "complaint" | "neutral";
+
 export interface RivalLabel {
   issue: Issue;
   sentiment: "negative" | "mixed" | "positive";
+  /** True exactly when the intent is "switching" (the database keeps the two in step). */
   switching: boolean;
+  /** What the post means for the maker, and how strongly it shows it (0 to 100). */
+  intent: RivalIntent;
+  intentScore: number;
   summary: string;
 }
 

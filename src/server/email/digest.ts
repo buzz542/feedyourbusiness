@@ -1,4 +1,5 @@
 import { renderDailyPosts, renderFeedReady } from "../../../emails/daily-posts";
+import { renderSwitchAlert } from "../../../emails/switch-alert";
 import type { Mailer } from "@/server/billing/trial-reminders";
 import type { Job, JobHandler } from "@/server/pipeline/ports";
 import { CATEGORY_LABELS, SOURCE_LABELS } from "@/server/reply/tips";
@@ -24,11 +25,29 @@ export interface DigestPostRow {
   reason: string;
 }
 
+/** A new post that reads like someone leaving a rival (rival_intent "switching", score 60 or more). */
+export interface SwitchPostRow {
+  id: string;
+  source: string;
+  community: string | null;
+  postedAt: string;
+  competitor: string | null;
+  issue: string;
+  score: number;
+}
+
 export interface DigestStore {
   /** The product owner's address and settings, or null when the product is gone. */
-  recipient(
-    productId: string,
-  ): Promise<{ userId: string; email: string | null; daily: boolean; entitled: boolean } | null>;
+  recipient(productId: string): Promise<{
+    userId: string;
+    email: string | null;
+    daily: boolean;
+    /** Opt-in rival switch alerts (products.switch_alerts). */
+    switchAlerts: boolean;
+    entitled: boolean;
+  } | null>;
+  /** New switching posts since `since`, strongest first. */
+  switchPosts(productId: string, since: Date, limit: number): Promise<SwitchPostRow[]>;
   /** New links since `since`, best match first. */
   newPosts(productId: string, since: Date, limit: number): Promise<DigestPostRow[]>;
   /** Links by category, for the feed-ready email. */
@@ -109,29 +128,61 @@ export function createDigestHandler(deps: DigestDeps): JobHandler {
       return { status: "waiting", runAfter: new Date(now().getTime() + WAIT_MS) };
 
     const to = await deps.store.recipient(job.productId);
-    if (!to?.email || !to.entitled || (!feedReady && !to.daily))
+    if (!to?.email || !to.entitled || (!feedReady && !to.daily && !to.switchAlerts))
       return { status: "done", payload: { result: "skipped" } };
     const site = deps.siteUrl();
     // Links and List-Unsubscribe must be absolute: no email without the site URL.
     if (!/^https:\/\/[^/]+$/.test(site))
       return { status: "done", payload: { result: "no_site_url" } };
 
-    let message;
+    // Record the first attempt, then send with the key; retry only while the key holds.
+    const deliver = async (
+      message: Parameters<Mailer["send"]>[0] extends infer M
+        ? Omit<M & object, "to" | "idempotencyKey">
+        : never,
+      key: string,
+    ): Promise<"sent" | "not_resent"> => {
+      const firstAttempt = await deps.store.claimSend(key, now());
+      if (now().getTime() - firstAttempt.getTime() > KEY_HOLDS_MS) return "not_resent";
+      const send = () =>
+        sendWithin(
+          () => mailer.send({ to: to.email!, ...message, idempotencyKey: `digest:${key}` }),
+          SEND_TIMEOUT_MS,
+        );
+      try {
+        await send();
+      } catch (error) {
+        if (alreadySent(error)) return "sent";
+        // One more try at once: on Hobby the next run is a day away, past the London day.
+        try {
+          await send();
+        } catch (again) {
+          if (alreadySent(again)) return "sent";
+          throw again;
+        }
+      }
+      return "sent";
+    };
+
     if (feedReady) {
       const counts = await deps.store.categoryCounts(job.productId);
-      message = renderFeedReady({
+      const message = renderFeedReady({
         counts: counts.map((c) => ({ category: CATEGORY_LABELS[c.category], count: c.count })),
         appUrl: `${site}/app/reply`,
       });
-    } else {
-      const posts = await deps.store.newPosts(
-        job.productId,
-        new Date(now().getTime() - DAY_MS),
-        TOP,
-      );
-      if (posts.length === 0) return { status: "done", payload: { result: "no_posts" } };
+      return { status: "done", payload: { result: await deliver(message, job.id) } };
+    }
+
+    const since = new Date(now().getTime() - DAY_MS);
+    const [posts, switching] = await Promise.all([
+      to.daily ? deps.store.newPosts(job.productId, since, TOP) : Promise.resolve([]),
+      deps.store.switchPosts(job.productId, since, TOP),
+    ]);
+    const results: string[] = [];
+
+    if (to.daily && posts.length > 0) {
       const url = unsubscribeUrl(site, unsubscribeToken(deps.secret(), to.userId, "daily"));
-      message = {
+      const message = {
         ...renderDailyPosts({
           posts: posts.map((p) => ({
             where: where(p.source, p.community),
@@ -145,29 +196,34 @@ export function createDigestHandler(deps: DigestDeps): JobHandler {
         }),
         headers: listUnsubscribeHeaders(url),
       };
+      results.push(await deliver(message, job.id));
     }
 
-    // Record the first attempt, then send with the job's key; retry only while the key holds.
-    const firstAttempt = await deps.store.claimSend(job.id, now());
-    if (now().getTime() - firstAttempt.getTime() > KEY_HOLDS_MS)
-      return { status: "done", payload: { result: "not_resent" } };
-    const send = () =>
-      sendWithin(
-        () => mailer.send({ to: to.email!, ...message, idempotencyKey: `digest:${job.id}` }),
-        SEND_TIMEOUT_MS,
-      );
-    try {
-      await send();
-    } catch (error) {
-      if (alreadySent(error)) return { status: "done", payload: { result: "sent" } };
-      // One more try at once: on Hobby the next run is a day away, past the London day.
-      try {
-        await send();
-      } catch (again) {
-        if (alreadySent(again)) return { status: "done", payload: { result: "sent" } };
-        throw again;
-      }
+    // The alert is its own email on its own list, so its unsubscribe link stops only the alerts.
+    if (to.switchAlerts && switching.length > 0) {
+      const url = unsubscribeUrl(site, unsubscribeToken(deps.secret(), to.userId, "switch"));
+      const message = {
+        ...renderSwitchAlert({
+          posts: switching.map((p) => ({
+            rival: p.competitor ?? "A rival",
+            where: where(p.source, p.community),
+            age: ago(p.postedAt, now()),
+            issue: p.issue.replace(/_/g, " "),
+            score: p.score,
+            cardUrl: `${site}/app/rivals#post-${p.id}`,
+          })),
+          appUrl: `${site}/app/rivals`,
+          unsubscribeUrl: url,
+        }),
+        headers: listUnsubscribeHeaders(url),
+      };
+      results.push(await deliver(message, `${job.id}:switch`));
     }
-    return { status: "done", payload: { result: "sent" } };
+
+    if (results.length === 0) return { status: "done", payload: { result: "no_posts" } };
+    return {
+      status: "done",
+      payload: { result: results.includes("sent") ? "sent" : "not_resent" },
+    };
   };
 }

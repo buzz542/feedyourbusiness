@@ -11,7 +11,8 @@
       "rival": {
         "issue": "pricing",
         "sentiment": "negative",
-        "switching": true,
+        "intent": "switching",
+        "intent_score": 88,
         "summary": "Finds the rival too expensive for a solo freelancer."
       }
     },

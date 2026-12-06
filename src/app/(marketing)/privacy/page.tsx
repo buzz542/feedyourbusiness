@@ -93,6 +93,13 @@ export default function Page() {
           describe your product instead, we send your description.
         </p>
         <p>
+          When you ask for a suggested reply, we send that post&apos;s excerpt and your product
+          profile to Anthropic to write the suggestion. We keep the suggestion and, if you tell us
+          you posted it, the text you posted and when. A suggestion you did not post is deleted with
+          its post. One you posted stays until you ask us to delete it or you delete your account.
+          You change it and post it yourself; we never post for you.
+        </p>
+        <p>
           We record a few actions in our own database to see how FeedYourBusiness is used, with no
           cookies, IP addresses or browser details, and keep them for 13 months.
         </p>

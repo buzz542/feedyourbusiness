@@ -93,6 +93,8 @@ export function createSupabaseCollectStore(admin: AdminClient): CollectStore {
           rival_sentiment: label.rival?.sentiment ?? null,
           rival_summary: label.rival?.summary ?? null,
           switching: label.rival?.switching ?? false,
+          rival_intent: label.rival?.intent ?? null,
+          rival_intent_score: label.rival ? label.rival.intentScore : null,
           term_id: label.termId,
         },
         { onConflict: "product_id,post_id", ignoreDuplicates: true },

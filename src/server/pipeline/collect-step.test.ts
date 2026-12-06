@@ -122,6 +122,8 @@ describe("the collect step", () => {
       issue: "pricing" as const,
       sentiment: "negative" as const,
       switching: true,
+      intent: "switching" as const,
+      intentScore: 90,
       summary: "Finds the competitor too expensive.",
     };
     const { store, run } = setup(
@@ -172,6 +174,8 @@ describe("the collect step", () => {
       issue: "support" as const,
       sentiment: "mixed" as const,
       switching: false,
+      intent: "complaint" as const,
+      intentScore: 60,
       summary: "s".repeat(250),
     };
     const { store, run } = setup(
@@ -393,6 +397,8 @@ describe("backstops after review (8.2, D5)", () => {
     issue: "support" as const,
     sentiment: "mixed" as const,
     switching: false,
+    intent: "complaint" as const,
+    intentScore: 60,
     summary: "Slow support replies.",
   };
 
@@ -471,6 +477,8 @@ describe("the runner's time budget and model failures (review)", () => {
           issue: "pricing" as const,
           sentiment: "negative" as const,
           switching: false,
+          intent: "complaint" as const,
+          intentScore: 60,
           summary: "u/someone finds Billfast too pricey",
         },
       })),

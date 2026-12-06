@@ -500,11 +500,11 @@ describe("after the migration", () => {
       expect(ignored.affectedRows).toBe(1);
     });
 
-    it("allows 20 per product and refuses the 21st, from any role", async () => {
+    it("allows 3 per product and refuses the 4th, from any role", async () => {
       const { user, product } = await owner();
-      for (let i = 1; i <= 20; i++) await insert(user, product, "name", `'Rival ${i}'`);
-      await expect(insert(user, product, "name", "'Rival 21'")).rejects.toThrow(
-        /at most 20 competitors/,
+      for (let i = 1; i <= 3; i++) await insert(user, product, "name", `'Rival ${i}'`);
+      await expect(insert(user, product, "name", "'Rival 4'")).rejects.toThrow(
+        /at most 3 competitors/,
       );
       await expect(
         asService(() =>
@@ -512,7 +512,7 @@ describe("after the migration", () => {
             product,
           ]),
         ),
-      ).rejects.toThrow(/at most 20 competitors/);
+      ).rejects.toThrow(/at most 3 competitors/);
       // A duplicate at the cap is still a no-op, not a cap error.
       const again = await as(user, () =>
         db.query(
@@ -526,7 +526,7 @@ describe("after the migration", () => {
 
     it("counts rows inserted earlier in the same statement", async () => {
       const { user, product } = await owner();
-      const names = Array.from({ length: 21 }, (_, i) => `('Tool ${i}')`).join(", ");
+      const names = Array.from({ length: 4 }, (_, i) => `('Tool ${i}')`).join(", ");
       await expect(
         as(user, () =>
           db.query(
@@ -535,7 +535,7 @@ describe("after the migration", () => {
             [product],
           ),
         ),
-      ).rejects.toThrow(/at most 20 competitors/);
+      ).rejects.toThrow(/at most 3 competitors/);
       // Parallel inserts are serialized by a row lock on the product; PGlite has one connection,
       // so that half is not exercised here.
     });

@@ -70,9 +70,11 @@ function store(over: Partial<DigestStore> = {}, posts: DigestPostRow[] = []): Di
       userId: USER,
       email: "maker@example.test",
       daily: true,
+      switchAlerts: false,
       entitled: true,
     }),
     newPosts: async () => posts,
+    switchPosts: async () => [],
     categoryCounts: async () => [{ category: "looking_for_tool", count: 3 }],
     firstRunPending: async () => false,
     ...over,
@@ -180,6 +182,7 @@ describe("daily posts email", () => {
           userId: USER,
           email: "m@example.test",
           daily: false,
+          switchAlerts: false,
           entitled: true,
         }),
       },
@@ -192,6 +195,7 @@ describe("daily posts email", () => {
           userId: USER,
           email: "m@example.test",
           daily: true,
+          switchAlerts: false,
           entitled: false,
         }),
       },
@@ -302,6 +306,84 @@ describe("daily posts email", () => {
       unsubscribeUrl: "https://feedyourbusiness.app/u",
     });
     expect(rendered.text).toContain("Say you built it.");
+  });
+});
+
+describe("rival switch alerts", () => {
+  const switching = {
+    id: "00000000-0000-4000-8000-000000000201",
+    source: "reddit",
+    community: "r/freelance",
+    postedAt: "2026-11-02T03:00:00Z",
+    competitor: "Ledgerly",
+    issue: "pricing",
+    score: 92,
+  };
+  const recipient = (daily: boolean, switchAlerts: boolean) => async () => ({
+    userId: USER,
+    email: "maker@example.test",
+    daily,
+    switchAlerts,
+    entitled: true,
+  });
+
+  it("sends nothing extra while alerts are off, which is the default", async () => {
+    const { outbox } = await runDigest(store({ switchPosts: async () => [switching] }, [post]));
+    expect(outbox.sent).toHaveLength(1);
+    expect(outbox.sent[0]!.subject).toBe("New posts worth replying to");
+  });
+
+  it("sends its own email with the rival's name, a link and no post text", async () => {
+    const { outbox } = await runDigest(
+      store({ recipient: recipient(false, true), switchPosts: async () => [switching] }),
+    );
+    expect(outbox.sent).toHaveLength(1);
+    const mail = outbox.sent[0]!;
+    expect(mail.subject).toBe("Someone wants to leave a rival");
+    expect(mail.text).toContain("Ledgerly");
+    expect(mail.text).toContain("92% sure");
+    expect(mail.text).toContain(`https://feedyourbusiness.app/app/rivals#post-${switching.id}`);
+    expect(mail.text).toContain("Say you built it.");
+    expect(mail.text).not.toContain(EXCERPT);
+  });
+
+  it("has its own unsubscribe link, which stops the alerts and not the daily email", async () => {
+    const { outbox } = await runDigest(
+      store({ recipient: recipient(true, true), switchPosts: async () => [switching] }, [post]),
+    );
+    expect(outbox.sent).toHaveLength(2);
+    const alert = outbox.sent.find((m) => m.subject.includes("rival"))!;
+    const token = /t=([^\s>]+)/.exec(alert.text)![1]!;
+    expect(verifyUnsubscribeToken(SECRET, decodeURIComponent(token))).toEqual({
+      userId: USER,
+      list: "switch",
+    });
+    expect(alert.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+  });
+
+  it("sends nothing when no one is switching, and never twice", async () => {
+    const none = await runDigest(store({ recipient: recipient(false, true) }));
+    expect(none.outbox.sent).toHaveLength(0);
+    const once = await runDigest(
+      store({ recipient: recipient(false, true), switchPosts: async () => [switching] }),
+    );
+    expect(once.outbox.sent).toHaveLength(1);
+  });
+
+  it("stays quiet for an account that is not entitled", async () => {
+    const { outbox } = await runDigest(
+      store({
+        recipient: async () => ({
+          userId: USER,
+          email: "maker@example.test",
+          daily: false,
+          switchAlerts: true,
+          entitled: false,
+        }),
+        switchPosts: async () => [switching],
+      }),
+    );
+    expect(outbox.sent).toHaveLength(0);
   });
 });
 

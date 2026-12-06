@@ -114,6 +114,13 @@ export const ProductIcon = (p: IconProps) => (
   </Icon>
 );
 
+/** Two arrows crossing: people moving between rivals. */
+export const RivalsIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2.5 5h9M9 2.5L11.5 5 9 7.5M13.5 11h-9M7 8.5L4.5 11 7 13.5" />
+  </Icon>
+);
+
 export const SearchIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="7" cy="7" r="4.25" />

@@ -82,6 +82,40 @@ describe("buildAccountExport", () => {
     expect(withEvents.events).toEqual([{ name: "feed_opened", props: {}, at: "x" }]);
   });
 
+  it("includes the user's suggested replies and what they posted, by allowlist", () => {
+    const out = buildAccountExport(
+      {
+        ...source,
+        replyDrafts: [
+          {
+            id: "d1",
+            product_id: "pp1",
+            product_post_id: "card-1",
+            platform: "reddit",
+            draft_text: "A tip. I built Acme.",
+            final_text: "My own words.",
+            status: "sent",
+            created_at: "2026-12-06T10:00:00Z",
+            sent_at: "2026-12-06T10:30:00Z",
+          },
+        ],
+      },
+      NOW,
+    );
+    expect(out.reply_drafts).toEqual([
+      {
+        platform: "reddit",
+        draft_text: "A tip. I built Acme.",
+        final_text: "My own words.",
+        status: "sent",
+        created_at: "2026-12-06T10:00:00Z",
+        sent_at: "2026-12-06T10:30:00Z",
+      },
+    ]);
+    expect(JSON.stringify(out.reply_drafts)).not.toContain("card-1");
+    expect(buildAccountExport(source, NOW).reply_drafts).toEqual([]);
+  });
+
   it("leaves out internal ids and Stripe ids", () => {
     for (const secret of ["cus_secret", "sub_secret", "is_admin", "owner_id", "name_key", "pp1"])
       expect(text).not.toContain(secret);

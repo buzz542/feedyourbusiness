@@ -6,6 +6,7 @@ import {
   LlmUnavailableError,
   type Llm,
 } from "@/server/llm/llm";
+import { quotes } from "@/server/classify/classifier";
 import { REPLY_SYSTEM, replyInput } from "./prompt";
 import {
   assemble,
@@ -47,8 +48,10 @@ export interface DrafterStore {
   loadCard(productPostId: string): Promise<DraftCard | null>;
   /** Drafts this product made for this platform since the start of the UTC day. */
   draftsToday(productId: string, platform: DraftPlatform, dayStart: Date): Promise<number>;
-  /** The user's drafts and sent texts since a date, newest first. */
+  /** The user's sent texts, then drafts, since a date, newest first within each. */
   recentTexts(productId: string, since: Date): Promise<string[]>;
+  /** Dollars this product's suggestions cost since a date (llm_usage, task reply). */
+  replySpend(productId: string, since: Date): Promise<number>;
   /** insert_reply_draft: the new id, or null when the cap was reached meanwhile. */
   insert(productPostId: string, text: string, cap: number, now: Date): Promise<string | null>;
 }
@@ -58,7 +61,10 @@ export type DraftResult =
   | { kind: "write_yourself" }
   | { kind: "cap"; cap: number }
   | { kind: "not_found" }
-  | { kind: "failed"; reason: "invalid" | "refusal" | "unavailable" | "spend_cap" };
+  | {
+      kind: "failed";
+      reason: "invalid" | "refusal" | "unavailable" | "spend_cap" | "budget";
+    };
 
 const Parts = z.object({ help: z.string(), product_line: z.string() });
 
@@ -70,6 +76,8 @@ export function createReplyDrafter(deps: {
   store: DrafterStore;
   clock: { now(): Date };
   cap: number;
+  /** Dollars a product may spend on suggestions a month (REPLY_DRAFTS_MONTHLY_USD). */
+  monthlyBudgetUsd: number;
 }) {
   return async function draft(productPostId: string): Promise<DraftResult> {
     const card = await deps.store.loadCard(productPostId);
@@ -81,6 +89,11 @@ export function createReplyDrafter(deps: {
     if ((await deps.store.draftsToday(card.productId, platform, startOfUtcDay(now))) >= deps.cap)
       return { kind: "cap", cap: deps.cap };
 
+    // Suggestions have their own share of the monthly spend, so they never starve the feed.
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    if ((await deps.store.replySpend(card.productId, monthStart)) >= deps.monthlyBudgetUsd)
+      return { kind: "failed", reason: "budget" };
+
     const recent = await deps.store.recentTexts(
       card.productId,
       new Date(now.getTime() - RECENT_DAYS * 86_400_000),
@@ -88,6 +101,10 @@ export function createReplyDrafter(deps: {
     const checked = Parts.superRefine((parts, ctx) => {
       for (const problem of checkDraft(parts, platform, card.product.name))
         ctx.addIssue({ code: "custom", message: problem });
+      // A suggestion that repeats the post's own words would keep a stranger's words past the
+      // 7 days a post is kept, in a sent draft.
+      if (quotes(assemble(parts), card.excerpt, 7))
+        ctx.addIssue({ code: "custom", message: "quotes_post" });
     });
 
     const ask = (previousTooSimilar?: string) =>
@@ -109,8 +126,8 @@ export function createReplyDrafter(deps: {
         schema: Parts,
         parseSchema: checked as z.ZodType<DraftParts>,
         maxTokens: MAX_TOKENS,
-        // Two tries per draft, three platforms: the per-platform cap is the real limit.
-        dailyCallLimit: deps.cap * 3 * 4,
+        // Two tries per draft, three platforms: a hard stop on what one product can spend a day.
+        dailyCallLimit: deps.cap * 3 * 2,
         deadlineMs: DEADLINE_MS,
       });
 
@@ -119,9 +136,15 @@ export function createReplyDrafter(deps: {
     try {
       text = assemble(await ask());
       if (tooSimilar(text, recent)) {
-        const second = assemble(await ask(text));
-        similar = tooSimilar(second, recent);
-        text = second;
+        // The first draft is already good: if the second try fails, show it with the warning.
+        similar = true;
+        try {
+          const second = assemble(await ask(text));
+          similar = tooSimilar(second, recent);
+          text = second;
+        } catch {
+          /* keep the first draft */
+        }
       }
     } catch (error) {
       if (error instanceof LlmSchemaError) return { kind: "failed", reason: "invalid" };

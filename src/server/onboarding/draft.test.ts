@@ -68,17 +68,30 @@ describe("cleanDraft (the 8.3 rules)", () => {
         { name: "A", domain: "x.com", aliases: [] },
         { name: "B", domain: "github.com", aliases: [] },
         { name: "C", domain: "www.acme.example", aliases: [] },
-        { name: "D", domain: "https://www.d.example/pricing", aliases: [] },
-        { name: "E", domain: "jane.bsky.social", aliases: [] },
       ],
     });
     expect(out.competitors.map((c) => [c.name, c.domain])).toEqual([
       ["A", null],
       ["B", null],
       ["C", null],
+    ]);
+    const more = clean({
+      competitors: [
+        { name: "D", domain: "https://www.d.example/pricing", aliases: [] },
+        { name: "E", domain: "jane.bsky.social", aliases: [] },
+      ],
+    });
+    expect(more.competitors.map((c) => [c.name, c.domain])).toEqual([
       ["D", "d.example"],
       ["E", null],
     ]);
+  });
+
+  it("keeps at most 3 competitors", () => {
+    const out = clean({
+      competitors: ["A", "B", "C", "D", "E"].map((name) => ({ name, domain: null, aliases: [] })),
+    });
+    expect(out.competitors.map((c) => c.name)).toEqual(["A", "B", "C"]);
   });
 
   it("rejects a handle, an email or a URL in every text field", () => {

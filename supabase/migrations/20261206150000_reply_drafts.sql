@@ -34,12 +34,21 @@ alter table public.reply_drafts enable row level security;
 revoke all on public.reply_drafts from anon, authenticated;
 grant select on public.reply_drafts to authenticated;
 grant update (status, final_text, sent_at) on public.reply_drafts to authenticated;
+grant delete on public.reply_drafts to authenticated;
 grant all on public.reply_drafts to service_role;
 
 create policy reply_drafts_select_own on public.reply_drafts
   for select to authenticated
   using (exists (select 1 from public.products p
                   where p.id = reply_drafts.product_id and p.owner_id = (select auth.uid())));
+-- The owner may delete a draft they posted, once its UTC day is over. Never the same day, so
+-- deleting cannot hand back the day's cap.
+create policy reply_drafts_delete_own on public.reply_drafts
+  for delete to authenticated
+  using (status = 'sent'
+         and created_at < date_trunc('day', now() at time zone 'utc') at time zone 'utc'
+         and exists (select 1 from public.products p
+                      where p.id = reply_drafts.product_id and p.owner_id = (select auth.uid())));
 create policy reply_drafts_update_own on public.reply_drafts
   for update to authenticated
   using (exists (select 1 from public.products p

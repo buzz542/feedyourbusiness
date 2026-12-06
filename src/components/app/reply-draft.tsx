@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { DRAFTABLE_SOURCES } from "@/server/drafts/rules";
 
 /**
  * The suggested reply on a Reply card (the founder, 6 Dec 2026). The user asks for a suggestion,
@@ -28,7 +29,7 @@ export interface ExistingDraft {
   status: "drafted" | "sent";
 }
 
-export const DRAFTABLE = new Set(["reddit", "x", "bluesky"]);
+const DRAFTABLE = new Set<string>(DRAFTABLE_SOURCES);
 export const OWN_WORDS = "Change it so it sounds like you. You post it yourself.";
 export const HN_NOTE =
   "Write this one yourself. Hacker News asks for comments written by people, so we never suggest one here.";
@@ -71,6 +72,13 @@ export function ReplyDraft({
 
   const ask = () =>
     start(async () => {
+      // A new suggestion replaces the text box, so ask before throwing away the user's edits.
+      if (
+        draft &&
+        text.trim() !== draft.text.trim() &&
+        !window.confirm("Replace your edits with a new suggestion?")
+      )
+        return;
       setNotice(null);
       const result = await suggest(productPostId).catch((): SuggestOutcome => ({
         kind: "error",
@@ -81,7 +89,7 @@ export function ReplyDraft({
         setText(result.text);
         if (result.similar)
           setNotice(
-            "This reads a lot like a reply you sent recently. Change the wording before you post it.",
+            "This reads a lot like one of your recent replies. Change the wording before you post it.",
           );
       } else if (result.kind === "write_yourself") setNotice(HN_NOTE);
       else if (result.kind === "cap")
@@ -130,7 +138,7 @@ export function ReplyDraft({
   if (draft.status === "sent")
     return (
       <div data-card-draft="sent" className="flex flex-col gap-1 text-sm">
-        <p className="font-medium text-ink">Sent. This is what you posted:</p>
+        <p className="font-medium text-ink">You posted this:</p>
         <p className="whitespace-pre-wrap text-muted">{draft.finalText}</p>
       </div>
     );

@@ -14,9 +14,21 @@ export interface ExportSource {
   feed: Array<Record<string, unknown>>;
   /** The user's own analytics events (12.6): names, our typed props and times. */
   events?: Array<Record<string, unknown>>;
+  /** Suggested replies and what the user posted (the founder, 6 Dec 2026). */
+  replyDrafts?: Array<Record<string, unknown>>;
 }
 
 export const EVENT_FIELDS = ["name", "props", "at"] as const;
+
+/** The user's suggested replies and the text they say they posted. */
+export const REPLY_DRAFT_FIELDS = [
+  "platform",
+  "draft_text",
+  "final_text",
+  "status",
+  "created_at",
+  "sent_at",
+] as const;
 
 export const PROFILE_FIELDS = [
   "created_at",
@@ -79,6 +91,7 @@ export interface AccountExport {
   competitors: Array<Record<string, unknown>>;
   feed: Array<Record<string, unknown>>;
   events: Array<Record<string, unknown>>;
+  reply_drafts: Array<Record<string, unknown>>;
 }
 
 export function buildAccountExport(source: ExportSource, now: Date): AccountExport {
@@ -86,12 +99,13 @@ export function buildAccountExport(source: ExportSource, now: Date): AccountExpo
     exported_at: now.toISOString(),
     about:
       "Your FeedYourBusiness data. Feed items are links to public posts with our labels; post text is " +
-      "not included.",
+      "not included. Reply drafts are the suggestions we wrote for you and what you told us you posted.",
     account: { email: source.email, ...pick(source.profile, PROFILE_FIELDS) },
     product: pick(source.product, PRODUCT_FIELDS),
     search_terms: source.terms.map((r) => pick(r, TERM_FIELDS)!),
     competitors: source.competitors.map((r) => pick(r, COMPETITOR_FIELDS)!),
     feed: source.feed.map((r) => pick(r, FEED_FIELDS)!),
     events: (source.events ?? []).map((r) => pick(r, EVENT_FIELDS)!),
+    reply_drafts: (source.replyDrafts ?? []).map((r) => pick(r, REPLY_DRAFT_FIELDS)!),
   };
 }

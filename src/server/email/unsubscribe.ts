@@ -5,8 +5,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  * never expires on its own; rotating the secret expires every token at once. Nothing is stored.
  */
 
-export type EmailList = "daily" | "weekly";
-const LISTS: readonly EmailList[] = ["daily", "weekly"];
+export type EmailList = "daily" | "weekly" | "switch";
+const LISTS: readonly EmailList[] = ["daily", "weekly", "switch"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export class UnsubscribeSecretError extends Error {
@@ -58,6 +58,7 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 const NAMES: Record<EmailList, string> = {
   daily: "the daily posts email",
   weekly: "the Monday digest",
+  switch: "rival switch alerts",
 };
 
 /**

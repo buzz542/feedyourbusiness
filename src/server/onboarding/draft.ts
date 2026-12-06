@@ -35,6 +35,8 @@ export const DRAFT_MODEL = "claude-sonnet-5-5";
 export const DRAFT_CALLS_PER_DAY = 6;
 /** The model's share of the 2 minutes (8.3), both attempts included. */
 export const DRAFT_DEADLINE_MS = 45_000;
+/** At most 3 competitors per product (the founder's brief, 6 Dec 2026). */
+export const MAX_DRAFT_COMPETITORS = 3;
 /** About twice what a full draft needs, so a long answer is not cut off, and no more. */
 const DRAFT_MAX_TOKENS = 4_000;
 
@@ -125,7 +127,7 @@ Fields:
   the text says.
 - audience: at most 1000 characters: the kinds of people and companies who use it, by role, trade
   or company type. Groups only, never a named person.
-- competitors: up to 8 real products in the same category: the ones the site compares itself with,
+- competitors: up to 3 real products in the same category: the ones the site compares itself with,
   then well-known alternatives you are sure of. Never invent one. For each: its name, its bare
   domain in lowercase (like "example.com") or null if you are not sure, and up to 10 other names
   people use for it. Product and company names only, never a person.
@@ -240,7 +242,7 @@ export function cleanDraft(
       seen.aliases.push(...c.aliases);
     } else merged.set(key, { name: cName, domain, aliases: [...c.aliases] });
   }
-  const competitors = [...merged.values()].slice(0, 8).map((c) => ({
+  const competitors = [...merged.values()].slice(0, MAX_DRAFT_COMPETITORS).map((c) => ({
     name: c.name,
     domain: c.domain,
     aliases: uniqueBy(

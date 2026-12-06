@@ -34,7 +34,8 @@ describe("currentNavItem", () => {
     expect(currentNavItem("/app/reply", "nope")).toBe("today");
     expect(currentNavItem("/app/settings", null)).toBe("settings");
     expect(currentNavItem("/app/product", null)).toBe("product");
-    expect(currentNavItem("/app/rivals", null)).toBeNull();
+    expect(currentNavItem("/app/rivals", null)).toBe("rivals");
+    expect(currentNavItem("/app/elsewhere", null)).toBeNull();
     expect(currentNavItem(null, null)).toBeNull();
   });
 });
@@ -51,6 +52,7 @@ describe("ViewNavList", () => {
       ["/app/reply?view=saved", "Saved 3 conversations"],
       ["/app/reply?view=replied", "Replied 5 conversations"],
       ["/app/reply?view=hidden", "Hidden 2 conversations"],
+      ["/app/rivals", "Rivals"],
       ["/app/product", "Product"],
       ["/app/settings", "Settings"],
     ]);
@@ -101,6 +103,7 @@ describe("ViewNavList", () => {
       "Saved",
       "Replied",
       "Hidden",
+      "Rivals",
       "Product",
       "Settings",
     ]);

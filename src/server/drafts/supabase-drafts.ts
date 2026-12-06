@@ -58,15 +58,33 @@ export function createSupabaseDrafterStore(
     },
 
     async recentTexts(productId: string, since: Date) {
-      const { data, error } = await user
-        .from("reply_drafts")
-        .select("draft_text, final_text")
+      // What the user posted comes first: it is what readers saw, so it is what to vary from.
+      const read = (status: "sent" | "drafted") =>
+        user
+          .from("reply_drafts")
+          .select("draft_text, final_text")
+          .eq("product_id", productId)
+          .eq("status", status)
+          .gte("created_at", since.toISOString())
+          .order("created_at", { ascending: false })
+          .limit(40);
+      const [sent, drafted] = await Promise.all([read("sent"), read("drafted")]);
+      if (sent.error || drafted.error) throw new Error("DraftRecentError");
+      return [...(sent.data ?? []), ...(drafted.data ?? [])].map(
+        (r) => r.final_text ?? r.draft_text,
+      );
+    },
+
+    async replySpend(productId: string, since: Date) {
+      const { data, error } = await admin
+        .from("llm_usage")
+        .select("cost_usd")
         .eq("product_id", productId)
+        .eq("task", "reply")
         .gte("created_at", since.toISOString())
-        .order("created_at", { ascending: false })
-        .limit(50);
-      if (error) throw new Error("DraftRecentError");
-      return (data ?? []).map((r) => r.final_text ?? r.draft_text);
+        .limit(5000);
+      if (error) throw new Error("DraftSpendError");
+      return (data ?? []).reduce((sum, r) => sum + Number(r.cost_usd ?? 0), 0);
     },
 
     async insert(productPostId: string, text: string, cap: number, now: Date) {
@@ -95,14 +113,30 @@ export async function loadCardDrafts(
   productPostIds: readonly string[],
 ): Promise<Record<string, CardDraft>> {
   if (productPostIds.length === 0) return {};
-  const { data, error } = await user
-    .from("reply_drafts")
-    .select("id, product_post_id, draft_text, final_text, status, created_at")
-    .in("product_post_id", [...productPostIds])
-    .order("created_at", { ascending: false });
-  if (error) return {};
+  // Chunks keep the address short however many cards the page shows.
+  const rows: {
+    id: string;
+    product_post_id: string | null;
+    draft_text: string;
+    final_text: string | null;
+    status: string;
+    created_at: string;
+  }[] = [];
+  for (let i = 0; i < productPostIds.length; i += 100) {
+    const { data, error } = await user
+      .from("reply_drafts")
+      .select("id, product_post_id, draft_text, final_text, status, created_at")
+      .in("product_post_id", productPostIds.slice(i, i + 100))
+      .order("created_at", { ascending: false });
+    if (error) {
+      console.error("[reply] drafts read failed: DraftsReadError");
+      return {};
+    }
+    rows.push(...(data ?? []));
+  }
+  rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
   const out: Record<string, CardDraft> = {};
-  for (const row of data ?? []) {
+  for (const row of rows) {
     if (!row.product_post_id || out[row.product_post_id]) continue;
     out[row.product_post_id] = {
       id: row.id,

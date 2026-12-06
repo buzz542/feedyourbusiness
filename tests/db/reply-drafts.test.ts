@@ -180,9 +180,11 @@ describe("reply_drafts access", () => {
         db.query("update public.reply_drafts set product_id = $2 where id = $1", [id, bobProduct]),
       ),
     ).rejects.toThrow(/permission denied/);
-    await expect(
-      asAlice(() => db.query("delete from public.reply_drafts where id = $1", [id])),
-    ).rejects.toThrow(/permission denied/);
+    // A draft cannot be deleted (it would hand back the day's cap); see the delete test below.
+    expect(
+      (await asAlice(() => db.query("delete from public.reply_drafts where id = $1", [id])))
+        .affectedRows,
+    ).toBe(0);
     await expect(
       asAlice(() =>
         db.query(
@@ -213,6 +215,29 @@ describe("reply_drafts access", () => {
 });
 
 describe("retention", () => {
+  it("lets the owner delete a draft they posted on an earlier day, and nothing else", async () => {
+    const pp = await card(aliceProduct, "reddit");
+    const old = await draft(pp, 10, "2026-12-01T10:00:00Z");
+    await asService(() =>
+      db.query(
+        "update public.reply_drafts set status = 'sent', final_text = 'mine', sent_at = $2 where id = $1",
+        [old.id, "2026-12-01T11:00:00Z"],
+      ),
+    );
+    const today = await draft(await card(aliceProduct, "reddit"), 10, new Date().toISOString());
+    await asService(() =>
+      db.query(
+        "update public.reply_drafts set status = 'sent', final_text = 'mine', sent_at = now() where id = $1",
+        [today.id],
+      ),
+    );
+    const del = (id: string | null) =>
+      db.query("delete from public.reply_drafts where id = $1", [id]);
+    expect((await asBob(() => del(old.id))).affectedRows).toBe(0);
+    expect((await asAlice(() => del(today.id))).affectedRows).toBe(0);
+    expect((await asAlice(() => del(old.id))).affectedRows).toBe(1);
+  });
+
   it("deletes unsent drafts with their card and keeps sent ones, unlinked", async () => {
     const pp = await card(aliceProduct, "x");
     const unsent = (await draft(pp)).id;

@@ -101,6 +101,17 @@ export async function loadAccountExport(
     if (page.error) throw new AccountDataError(page.error.code);
     return page.data ?? [];
   });
+  const replyDrafts = await readAllPages(async (from, to) => {
+    const page = await db
+      .from("reply_drafts")
+      .select("platform, draft_text, final_text, status, created_at, sent_at")
+      .eq("product_id", productId)
+      .order("created_at")
+      .order("id")
+      .range(from, to);
+    if (page.error) throw new AccountDataError(page.error.code);
+    return page.data ?? [];
+  });
   const feed = await readAllPages(async (from, to) => {
     const page = await db
       .from("feed_items")
@@ -122,5 +133,6 @@ export async function loadAccountExport(
     competitors: competitors.data ?? [],
     feed,
     events,
+    replyDrafts,
   };
 }

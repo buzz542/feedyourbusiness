@@ -332,6 +332,8 @@ export type Database = {
           rival_summary: string | null
           state: string
           switching: boolean
+          rival_intent: string | null
+          rival_intent_score: number | null
           term_id: string | null
           tool_mentioned: string | null
           updated_at: string
@@ -352,6 +354,8 @@ export type Database = {
           rival_summary?: string | null
           state?: string
           switching?: boolean
+          rival_intent?: string | null
+          rival_intent_score?: number | null
           term_id?: string | null
           tool_mentioned?: string | null
           updated_at?: string
@@ -372,6 +376,8 @@ export type Database = {
           rival_summary?: string | null
           state?: string
           switching?: boolean
+          rival_intent?: string | null
+          rival_intent_score?: number | null
           term_id?: string | null
           tool_mentioned?: string | null
           updated_at?: string
@@ -419,6 +425,7 @@ export type Database = {
           owner_id: string
           relevance_threshold: number
           status: string
+          switch_alerts: boolean
           subreddits: string[]
           updated_at: string
           url: string | null
@@ -434,6 +441,7 @@ export type Database = {
           owner_id: string
           relevance_threshold?: number
           status?: string
+          switch_alerts?: boolean
           subreddits?: string[]
           updated_at?: string
           url?: string | null
@@ -449,6 +457,7 @@ export type Database = {
           owner_id?: string
           relevance_threshold?: number
           status?: string
+          switch_alerts?: boolean
           subreddits?: string[]
           updated_at?: string
           url?: string | null
@@ -575,6 +584,61 @@ export type Database = {
             columns: ["product_post_id"]
             isOneToOne: false
             referencedRelation: "feed_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rival_feedback: {
+        Row: {
+          competitor_id: string | null
+          correct_intent: string
+          created_at: string
+          id: string
+          labeled_intent: string
+          product_id: string
+          product_post_id: string | null
+          summary: string
+        }
+        Insert: {
+          competitor_id?: string | null
+          correct_intent: string
+          created_at?: string
+          id?: string
+          labeled_intent: string
+          product_id: string
+          product_post_id?: string | null
+          summary: string
+        }
+        Update: {
+          competitor_id?: string | null
+          correct_intent?: string
+          created_at?: string
+          id?: string
+          labeled_intent?: string
+          product_id?: string
+          product_post_id?: string | null
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rival_feedback_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rival_feedback_product_post_id_fkey"
+            columns: ["product_post_id"]
+            isOneToOne: true
+            referencedRelation: "product_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rival_feedback_competitor_id_fkey"
+            columns: ["competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
             referencedColumns: ["id"]
           },
         ]
@@ -810,8 +874,11 @@ export type Database = {
           product_id: string
           reason: string
           relevance: number
+          rival_intent: string | null
+          rival_intent_score: number | null
           rival_issue: string | null
           rival_sentiment: string | null
+          rival_summary: string | null
           source: string
           state: string
           switching: boolean
@@ -991,6 +1058,10 @@ export type Database = {
           p_product_post_id: string
         }
         Returns: string
+      }
+      record_rival_feedback: {
+        Args: { p_correct: string; p_owner: string; p_product_post_id: string }
+        Returns: boolean
       }
       record_public_event: {
         Args: {

@@ -114,7 +114,14 @@ export function toLabels(
       summary &&
       !hasPersonOrLink(summary) &&
       !quotes(summary, item.excerpt)
-        ? { ...result.rival, summary }
+        ? {
+            issue: result.rival.issue,
+            sentiment: result.rival.sentiment,
+            switching: result.rival.intent === "switching",
+            intent: result.rival.intent,
+            intentScore: clampScore(result.rival.intent_score),
+            summary,
+          }
         : null;
     labels.push({
       id: result.id,
@@ -131,6 +138,9 @@ export function toLabels(
   }
   return labels;
 }
+
+const clampScore = (n: number): number =>
+  Number.isFinite(n) ? Math.min(100, Math.max(0, Math.round(n))) : 0;
 
 export function createClassifier(deps: {
   llm: Pick<Llm, "callStructured">;

@@ -26,6 +26,20 @@ export function createSupabaseProfileStore(admin: AdminClient): ProfileStore {
         .limit(20);
       if (competitors.error)
         throw new ProfileStoreError(`Supabase error ${competitors.error.code}`);
+      const feedback = await admin
+        .from("rival_feedback")
+        .select("labeled_intent, correct_intent, summary")
+        .eq("product_id", productId)
+        .order("created_at", { ascending: false })
+        .limit(8);
+      // A convenience: without corrections the classifier still works.
+      const corrections = feedback.error
+        ? []
+        : (feedback.data ?? []).map((f) => ({
+            labeled: f.labeled_intent,
+            correct: f.correct_intent,
+            summary: f.summary,
+          }));
       const p = product.data;
       return {
         name: p.name,
@@ -33,6 +47,7 @@ export function createSupabaseProfileStore(admin: AdminClient): ProfileStore {
         description: p.description,
         audience: p.audience,
         aliases: [],
+        corrections,
         competitors: (competitors.data ?? []).map((c) => ({
           id: c.id,
           name: c.name,

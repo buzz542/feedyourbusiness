@@ -185,7 +185,8 @@ describe("post-processing", () => {
     const rival = {
       issue: "support" as const,
       sentiment: "negative" as const,
-      switching: true,
+      intent: "switching" as const,
+      intent_score: 90,
       summary: "Unhappy with how slowly support replies.",
     };
     const { classifier } = setup([
@@ -221,7 +222,8 @@ describe("post-processing", () => {
           rival: {
             issue: "pricing",
             sentiment: "negative",
-            switching: false,
+            intent: "complaint" as const,
+            intent_score: 60,
             summary: "See https://acme.example for more.",
           },
         }),
@@ -247,7 +249,8 @@ describe("quote check", () => {
           rival: {
             issue: "support",
             sentiment: "negative",
-            switching: true,
+            intent: "switching" as const,
+            intent_score: 90,
             summary: `Says ${excerpt}`,
           },
         }),

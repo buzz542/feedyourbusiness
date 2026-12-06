@@ -48,6 +48,10 @@ class FakeStore implements DrafterStore {
   async recentTexts() {
     return this.recent;
   }
+  spent = 0;
+  async replySpend() {
+    return this.spent;
+  }
   async insert(productPostId: string, text: string, cap: number) {
     if (this.today + this.inserted.length >= cap) return null;
     this.inserted.push({ productPostId, text, cap });
@@ -64,7 +68,7 @@ function setup(replies: ConstructorParameters<typeof FakeLlmClient>[0], store = 
     clock,
     caps: { productMonthlyUsd: 3, dailyUsd: 25 },
   });
-  const draft = createReplyDrafter({ llm, store, clock, cap: 10 });
+  const draft = createReplyDrafter({ llm, store, clock, cap: 10, monthlyBudgetUsd: 1.5 });
   return { draft, client, store };
 }
 
@@ -145,6 +149,41 @@ describe("createReplyDrafter", () => {
     await draft("pp-1");
     const input = JSON.parse(client.requests[0]!.input) as { recent_openings: string[] };
     expect(input.recent_openings).toEqual(["One two three four five six seven eight"]);
+  });
+
+  it("stops once the product has used its monthly share of spend, before calling the model", async () => {
+    const store = new FakeStore();
+    store.spent = 1.5;
+    const { draft, client } = setup([answer(GOOD)], store);
+    expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "budget" });
+    expect(client.requests).toHaveLength(0);
+    store.spent = 1.49;
+    expect((await draft("pp-1")).kind).toBe("drafted");
+  });
+
+  it("refuses a suggestion that repeats the post's own words", async () => {
+    const excerpt =
+      "Any tool that chases late invoices for me and also sends a monthly summary to my accountant?";
+    const copied = {
+      ...GOOD,
+      help: "Any tool that chases late invoices for me and also sends a monthly summary, try a spreadsheet first.",
+    };
+    const { draft, store } = setup(
+      [answer(copied), answer(copied)],
+      new FakeStore(card({ excerpt })),
+    );
+    expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
+    expect(store.inserted).toHaveLength(0);
+  });
+
+  it("keeps a good first draft when the second try fails", async () => {
+    const recent = [`${GOOD.help}\n\n${GOOD.product_line}`];
+    const noDisclosure = { ...GOOD, product_line: "Ledgerly sends those reminders." };
+    const { draft } = setup(
+      [answer(GOOD), answer(noDisclosure), answer(noDisclosure)],
+      new FakeStore(card(), 0, recent),
+    );
+    expect(await draft("pp-1")).toMatchObject({ kind: "drafted", similar: true });
   });
 
   it("keeps X drafts inside 280 characters", async () => {

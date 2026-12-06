@@ -23,7 +23,11 @@ export function createSupabaseDigestStore(admin: AdminClient): DigestStore {
   return {
     async recipient(productId) {
       const product = must(
-        await admin.from("products").select("owner_id").eq("id", productId).maybeSingle(),
+        await admin
+          .from("products")
+          .select("owner_id, switch_alerts")
+          .eq("id", productId)
+          .maybeSingle(),
       );
       if (!product) return null;
       const profile = must(
@@ -39,6 +43,7 @@ export function createSupabaseDigestStore(admin: AdminClient): DigestStore {
         userId: product.owner_id,
         email: data.user?.email ?? null,
         daily: profile?.email_daily ?? false,
+        switchAlerts: product.switch_alerts,
         entitled: isEntitled(profile?.subscription_status ?? null),
       };
     },
@@ -69,6 +74,42 @@ export function createSupabaseDigestStore(admin: AdminClient): DigestStore {
                 postedAt: post.posted_at,
                 category: r.category as FeedCategory,
                 reason: r.reason,
+              },
+            ]
+          : [];
+      });
+    },
+    async switchPosts(productId, since, limit) {
+      // Links and our own labels only, never an excerpt or a paraphrase (2.3.14).
+      const rows = must(
+        await admin
+          .from("product_posts")
+          .select(
+            "id, rival_issue, rival_intent_score, competitors(name), posts!inner(source, community, posted_at)",
+          )
+          .eq("product_id", productId)
+          .eq("rival_intent", "switching")
+          .neq("state", "hidden")
+          .gte("rival_intent_score", 60)
+          .gte("created_at", since.toISOString())
+          .gt("posts.delete_after", new Date().toISOString())
+          .order("rival_intent_score", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(limit),
+      );
+      return (rows ?? []).flatMap((r) => {
+        const post = Array.isArray(r.posts) ? r.posts[0] : r.posts;
+        const rival = Array.isArray(r.competitors) ? r.competitors[0] : r.competitors;
+        return post
+          ? [
+              {
+                id: r.id,
+                source: post.source,
+                community: post.community,
+                postedAt: post.posted_at,
+                competitor: rival?.name ?? null,
+                issue: r.rival_issue ?? "other",
+                score: r.rival_intent_score ?? 0,
               },
             ]
           : [];

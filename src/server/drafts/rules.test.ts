@@ -57,6 +57,28 @@ describe("hasLink", () => {
     expect(hasLink("it's on ledgerly.co.uk")).toBe(true);
   });
 
+  it("finds the product's own domain, however it is written", () => {
+    expect(hasLink("I'm the founder of Ledgerly (ledgerly.app)", "Ledgerly")).toBe(true);
+    expect(hasLink("Full disclosure, I built Ledgerly.app", "Ledgerly")).toBe(true);
+    expect(hasLink("I built Ledgerly dot app", "Ledgerly")).toBe(true);
+    expect(hasLink("try ledgerly.sh or ledgerly.gg or ledgerly.studio")).toBe(true);
+    expect(
+      checkDraft(
+        {
+          help: "Send a reminder at day 7.",
+          product_line: "I'm the founder of Ledgerly (ledgerly.app).",
+        },
+        "reddit",
+        "Ledgerly",
+      ),
+    ).toContain("link");
+  });
+
+  it("allows the product's name and a full stop after it", () => {
+    expect(hasLink("I'm the founder of Ledgerly. It sends reminders.", "Ledgerly")).toBe(false);
+    expect(hasLink("I built Ledgerly.", "Ledgerly")).toBe(false);
+  });
+
   it("allows plain text, numbers and the product's own name when it looks like a domain", () => {
     expect(hasLink("It costs 9.99 a month, e.g. for two users.")).toBe(false);
     expect(hasLink("I built Notion.so clone", "Notion.so")).toBe(false);

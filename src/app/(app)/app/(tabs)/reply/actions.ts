@@ -8,7 +8,7 @@ import { createSupabaseEventStore } from "@/server/analytics/supabase-events";
 import { requireEntitledUser } from "@/server/auth/entitled";
 import { requireAppUser } from "@/server/auth/session";
 import { createReplyDrafter } from "@/server/drafts/drafter";
-import { draftCap } from "@/server/drafts/rules";
+import { draftCap, replyBudgetUsd } from "@/server/drafts/rules";
 import { createSupabaseDrafterStore } from "@/server/drafts/supabase-drafts";
 import { createLlmFromEnv } from "@/server/llm";
 import { createPostStateAction } from "@/server/reply/post-state";
@@ -58,6 +58,8 @@ const SUGGEST_ERRORS: Record<string, string> = {
   refusal: "We could not suggest a reply for this one. Write it yourself.",
   unavailable: "Suggestions are busy right now. Try again in a minute.",
   spend_cap: "Suggestions are paused for today. Write this one yourself.",
+  budget:
+    "You have used this month's share of suggestions. Write this one yourself, or come back next month.",
 };
 
 /**
@@ -80,6 +82,7 @@ export async function suggestReply(productPostId: string): Promise<SuggestOutcom
     store: createSupabaseDrafterStore(user, createSupabaseAdminClient()),
     clock: { now: () => new Date() },
     cap: draftCap(),
+    monthlyBudgetUsd: replyBudgetUsd(),
   });
   try {
     const result = await draft(productPostId);

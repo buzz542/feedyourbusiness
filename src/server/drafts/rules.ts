@@ -52,13 +52,24 @@ export function hasDisclosure(line: string, productName: string): boolean {
   return namesProduct(line, productName) && OWNERSHIP.some((re) => re.test(line));
 }
 
-const LINK =
-  /\bhttps?:\/\/|\bwww\.|\b[a-z0-9][a-z0-9-]*\.(?:com|io|app|co|net|org|dev|ai|so|xyz|me|uk|tech|tools|site|page|link|ly)\b/i;
+const TLDS =
+  "com|io|app|co|net|org|dev|ai|so|xyz|me|uk|tech|tools|site|page|link|ly|gg|ca|de|fm|to|sh|cc|us|eu|fr|nl|tv|one|club|studio|online|store|cloud|software|digital|world|space|pro|biz|info|gl|ws";
+const LINK = new RegExp(
+  `\\bhttps?://|\\bwww\\.|\\b[a-z0-9][a-z0-9-]*(?:\\.|\\s+dot\\s+)(?:${TLDS})\\b`,
+  "i",
+);
 
-/** Any URL, www address or bare domain. The product's own name is ignored if it looks like one. */
+/**
+ * Any URL, www address, bare domain or "name dot app". The product's own name is ignored so a
+ * draft can say it, except where a domain ending follows it ("Ledgerly.app" is a link); a name
+ * that is itself a domain ("Notion.so") is ignored whole.
+ */
 export function hasLink(text: string, productName?: string): boolean {
-  const cleaned = productName ? text.replace(new RegExp(escape(productName), "gi"), "") : text;
-  return LINK.test(cleaned);
+  if (!productName) return LINK.test(text);
+  const own = productName.includes(".")
+    ? escape(productName)
+    : `${escape(productName)}(?!\\s*\\.\\s*[a-z]|\\s+dot\\s+[a-z])`;
+  return LINK.test(text.replace(new RegExp(own, "gi"), " "));
 }
 
 const CUSTOMER = [
@@ -139,6 +150,15 @@ export const openingOf = (text: string): string => text.trim().split(/\s+/).slic
 type Env = Readonly<Record<string, string | undefined>>;
 
 export const DEFAULT_DRAFT_CAP = 10;
+
+/** A product's monthly dollar share for suggestions, so they never starve the feed's labeling. */
+export const DEFAULT_REPLY_BUDGET_USD = 1.5;
+
+/** REPLY_DRAFTS_MONTHLY_USD: 0.1 to 50 dollars a product a month, default 1.50. */
+export function replyBudgetUsd(env: Env = process.env): number {
+  const value = Number(env.REPLY_DRAFTS_MONTHLY_USD);
+  return Number.isFinite(value) && value >= 0.1 && value <= 50 ? value : DEFAULT_REPLY_BUDGET_USD;
+}
 
 /** REPLY_DRAFTS_DAILY_CAP: drafts per product per platform per UTC day, 1 to 100, default 10. */
 export function draftCap(env: Env = process.env): number {

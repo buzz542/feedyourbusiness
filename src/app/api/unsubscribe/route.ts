@@ -12,10 +12,14 @@ const handler = () =>
   createUnsubscribeHandler({
     secret: () => process.env.APP_HMAC_SECRET,
     async turnOff(userId, list) {
-      const { error } = await createSupabaseAdminClient()
-        .from("profiles")
-        .update(list === "daily" ? { email_daily: false } : { email_weekly: false })
-        .eq("id", userId);
+      const admin = createSupabaseAdminClient();
+      const { error } =
+        list === "switch"
+          ? await admin.from("products").update({ switch_alerts: false }).eq("owner_id", userId)
+          : await admin
+              .from("profiles")
+              .update(list === "daily" ? { email_daily: false } : { email_weekly: false })
+              .eq("id", userId);
       if (error) throw new UnsubscribeError(error.code);
     },
   });

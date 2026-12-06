@@ -29,7 +29,7 @@ export type ParsedEdits =
   { ok: true; edits: Edits } | { ok: false; errors: Partial<Record<EditField, string>> };
 
 const MAX_TERMS = 40;
-const MAX_COMPETITORS = 20;
+const MAX_COMPETITORS = 3;
 const MAX_SUBREDDITS = 10;
 const SUBREDDIT = /^[A-Za-z0-9_]{2,21}$/;
 const DOMAIN = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+([a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
