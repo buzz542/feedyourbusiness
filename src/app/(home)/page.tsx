@@ -171,7 +171,9 @@ function AppPreview() {
           </div>
         </div>
       </div>
-      <p className="text-sm text-muted">You decide whether you can help. You write every reply.</p>
+      <p className="text-sm text-muted">
+        You decide whether you can help. You post every reply yourself.
+      </p>
     </figure>
   );
 }
@@ -322,8 +324,8 @@ export default function Home() {
           ))}
         </ul>
         <p className="max-w-3xl leading-relaxed text-muted">
-          We never post, reply or message for you, and we never write your replies. Posts are
-          deleted from FeedYourBusiness after 30 days, or 7 days for{" "}
+          We never post, reply or message for you. Suggested replies are yours to change and post
+          yourself. Posts are deleted from FeedYourBusiness after 30 days, or 7 days for{" "}
           {xOn ? "Reddit and X" : "Reddit"}.
         </p>
         <p>

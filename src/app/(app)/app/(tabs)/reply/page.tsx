@@ -8,10 +8,11 @@ import { firstRunActive, firstRunStartedAt } from "@/server/pipeline/first-run";
 import { loadFirstRunProgress } from "@/server/pipeline/first-run-server";
 import { loadSourceProblems } from "@/server/pipeline/source-health-server";
 import { isFeedSource, parseFeedParams, withEnabledSource } from "@/server/store/feed";
+import { loadCardDrafts } from "@/server/drafts/supabase-drafts";
 import { loadFeed, loadReplyProduct } from "@/server/store/feed-supabase";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { collectSources, linkSources } from "@/sources/registry";
-import { markConversationOpened, setPostState } from "./actions";
+import { markConversationOpened, markReplySent, setPostState, suggestReply } from "./actions";
 
 export const metadata: Metadata = { title: "Reply" };
 export const dynamic = "force-dynamic";
@@ -73,6 +74,10 @@ export default async function ReplyPage({
     }),
   ]);
   const feed = await loadFeed(supabase, product.id, filter, now, product.threshold);
+  const drafts = await loadCardDrafts(
+    supabase,
+    feed.items.map((i) => i.id),
+  );
 
   return (
     <ReplyView
@@ -90,6 +95,9 @@ export default async function ReplyPage({
       sourceProblems={problems}
       setState={setPostState}
       markOpened={markConversationOpened}
+      drafts={drafts}
+      suggest={suggestReply}
+      markSent={markReplySent}
     />
   );
 }

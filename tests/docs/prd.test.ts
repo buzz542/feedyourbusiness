@@ -40,7 +40,7 @@ const planSection = (markdown: string, heading: string): string => {
  * sections 1 or 2 updates this hash in the same commit and says in the commit message that the
  * founder approved the change (CLAUDE.md, "Ask before you").
  */
-const PINNED_RULES_SHA256 = "2c8fc738ab461e630cfb816cbd04a23ca4ce17d4ead1d779d7d6f44748c6d175";
+const PINNED_RULES_SHA256 = "92cb6d0f475402c2d82d438a3fd9ef4e7f132bbc44dfd9746f78614abd8b3a2a";
 
 describe("docs/PLAN.md", () => {
   const plan = readFileSync("docs/PLAN.md", "utf8");

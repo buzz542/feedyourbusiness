@@ -98,8 +98,9 @@ export default function PricingPage() {
             An email when there are new posts, which you can turn off in Settings in one click.
           </li>
           <li>
-            We never post, reply, vote, follow or message for you on any platform, and we never
-            write your replies.
+            We never post, reply, vote, follow or message for you on any platform. We can suggest a
+            reply for Reddit, X and Bluesky posts that says you built your product; you change it
+            into your own words and post it yourself.
           </li>
         </ul>
         <p className="text-muted">

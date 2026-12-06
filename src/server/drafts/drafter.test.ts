@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+import { FakeLlmClient, FakeUsageStore } from "@/server/llm/fakes";
+import { createLlm, NEVER_INFER } from "@/server/llm/llm";
+import type { LlmReply } from "@/server/llm/ports";
+import { createReplyDrafter, type DraftCard, type DrafterStore } from "./drafter";
+import { REPLY_SYSTEM } from "./prompt";
+import { checkDraft, hasDisclosure } from "./rules";
+
+const NOW = new Date("2026-12-06T10:00:00Z");
+
+const answer = (parts: unknown): LlmReply => ({
+  stopReason: "end_turn",
+  text: JSON.stringify(parts),
+  usage: { inputTokens: 900, outputTokens: 150, cacheReadTokens: 0, cacheWriteTokens: 0 },
+});
+
+const GOOD = {
+  help: "Send the first reminder 7 days after the due date and a firmer one at 14. Most clients pay after the first nudge.",
+  product_line:
+    "Full disclosure, I'm the founder of Ledgerly, which sends those reminders on a schedule.",
+};
+
+const card = (over: Partial<DraftCard> = {}): DraftCard => ({
+  productPostId: "pp-1",
+  productId: "prod-1",
+  source: "reddit",
+  community: "r/freelance",
+  category: "looking_for_tool",
+  reason: "Asks for software that chases late invoices.",
+  excerpt: "Any tool that chases late invoices for me? (sample)",
+  product: { name: "Ledgerly", oneLiner: "Invoices that chase themselves", description: null },
+  ...over,
+});
+
+class FakeStore implements DrafterStore {
+  inserted: { productPostId: string; text: string; cap: number }[] = [];
+  constructor(
+    private readonly c: DraftCard | null = card(),
+    private readonly today = 0,
+    private readonly recent: string[] = [],
+  ) {}
+  async loadCard() {
+    return this.c;
+  }
+  async draftsToday() {
+    return this.today;
+  }
+  async recentTexts() {
+    return this.recent;
+  }
+  async insert(productPostId: string, text: string, cap: number) {
+    if (this.today + this.inserted.length >= cap) return null;
+    this.inserted.push({ productPostId, text, cap });
+    return `draft-${this.inserted.length}`;
+  }
+}
+
+function setup(replies: ConstructorParameters<typeof FakeLlmClient>[0], store = new FakeStore()) {
+  const client = new FakeLlmClient(replies);
+  const clock = { now: () => NOW };
+  const llm = createLlm({
+    client,
+    usage: new FakeUsageStore(),
+    clock,
+    caps: { productMonthlyUsd: 3, dailyUsd: 25 },
+  });
+  const draft = createReplyDrafter({ llm, store, clock, cap: 10 });
+  return { draft, client, store };
+}
+
+describe("createReplyDrafter", () => {
+  it("drafts a reply that leads with help and says who the writer is", async () => {
+    const { draft, store, client } = setup([answer(GOOD)]);
+    const result = await draft("pp-1");
+    expect(result.kind).toBe("drafted");
+    if (result.kind !== "drafted") return;
+    expect(result.text).toBe(`${GOOD.help}\n\n${GOOD.product_line}`);
+    expect(result.similar).toBe(false);
+    expect(store.inserted).toHaveLength(1);
+    expect(client.requests[0]!.model).toBe("claude-sonnet-5-5");
+    expect(client.requests[0]!.system.map((b) => b.text).join("")).toContain(NEVER_INFER);
+  });
+
+  it("never drafts for Hacker News and never calls the model for it", async () => {
+    const { draft, client, store } = setup([], new FakeStore(card({ source: "hackernews" })));
+    expect(await draft("pp-1")).toEqual({ kind: "write_yourself" });
+    expect(client.requests).toHaveLength(0);
+    expect(store.inserted).toHaveLength(0);
+  });
+
+  it("stops at the daily cap before calling the model", async () => {
+    const { draft, client } = setup([], new FakeStore(card(), 10));
+    expect(await draft("pp-1")).toEqual({ kind: "cap", cap: 10 });
+    expect(client.requests).toHaveLength(0);
+  });
+
+  it("returns not_found for a card the user cannot see", async () => {
+    const { draft } = setup([], new FakeStore(null));
+    expect(await draft("pp-1")).toEqual({ kind: "not_found" });
+  });
+
+  it("asks again when the first answer breaks a rule, and never shows a draft without disclosure", async () => {
+    const noDisclosure = { ...GOOD, product_line: "Ledgerly sends those reminders on a schedule." };
+    const { draft, client } = setup([answer(noDisclosure), answer(GOOD)]);
+    const result = await draft("pp-1");
+    expect(client.requests).toHaveLength(2);
+    expect(result.kind).toBe("drafted");
+
+    const twice = setup([answer(noDisclosure), answer(noDisclosure)]);
+    expect(await twice.draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
+    expect(twice.store.inserted).toHaveLength(0);
+  });
+
+  it("refuses a link and a writer posing as a customer", async () => {
+    for (const bad of [
+      { ...GOOD, help: `${GOOD.help} More at ledgerly.app.` },
+      { ...GOOD, product_line: `${GOOD.product_line} Not affiliated, just a fan.` },
+    ]) {
+      const { draft, store } = setup([answer(bad), answer(bad)]);
+      expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
+      expect(store.inserted).toHaveLength(0);
+    }
+  });
+
+  it("tries once more for different wording when a draft repeats a recent reply, then warns", async () => {
+    const recent = [`${GOOD.help}\n\n${GOOD.product_line}`];
+    const fresh = {
+      help: "Ask for a deposit up front from new clients. It filters out slow payers before any work starts.",
+      product_line:
+        "I'm the founder of Ledgerly, so I'm biased, but it handles the follow-ups too.",
+    };
+    const varied = setup([answer(GOOD), answer(fresh)], new FakeStore(card(), 0, recent));
+    const ok = await varied.draft("pp-1");
+    expect(varied.client.requests).toHaveLength(2);
+    expect(varied.client.requests[1]!.input).toContain("last_suggestion");
+    expect(ok).toMatchObject({ kind: "drafted", similar: false });
+
+    const stuck = setup([answer(GOOD), answer(GOOD)], new FakeStore(card(), 0, recent));
+    expect(await stuck.draft("pp-1")).toMatchObject({ kind: "drafted", similar: true });
+  });
+
+  it("shows the model the openings of recent replies, not their full text", async () => {
+    const recent = ["One two three four five six seven eight nine ten eleven twelve."];
+    const { draft, client } = setup([answer(GOOD)], new FakeStore(card(), 0, recent));
+    await draft("pp-1");
+    const input = JSON.parse(client.requests[0]!.input) as { recent_openings: string[] };
+    expect(input.recent_openings).toEqual(["One two three four five six seven eight"]);
+  });
+
+  it("keeps X drafts inside 280 characters", async () => {
+    const long = { ...GOOD, help: "A".repeat(250) };
+    const { draft } = setup([answer(long), answer(long)], new FakeStore(card({ source: "x" })));
+    expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
+  });
+});
+
+describe("REPLY_SYSTEM", () => {
+  it("asks for disclosure and help first, and forbids links and posing as a customer", () => {
+    expect(REPLY_SYSTEM).toContain("say plainly the writer built the product");
+    expect(REPLY_SYSTEM).toContain("Do not name the founder's product in this part");
+    expect(REPLY_SYSTEM).toContain("No links");
+    expect(REPLY_SYSTEM).toContain("Never pretend to be a customer");
+    expect(REPLY_SYSTEM).toContain("posts it themselves");
+    expect(REPLY_SYSTEM).toContain(NEVER_INFER);
+  });
+
+  it("its example product line would pass the disclosure check", () => {
+    expect(
+      hasDisclosure("Full disclosure, I'm the founder of Ledgerly, which helps.", "Ledgerly"),
+    ).toBe(true);
+    expect(checkDraft(GOOD, "reddit", "Ledgerly")).toEqual([]);
+  });
+});

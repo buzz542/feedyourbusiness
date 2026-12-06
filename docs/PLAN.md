@@ -16,6 +16,8 @@ user's own site, drafts everything, and asks for one click. Sections 3.2, 4.2, 4
 Sections 1 and 2 are unchanged: nothing searches the web, and `fetchOwnSite()` still reaches only the
 user's own site, now refusing store, review and profile sites too.
 
+Changed on 6 Dec 2026, by the founder: suggested replies (D8 and 2.2.2 rewritten). FeedYourBusiness still never posts; the user copies the suggestion, changes it into their own words and posts it themselves. Hacker News is never drafted. `reply_drafts` stores the draft, the text the user says they posted, the time and the platform; unsent drafts go with their card, sent ones stay for the user's own records.
+
 Changed on 17 Nov 2026, by the founder: Launch 1 ships Reply only, collecting from Hacker News and Bluesky; Rivals, Build and Reddit come after launch (D2). Reddit stays built and off (2.1.7 still governs turning it on). Changed on 8 Nov 2026, by the founder: Launch 1 collects from Hacker News, Bluesky and Reddit (Reddit
 once 2.1.7 holds) and ships Reply, Rivals and Build. X is out of launch: its code stays, switched off,
 and `LAUNCH_COLLECT_SOURCES` in `src/sources/registry.ts` holds every other collect source off on
@@ -88,7 +90,7 @@ Changing section 1 or 2 needs the founder's approval; `tests/docs/prd.test.ts` p
 - **D5. No author handles stored, for any source.** Only a keyed hash (HMAC) of the author id, for suppression and removal. Cards link to the original post instead of showing a username. _Supersedes: Brief: handle "where the Reply tab needs it"._
 - **D6. Vercel Pro before launch.** Vercel's Hobby plan is for non-commercial use only and refuses cron jobs that run more than once a day. Until the founder upgrades, every schedule in `vercel.json` stays daily so deploys never fail.
 - **D7. Pricing.** One plan, £39 a month, a 3-day trial for a one-off £1 charged at checkout, card required, reminder 48 hours before the first £39 charge, cancel in two clicks. _Amended 17 Nov 2026 by the founder: it was $29 a month with a 7-day free trial. The trial is paid, so no page calls it free._ No X add-on is sold in v1; X stays off unless the founder turns it on.
-- **D8. No model ever writes reply text.** Reply tips are fixed copy per category. _Supersedes: Brief: "reply tips" (now defined)._
+- **D8. Suggested replies, checked in code, never posted by us.** Changed on 6 Dec 2026, by the founder ("every reply is drafted for you and is intended to be altered to meet your personality and writing style"; the user copies it, opens the post and pastes it themselves). Only `src/server/drafts/drafter.ts` asks a model for reply text, on the user's click, for Reddit, X and Bluesky cards. Every draft leads with help, says plainly the writer built the product, has no link, never poses as a customer or a neutral third party, fits the platform, and is checked against the user's recent replies for repeated wording; a draft that fails any check is never shown. Hacker News is never drafted (its guidelines ban AI-written or AI-edited comments): the card says "Write this one yourself". A cap per product per platform per UTC day (`REPLY_DRAFTS_DAILY_CAP`, default 10) is enforced in the database. Reply tips stay as fixed copy. _Supersedes: the 14 Oct 2026 D8, "No model ever writes reply text"._
 - **D9. One product per account in v1.** The schema allows more; the UI and a unique index enforce one.
 - **D10. Jobs run on Vercel Cron plus a jobs table.** No Inngest or Trigger.dev in v1.
 - **D11. Pre-approved changes.** The processors in section 12.4, the outbound hosts in section 7, the dependencies in section 5.3 and the env vars in section 14 are approved as specified. Production migrations are specified in section 6 but each one is applied only after the founder says yes (section 0, item 7). Anything else in those categories needs the founder. _Supersedes: CLAUDE.md "Ask before you" (narrowed for these items only)._
@@ -146,7 +148,7 @@ These override everything else in this plan. If a feature cannot be built within
 ### 2.2 What users can do
 
 1. AskedFor never posts, replies, votes, follows or messages on any platform. No browser extension.
-2. No model writes reply text (D8). Reply tips are fixed copy.
+2. Reply text comes from a model only as a suggestion the user asks for, edits and posts themselves, under the checks and caps in D8. Never for Hacker News. Reply tips are fixed copy.
 3. Every reply surface shows the disclosure reminder: "Say you built it."
 4. The acceptable use policy bans spam, copy-paste mass replies, sock puppets and building contact lists.
 5. The service is for people 18 and over.
@@ -1542,6 +1544,7 @@ git-ignored.
 | `SOURCE_X_ENABLED`                           | `false`                                                                                               | yes      | no                      | M3        |
 | `X_BEARER_TOKEN`                             | only if you turn X on (F18)                                                                           | optional | no                      | M3        |
 | `X_DAILY_READS_PER_PRODUCT`                  | `0`                                                                                                   | yes      | no                      | M3        |
+| `REPLY_DRAFTS_DAILY_CAP`                     | `10` (suggested replies per product per platform per UTC day, 1 to 100)                               | optional | no                      | now       |
 | `LLM_MONTHLY_USD_CAP_PER_PRODUCT`            | `3`                                                                                                   | yes      | no                      | M2        |
 | `LLM_DAILY_USD_CAP`                          | `25`                                                                                                  | yes      | no                      | M2        |
 | `PREVIEW_DAILY_CAP`                          | `200`                                                                                                 | yes      | no                      | M9        |

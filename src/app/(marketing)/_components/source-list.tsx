@@ -90,8 +90,9 @@ export function SourceList({ sources }: { sources: readonly Source[] }) {
           from Product Hunt.
         </p>
         <p>
-          We never post, reply, vote, follow or message for you on any platform, and we never write
-          your replies.
+          We never post, reply, vote, follow or message for you on any platform. We can suggest a
+          reply for Reddit, X and Bluesky posts that says you built your product; you change it into
+          your own words and post it yourself.
         </p>
       </section>
     </>

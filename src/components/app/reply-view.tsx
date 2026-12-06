@@ -18,6 +18,7 @@ import { FilterBar } from "./filter-bar";
 import { FirstRunProgress } from "./first-run-progress";
 import { PostCard } from "./post-card";
 import type { MarkOpened, SetPostState } from "./post-actions";
+import type { ExistingDraft, MarkReplySent, SuggestReply } from "./reply-draft";
 import { SearchLinksPanel } from "./search-links-panel";
 import { VIEW_LABELS } from "./view-labels";
 
@@ -77,6 +78,9 @@ export function ReplyView({
   sourceProblems = [],
   setState,
   markOpened,
+  drafts = {},
+  suggest,
+  markSent,
 }: {
   filter: FeedFilter;
   defaultMin: number;
@@ -97,6 +101,10 @@ export function ReplyView({
   setState: SetPostState;
   /** Records the user's first opened conversation (first_conversation_opened). */
   markOpened?: MarkOpened;
+  /** The latest suggested reply per card id. */
+  drafts?: Readonly<Record<string, ExistingDraft>>;
+  suggest?: SuggestReply;
+  markSent?: MarkReplySent;
 }) {
   const rivalNames = new Map(rivals.map((c) => [c.id, c.name]));
   const filtered = activeFilterCount(filter, defaultMin) > 0;
@@ -173,6 +181,9 @@ export function ReplyView({
                   rivalName={item.competitorId ? rivalNames.get(item.competitorId) : null}
                   setState={setState}
                   markOpened={markOpened}
+                  draft={drafts[item.id] ?? null}
+                  suggest={suggest}
+                  markSent={markSent}
                 />
               </li>
             ))}

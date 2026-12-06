@@ -71,8 +71,9 @@ Privacy
 
 What users can do
 
-- Anything that posts, replies, votes, follows or messages on a platform? Any model call that writes reply
-  text (D8)?
+- Anything that posts, replies, votes, follows or messages on a platform? Any model call for reply text
+  outside `src/server/drafts/drafter.ts`, any drafted reply shown without passing `checkDraft`, any draft
+  for Hacker News, or a draft cap that can be bypassed (D8, changed 6 Dec 2026)?
 - Does every reply surface, including switching posts on the Rivals tab, show "Say you built it."?
 
 Payments and consumer law

@@ -5,6 +5,12 @@ import { ChevronIcon, ExternalIcon, TipIcon } from "@/components/ui/icons";
 import { CATEGORY_LABELS, DISCLOSURE, REPLY_TIPS, SOURCE_LABELS } from "@/server/reply/tips";
 import type { FeedItem } from "@/server/store/feed";
 import { PostActions, type MarkOpened, type SetPostState } from "./post-actions";
+import {
+  ReplyDraft,
+  type ExistingDraft,
+  type MarkReplySent,
+  type SuggestReply,
+} from "./reply-draft";
 import { age, olderThread, sourceLine, unitRange } from "./post-card-parts";
 
 export { age, olderThread, sourceLine, unitRange };
@@ -31,12 +37,19 @@ export function PostCard({
   rivalName,
   setState,
   markOpened,
+  draft = null,
+  suggest,
+  markSent,
 }: {
   item: FeedItem;
   now: Date;
   rivalName?: string | null;
   setState: SetPostState;
   markOpened?: MarkOpened;
+  /** The card's latest suggested reply, if any. */
+  draft?: ExistingDraft | null;
+  suggest?: SuggestReply;
+  markSent?: MarkReplySent;
 }) {
   const range = unitRange(item.excerpt, item.highlightStart, item.highlightEnd);
   const rival = rivalName ?? item.toolMentioned;
@@ -100,6 +113,14 @@ export function PostCard({
         </summary>
         <p className="mt-2 max-w-prose text-ink">{REPLY_TIPS[item.category]}</p>
       </details>
+      <ReplyDraft
+        productPostId={item.id}
+        source={item.source}
+        url={item.url}
+        existing={draft}
+        suggest={suggest}
+        markSent={markSent}
+      />
       <footer data-card-actions="">
         <PostActions
           id={item.id}

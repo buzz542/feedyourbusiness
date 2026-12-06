@@ -1,0 +1,67 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { HN_NOTE, OWN_WORDS, ReplyDraft } from "./reply-draft";
+
+/** Suggested replies on a card (the founder, 6 Dec 2026). Every text here is invented. */
+
+const suggest = async () => ({ kind: "cap" as const, cap: 10 });
+const markSent = async () => ({ ok: true });
+const URL = "https://www.reddit.com/r/SaaS/comments/invented1/";
+
+describe("ReplyDraft", () => {
+  it("never offers a suggestion for Hacker News", () => {
+    const html = renderToStaticMarkup(
+      <ReplyDraft productPostId="pp" source="hackernews" url={URL} suggest={suggest} />,
+    );
+    expect(html).toContain(HN_NOTE.replace(/'/g, "&#x27;"));
+    expect(html).not.toContain("Suggest a reply");
+  });
+
+  it("offers a suggestion on Reddit, X and Bluesky", () => {
+    for (const source of ["reddit", "x", "bluesky"])
+      expect(
+        renderToStaticMarkup(
+          <ReplyDraft productPostId="pp" source={source} url={URL} suggest={suggest} />,
+        ),
+      ).toContain("Suggest a reply");
+  });
+
+  it("shows a draft to edit, with copy, the thread link and the own-words note, and no post button", () => {
+    const html = renderToStaticMarkup(
+      <ReplyDraft
+        productPostId="pp"
+        source="reddit"
+        url={URL}
+        suggest={suggest}
+        markSent={markSent}
+        existing={{
+          id: "d1",
+          text: "Try a deposit first.\n\nFull disclosure, I'm the founder of Ledgerly.",
+          finalText: null,
+          status: "drafted",
+        }}
+      />,
+    );
+    expect(html).toContain("<textarea");
+    expect(html).toContain("Copy");
+    expect(html).toContain(`href="${URL}"`);
+    expect(html).toContain("Open on Reddit");
+    expect(html).toContain(OWN_WORDS);
+    expect(html).toContain("I posted it");
+    expect(html).not.toMatch(/>\s*(Post|Send|Publish|Reply now)\s*</);
+  });
+
+  it("shows what the user posted once it is marked sent", () => {
+    const html = renderToStaticMarkup(
+      <ReplyDraft
+        productPostId="pp"
+        source="x"
+        url={URL}
+        suggest={suggest}
+        existing={{ id: "d1", text: "a", finalText: "My own words.", status: "sent" }}
+      />,
+    );
+    expect(html).toContain("My own words.");
+    expect(html).not.toContain("<textarea");
+  });
+});

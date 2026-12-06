@@ -521,6 +521,64 @@ export type Database = {
         }
         Relationships: []
       }
+      reply_drafts: {
+        Row: {
+          created_at: string
+          draft_text: string
+          final_text: string | null
+          id: string
+          platform: string
+          product_id: string
+          product_post_id: string | null
+          sent_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          draft_text: string
+          final_text?: string | null
+          id?: string
+          platform: string
+          product_id: string
+          product_post_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          draft_text?: string
+          final_text?: string | null
+          id?: string
+          platform?: string
+          product_id?: string
+          product_post_id?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reply_drafts_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reply_drafts_product_post_id_fkey"
+            columns: ["product_post_id"]
+            isOneToOne: false
+            referencedRelation: "product_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reply_drafts_product_post_id_fkey"
+            columns: ["product_post_id"]
+            isOneToOne: false
+            referencedRelation: "feed_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       removal_requests: {
         Row: {
           contact_email: string
@@ -925,6 +983,15 @@ export type Database = {
         }[]
       }
       purge_expired: { Args: { p_now: string }; Returns: Json }
+      insert_reply_draft: {
+        Args: {
+          p_cap: number
+          p_draft_text: string
+          p_now: string
+          p_product_post_id: string
+        }
+        Returns: string
+      }
       record_public_event: {
         Args: {
           p_daily_cap: number

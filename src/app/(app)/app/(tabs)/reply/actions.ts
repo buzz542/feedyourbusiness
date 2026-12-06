@@ -1,10 +1,18 @@
 "use server";
 
 import { after } from "next/server";
+import { z } from "zod";
+import type { SuggestOutcome } from "@/components/app/reply-draft";
 import { track } from "@/server/analytics/track";
 import { createSupabaseEventStore } from "@/server/analytics/supabase-events";
+import { requireEntitledUser } from "@/server/auth/entitled";
 import { requireAppUser } from "@/server/auth/session";
+import { createReplyDrafter } from "@/server/drafts/drafter";
+import { draftCap } from "@/server/drafts/rules";
+import { createSupabaseDrafterStore } from "@/server/drafts/supabase-drafts";
+import { createLlmFromEnv } from "@/server/llm";
 import { createPostStateAction } from "@/server/reply/post-state";
+import { createSupabaseAdminClient } from "@/server/supabase/admin";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
 /** Save, Mark replied, Hide and Undo (docs/PLAN.md 4.4): `state` only, through the user's client. */
@@ -42,4 +50,81 @@ export async function setPostState(input: {
 export async function markConversationOpened(): Promise<void> {
   const user = await requireAppUser("/app/reply");
   await track(createSupabaseEventStore(), "first_conversation_opened", user.id);
+}
+
+const SUGGEST_ERRORS: Record<string, string> = {
+  invalid:
+    "We could not write a suggestion that follows the rules for this one. Write it yourself.",
+  refusal: "We could not suggest a reply for this one. Write it yourself.",
+  unavailable: "Suggestions are busy right now. Try again in a minute.",
+  spend_cap: "Suggestions are paused for today. Write this one yourself.",
+};
+
+/**
+ * Suggest a reply for one card (the founder, 6 Dec 2026). The user changes it and posts it
+ * themselves; nothing is posted from here. The card is read through the user's client (RLS), the
+ * draft is stored under the daily cap by insert_reply_draft. No text is logged.
+ */
+export async function suggestReply(productPostId: string): Promise<SuggestOutcome> {
+  // Suggestions cost a model call, so only a paying or trialing account gets them.
+  if ((await requireEntitledUser("/app/reply")) === "confirming")
+    return {
+      kind: "error",
+      message: "Your payment is still being confirmed. Try again in a minute.",
+    };
+  if (!z.string().uuid().safeParse(productPostId).success)
+    return { kind: "error", message: "That post is no longer in your feed." };
+  const user = await createSupabaseServerClient();
+  const draft = createReplyDrafter({
+    llm: createLlmFromEnv(),
+    store: createSupabaseDrafterStore(user, createSupabaseAdminClient()),
+    clock: { now: () => new Date() },
+    cap: draftCap(),
+  });
+  try {
+    const result = await draft(productPostId);
+    if (result.kind === "not_found")
+      return { kind: "error", message: "That post is no longer in your feed." };
+    if (result.kind === "failed")
+      return { kind: "error", message: SUGGEST_ERRORS[result.reason] ?? SUGGEST_ERRORS.refusal! };
+    return result;
+  } catch (error) {
+    console.error(
+      `[reply] suggest failed: ${error instanceof Error ? error.name : "UnknownError"}`,
+    );
+    return { kind: "error", message: "Could not suggest a reply. Try again." };
+  }
+}
+
+const SentInput = z.object({
+  draftId: z.string().uuid(),
+  finalText: z.string().trim().min(1).max(2000),
+});
+
+/**
+ * "I posted it": stores what the user actually posted and when, and marks the card replied. The
+ * user's client may write only status, final_text and sent_at on their own drafts (RLS).
+ */
+export async function markReplySent(input: {
+  draftId: string;
+  finalText: string;
+}): Promise<{ ok: boolean }> {
+  await requireAppUser("/app/reply");
+  const parsed = SentInput.safeParse(input);
+  if (!parsed.success) return { ok: false };
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("reply_drafts")
+    .update({
+      status: "sent",
+      final_text: parsed.data.finalText,
+      sent_at: new Date().toISOString(),
+    })
+    .eq("id", parsed.data.draftId)
+    .eq("status", "drafted")
+    .select("product_post_id");
+  if (error || data?.length !== 1) return { ok: false };
+  const cardId = data[0]!.product_post_id;
+  if (cardId) await supabase.from("product_posts").update({ state: "replied" }).eq("id", cardId);
+  return { ok: true };
 }

@@ -32,7 +32,7 @@ The full list is `docs/PLAN.md` section 2. The short version:
 - The vendor is for Reddit only: each source's `ctx.fetch` is bound to its own hosts, and the Reddit module calls only pinned vendor paths and Reddit dataset ids. `fetchOwnSite()` and the instant preview refuse every platform host.
 - No scraping SDKs, vendor SDKs, headless browsers or stealth tools. A hook and CI block them. Playwright is a dev dependency for localhost E2E only.
 - Never build anything that posts, replies, votes, follows or messages on any platform.
-- No model ever writes reply text. Reply tips are fixed copy; the user writes every word.
+- Suggested replies (D8, changed 6 Dec 2026): only `src/server/drafts/drafter.ts` asks a model for reply text, and every draft passes `checkDraft` (help first, says the writer built it, no link, never poses as a customer, fits the platform) under a daily cap. Never for Hacker News. FYB never posts: the user edits, copies and posts it themselves. Reply tips stay fixed copy.
 - Store the minimum: excerpt max 280 chars, a keyed hash of the author and no handle, no avatars, bios, follower counts or emails on post tables. Only posts rated relevant are stored. Retention is 7 days for Reddit and X and 30 days for the rest. Every write path respects `delete_after` and the suppression list.
 - Raw vendor and API payloads are never stored and never logged. Committed test fixtures are synthetic: invented authors and text, never a real person's post. Live captures go to the git-ignored `fixtures-local/`.
 - Drop Reddit posts from sensitive communities (health, sexuality, religion, politics, ethnicity and similar) and from user profiles before classification and storage.

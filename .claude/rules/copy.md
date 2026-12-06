@@ -37,7 +37,7 @@ mechanical parts.
   wording, colors, mascot or illustrations.
 - Platform names appear in text only. No platform logos without written permission.
 - Every reply surface shows the disclosure reminder: "Say you built it."
-- Never write replies for users. Reply tips are fixed copy; the user writes every word.
+- Suggested replies are drafts the user changes and posts themselves (D8, 6 Dec 2026). Copy never says we write or send replies for them, and never says "we never write your replies" any more. Hacker News cards say "Write this one yourself". Reply tips are fixed copy.
 - Marketing email needs consent or the soft opt-in, plus an unsubscribe link. Service emails (trial
   reminder, daily posts, Monday digest, receipts) still carry a one-click unsubscribe where they repeat.
   Never use scraped addresses.

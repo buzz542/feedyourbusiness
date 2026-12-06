@@ -35,8 +35,9 @@ export default function Page() {
         <p>
           A daily list of public posts that match your product, with links to the original posts,
           search links you open yourself, and email summaries you can turn off. We never post,
-          reply, vote or message for you, and we never write your replies. Which sources are
-          collected, and how, is on our{" "}
+          reply, vote or message for you. Suggested replies are drafts for you to change and post
+          yourself, and you are responsible for what you post. Which sources are collected, and how,
+          is on our{" "}
           <Link href="/sources" className="underline">
             sources page
           </Link>

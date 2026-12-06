@@ -1,0 +1,70 @@
+import { NEVER_INFER } from "@/server/llm/llm";
+import { DRAFT_LIMITS, type DraftPlatform } from "./rules";
+
+/**
+ * The system prompt for suggested replies (the founder, 6 Dec 2026). The user changes the draft
+ * into their own words and posts it themselves; FeedYourBusiness never posts. Every rule here is
+ * also checked in code (./rules.ts), so a draft that breaks one is never shown.
+ */
+export const REPLY_SYSTEM = [
+  "You suggest a public reply for the founder of a product. The founder reads your suggestion,",
+  "changes it to fit their own personality and writing style, and posts it themselves from their",
+  "own account. Nothing you write is posted automatically.",
+  "",
+  "Answer in two parts.",
+  "help: genuinely useful help for what the post asks or describes. A concrete tip, a clear answer,",
+  "options the person could try (including ones that are not the founder's product), or a question",
+  "that moves their problem forward. Do not name the founder's product in this part.",
+  "product_line: one or two sentences that say plainly the writer built the product, then how it",
+  "could help with this exact problem. For example: \"Full disclosure, I'm the founder of <name>,",
+  'which ...". Use the product name exactly as given.',
+  "",
+  "Rules:",
+  "- Never pretend to be a customer, a user, a fan or a neutral third party, and never say you are",
+  "  not affiliated. The writer built the product and says so.",
+  "- No links, URLs, addresses or domain names anywhere.",
+  "- Plain, friendly and specific to this post. No hype, no hashtags, no emojis, no em dashes.",
+  "- Be fair to any other tool the post mentions. Never run a competitor down.",
+  "- Do not quote the post back, and say nothing about the person who wrote it.",
+  "- Open differently from every line in recent_openings, and vary the wording.",
+  "- Stay inside the character limits given for the platform.",
+  "",
+  NEVER_INFER,
+].join("\n");
+
+export interface ReplyInput {
+  platform: DraftPlatform;
+  community: string | null;
+  category: string;
+  whyItMatched: string;
+  post: string;
+  product: { name: string; oneLiner: string | null; description: string | null };
+  recentOpenings: string[];
+  /** Set when the first suggestion read too much like a recent reply. */
+  previousTooSimilar?: string;
+}
+
+/** The user message: the product, the post and the limits, as JSON. */
+export function replyInput(input: ReplyInput): string {
+  const limits = DRAFT_LIMITS[input.platform];
+  return JSON.stringify({
+    platform: input.platform,
+    limits: { help_max_chars: limits.help, product_line_max_chars: limits.productLine },
+    community: input.community,
+    category: input.category,
+    why_it_matched: input.whyItMatched,
+    post: input.post,
+    product: {
+      name: input.product.name,
+      one_liner: input.product.oneLiner,
+      description: input.product.description,
+    },
+    recent_openings: input.recentOpenings,
+    ...(input.previousTooSimilar
+      ? {
+          note: "Your last suggestion read too much like a recent reply. Use a different angle and different words.",
+          last_suggestion: input.previousTooSimilar,
+        }
+      : {}),
+  });
+}

@@ -5,16 +5,19 @@ import { z } from "zod";
 import { Classification } from "@/server/classify/schema";
 import { CLASSIFY_SYSTEM } from "@/server/classify/prompt";
 import { Draft, DRAFT_SYSTEM } from "@/server/onboarding/draft";
+import { canDraft } from "@/server/drafts/rules";
 import { REPLY_TIPS } from "@/server/reply/tips";
 
 /**
- * D8: no model ever writes reply text (docs/PLAN.md 2.2.2). The modules that call the model are
- * exactly draft, classify, synthesize and preview; no model schema has a field that could carry a
- * reply; no prompt asks for one; reply tips are fixed copy in code.
+ * D8 as changed by the founder on 6 Dec 2026 (docs/PLAN.md 2.2.2): exactly one module may ask a
+ * model for reply text, the suggested-reply drafter, with the task "reply". Its answer is checked
+ * by checkDraft before anyone sees it, it never drafts Hacker News, and nothing posts it. Every
+ * other model call has no field that could carry a reply and no prompt that asks for one.
  */
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const ALLOWED_TASKS = new Set(["draft", "classify", "synthesize", "preview"]);
+const REPLY_MODULE = "src/server/drafts/drafter.ts";
 const REPLY_FIELD = /repl|respon|messag|comment|answer|draft_text|wording/i;
 const ASKS_FOR_REPLY =
   /\b(write|draft|compose|suggest|generate)\b[^.]{0,40}\b(reply|replies|response|comment)\b/i;
@@ -58,19 +61,43 @@ const asksForReply = (prompt: string) =>
     .split(/(?<=[.!?])\s+/)
     .some((s) => ASKS_FOR_REPLY.test(s) && !/\bnever\b|\bnot\b|\bno\b/i.test(s));
 
-describe("D8: no model writes reply text", () => {
+describe("D8: reply text comes only from the checked drafter", () => {
   const source = files(path.join(ROOT, "src")).map((file) => ({
     file: path.relative(ROOT, file),
     text: readFileSync(file, "utf8"),
   }));
 
-  it("calls the model only from the draft and classify modules, with allowed tasks", () => {
+  it("calls the model only from known modules; only the drafter has the reply task", () => {
     const calls = modelCalls(source);
     expect(calls.map((c) => c.file).sort()).toEqual([
       "src/server/classify/classifier.ts",
+      REPLY_MODULE,
       "src/server/onboarding/draft.ts",
     ]);
-    for (const call of calls) for (const task of call.tasks) expect(ALLOWED_TASKS).toContain(task);
+    for (const call of calls) {
+      const allowed = call.file === REPLY_MODULE ? new Set(["reply"]) : ALLOWED_TASKS;
+      for (const task of call.tasks) expect(allowed).toContain(task);
+    }
+  });
+
+  it("checks every drafted reply with checkDraft and never drafts Hacker News", () => {
+    const drafter = source.find((f) => f.file === REPLY_MODULE)!.text;
+    expect(drafter).toMatch(/parseSchema:\s*checked/);
+    expect(drafter).toMatch(/checkDraft\(parts, platform/);
+    expect(drafter).toMatch(/if \(!canDraft\(card\.source\)\) return \{ kind: "write_yourself" \}/);
+    expect(canDraft("hackernews")).toBe(false);
+  });
+
+  it("has no code that posts a reply to a platform", () => {
+    // Write endpoints: Bluesky createRecord, Reddit's comment API and OAuth host, and any POST
+    // to X's tweets endpoint (FYB only reads X with GET).
+    const POSTS =
+      /repo\.createRecord|\/api\/comment\b|oauth\.reddit\.com|method:\s*["']POST["'][^;]{0,120}\/2\/tweets|\/2\/tweets[^;]{0,120}method:\s*["']POST["']/;
+    const hits = source.filter((f) => POSTS.test(f.text)).map((f) => f.file);
+    expect(hits).toEqual([]);
+    expect(POSTS.test('fetch("https://api.x.com/2/tweets", { method: "POST" })')).toBe(true);
+    expect(POSTS.test('xrpc("com.atproto.repo.createRecord")')).toBe(true);
+    expect(POSTS.test('fetch("https://api.x.com/2/tweets?ids=1")')).toBe(false);
   });
 
   it("catches a planted model call with another task", () => {
