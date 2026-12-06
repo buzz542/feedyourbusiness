@@ -1,0 +1,124 @@
+import type { Llm } from "@/server/llm/llm";
+import { classifyInput } from "@/server/onboarding/input";
+import { isProductLabel, tidy } from "@/server/onboarding/labels";
+import type { SiteReaderDeps } from "@/server/onboarding/site-reader";
+import { fallbackBrand, generateQuestions } from "./generate";
+import type { AuditStore } from "./ports";
+import { runAudit, type RunDeps, type RunOutcome } from "./run";
+import { checkQuestions } from "./rules";
+
+/**
+ * What the audit's two pages do, with their dependencies passed in. Nothing here knows about
+ * Next.js, Supabase or a vendor, so the whole flow is tested with fakes.
+ */
+
+export interface StartDeps {
+  open: boolean;
+  store: AuditStore;
+  llm: Llm;
+  reader: Omit<SiteReaderDeps, "budgetMs">;
+  clock: { now: () => Date };
+  limits: { ip: number; email: number; global: number };
+  hashIp: (ip: string, now: Date) => string;
+}
+
+export type StartResult =
+  | { ok: true; token: string }
+  | {
+      ok: false;
+      error: "closed" | "invalid_url" | "invalid_email" | "rate_limited" | "unavailable";
+    };
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** The first form: a site and an email. Makes the audit, then writes a first list of questions. */
+export async function startAudit(
+  deps: StartDeps,
+  input: { url: string; email: string; ip: string },
+): Promise<StartResult> {
+  if (!deps.open) return { ok: false, error: "closed" };
+  const email = input.email.trim().toLowerCase();
+  if (email.length > 254 || !EMAIL.test(email)) return { ok: false, error: "invalid_email" };
+  // A site of the visitor's own: platforms, profiles and other people's pages are refused.
+  const checked = classifyInput(input.url.trim());
+  if (checked.kind !== "url") return { ok: false, error: "invalid_url" };
+  const domain = new URL(checked.url).hostname.replace(/^www\./, "");
+
+  const now = deps.clock.now();
+  let token: string;
+  try {
+    const made = await deps.store.create({
+      url: checked.url,
+      domain,
+      email,
+      ipHash: deps.hashIp(input.ip, now),
+      now,
+      limits: deps.limits,
+    });
+    if (made.status !== "ok") return { ok: false, error: "rate_limited" };
+    token = made.token;
+  } catch (error) {
+    console.error(`[audit] create failed: ${error instanceof Error ? error.name : "Error"}`);
+    return { ok: false, error: "unavailable" };
+  }
+
+  // A failed or empty list is not an error: the visitor writes their own on the next page.
+  const generated = await generateQuestions(
+    { llm: deps.llm, reader: deps.reader },
+    checked.url,
+    domain,
+  ).catch(() => null);
+  await deps.store
+    .saveDraft(token, {
+      brand: generated?.brand ?? fallbackBrand(domain),
+      questions: generated?.questions ?? [],
+    })
+    .catch(() => undefined);
+  return { ok: true, token };
+}
+
+export type RunStartResult =
+  | { ok: true; outcome: RunOutcome }
+  | {
+      ok: false;
+      error:
+        "closed" | "not_found" | "already_started" | "brand" | "too_few" | "too_many" | "invalid";
+    };
+
+/** The second form: the visitor's brand and questions. Claims the audit once, then runs it. */
+export async function startRun(
+  deps: { run: RunDeps | null; clock: { now: () => Date } },
+  token: string,
+  input: { brand: string; questions: string[] },
+): Promise<RunStartResult> {
+  if (!deps.run) return { ok: false, error: "closed" };
+  const row = await deps.run.store.load(token).catch(() => null);
+  if (!row) return { ok: false, error: "not_found" };
+  if (row.status !== "draft") return { ok: false, error: "already_started" };
+  const brand = tidy(input.brand);
+  if (!isProductLabel(brand, 80)) return { ok: false, error: "brand" };
+  const checked = checkQuestions(input.questions);
+  if (!checked.ok) return { ok: false, error: checked.error };
+  if (!(await deps.run.store.claim(token, brand, checked.questions, deps.clock.now())))
+    return { ok: false, error: "already_started" };
+  return { ok: true, outcome: await runAudit(deps.run, token) };
+}
+
+/** Deletes the audit for whoever holds the link. */
+export async function deleteAudit(store: AuditStore, token: string): Promise<boolean> {
+  return store.remove(token).catch(() => false);
+}
+
+const STALLED_AFTER_MS = 5 * 60_000;
+
+/** A run that never finished (its function was cut off) reads as failed after a few minutes. */
+export async function loadAudit(store: AuditStore, token: string, now: Date) {
+  const row = await store.load(token).catch(() => null);
+  if (
+    row?.status === "running" &&
+    row.runAt &&
+    now.getTime() - row.runAt.getTime() > STALLED_AFTER_MS
+  )
+    return { ...row, status: "failed" as const };
+  return row;
+}

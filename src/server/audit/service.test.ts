@@ -1,0 +1,264 @@
+import { describe, expect, it } from "vitest";
+import { FakeLlmClient, FakeUsageStore } from "@/server/llm/fakes";
+import { createLlm } from "@/server/llm/llm";
+import type { LlmReply, LlmRequest } from "@/server/llm/ports";
+import { OwnSiteError, type OwnSitePage } from "@/server/net/own-site";
+import { FakeEngine, MemoryAuditStore } from "./fakes";
+import { deleteAudit, loadAudit, startAudit, startRun, type StartDeps } from "./service";
+import type { RunDeps } from "./run";
+
+const NOW = new Date("2026-12-06T10:00:00Z");
+const reply = (parts: unknown): LlmReply => ({
+  stopReason: "end_turn",
+  text: JSON.stringify(parts),
+  usage: { inputTokens: 900, outputTokens: 150, cacheReadTokens: 0, cacheWriteTokens: 0 },
+});
+const QUESTIONS = Array.from(
+  { length: 12 },
+  (_, i) => `What is the best invoicing tool for case ${i}?`,
+);
+
+function make(
+  over: Partial<StartDeps> = {},
+  replies: ConstructorParameters<typeof FakeLlmClient>[0] = [],
+) {
+  const store = new MemoryAuditStore();
+  const client = new FakeLlmClient(replies);
+  const llm = createLlm({
+    client,
+    usage: new FakeUsageStore(),
+    clock: { now: () => NOW },
+    caps: { productMonthlyUsd: 3, dailyUsd: 25 },
+  });
+  const fetched: string[] = [];
+  const deps: StartDeps = {
+    open: true,
+    store,
+    llm,
+    reader: {
+      fetchPage: async (url: string): Promise<OwnSitePage> => {
+        fetched.push(url);
+        if (url.endsWith("/robots.txt")) throw new OwnSiteError("network", "x", "none");
+        return {
+          url,
+          contentType: "text/html",
+          body: "<html><body><p>Invoices that chase themselves.</p></body></html>",
+        };
+      },
+      now: () => 0,
+    },
+    clock: { now: () => NOW },
+    limits: { ip: 3, email: 2, global: 40 },
+    hashIp: (ip) => `hash(${ip})`,
+    ...over,
+  };
+  return { deps, store, client, fetched };
+}
+
+describe("starting an audit", () => {
+  it("makes the audit and a first list of questions, hashing the address", async () => {
+    const { deps, store } = make({}, [reply({ brand: "Ledgerly", questions: QUESTIONS })]);
+    const result = await startAudit(deps, {
+      url: "ledgerly.com",
+      email: " Maker@Example.test ",
+      ip: "203.0.113.9",
+    });
+    expect(result.ok).toBe(true);
+    const row = [...store.rows.values()][0]!;
+    expect(row).toMatchObject({
+      email: "maker@example.test",
+      domain: "ledgerly.com",
+      brand: "Ledgerly",
+    });
+    expect(row.questions).toHaveLength(12);
+    expect(JSON.stringify(row)).not.toContain("203.0.113.9");
+  });
+
+  it("still makes the audit when the questions cannot be written", async () => {
+    const { deps, store } = make({}, [new Error("down"), new Error("down")]);
+    const result = await startAudit(deps, {
+      url: "https://ledgerly.com",
+      email: "a@b.test",
+      ip: "1",
+    });
+    expect(result.ok).toBe(true);
+    expect([...store.rows.values()][0]).toMatchObject({ brand: "Ledgerly", questions: [] });
+  });
+
+  it("refuses when closed, before touching the network", async () => {
+    const { deps, fetched, store } = make({ open: false });
+    expect(await startAudit(deps, { url: "ledgerly.com", email: "a@b.test", ip: "1" })).toEqual({
+      ok: false,
+      error: "closed",
+    });
+    expect(fetched).toEqual([]);
+    expect(store.rows.size).toBe(0);
+  });
+
+  it.each([
+    ["a platform link", "https://x.com/someone", "a@b.test", "invalid_url"],
+    ["a profile", "https://github.com/someone", "a@b.test", "invalid_url"],
+    ["no site", "not a site", "a@b.test", "invalid_url"],
+    ["an email as the site", "me@ledgerly.com", "a@b.test", "invalid_url"],
+    ["a bad email", "ledgerly.com", "nope", "invalid_email"],
+  ])("refuses %s", async (_n, url, email, error) => {
+    const { deps, fetched, store } = make();
+    expect(await startAudit(deps, { url, email, ip: "1" })).toEqual({ ok: false, error });
+    expect(fetched).toEqual([]);
+    expect(store.rows.size).toBe(0);
+  });
+
+  it("says rate_limited when the store refuses, and unavailable when it throws", async () => {
+    const limited = make();
+    limited.store.create = async () => ({ status: "ip_limit" });
+    expect(
+      await startAudit(limited.deps, { url: "ledgerly.com", email: "a@b.test", ip: "1" }),
+    ).toEqual({
+      ok: false,
+      error: "rate_limited",
+    });
+    const broken = make();
+    broken.store.create = async () => {
+      throw new Error("db");
+    };
+    expect(
+      await startAudit(broken.deps, { url: "ledgerly.com", email: "a@b.test", ip: "1" }),
+    ).toEqual({
+      ok: false,
+      error: "unavailable",
+    });
+  });
+});
+
+describe("running from the draft", () => {
+  async function drafted() {
+    const base = make({}, [reply({ brand: "Ledgerly", questions: QUESTIONS })]);
+    const started = await startAudit(base.deps, {
+      url: "ledgerly.com",
+      email: "a@b.test",
+      ip: "1",
+    });
+    if (!started.ok) throw new Error("setup");
+    const extractor = (req: LlmRequest): LlmReply => {
+      const { answers } = JSON.parse(req.input) as { answers: { id: number }[] };
+      return reply({ answers: answers.map((a) => ({ id: a.id, brands: ["Xero"] })) });
+    };
+    const engine = new FakeEngine("test-engine", () => ({ text: "Xero", citations: [] }));
+    const run: RunDeps = {
+      engine,
+      llm: createLlm({
+        client: new FakeLlmClient([extractor]),
+        usage: new FakeUsageStore(),
+        clock: { now: () => NOW },
+        caps: { productMonthlyUsd: 3, dailyUsd: 25 },
+      }),
+      store: base.store,
+      mailer: null,
+      clock: { now: () => NOW },
+      nowMs: () => 0,
+      appUrl: "https://app.example.test",
+    };
+    return { run, token: started.token, engine, store: base.store };
+  }
+
+  it("claims the audit once and runs it with the visitor's own questions", async () => {
+    const { run, token, engine, store } = await drafted();
+    const mine = [...QUESTIONS.slice(0, 10), "Which tool should a two person studio use?"];
+    const result = await startRun({ run, clock: { now: () => NOW } }, token, {
+      brand: "Ledgerly",
+      questions: mine,
+    });
+    expect(result).toEqual({ ok: true, outcome: "done" });
+    expect(engine.asked.sort()).toEqual([...mine].sort());
+    expect((await store.load(token))!.status).toBe("done");
+    expect(
+      await startRun({ run, clock: { now: () => NOW } }, token, {
+        brand: "Ledgerly",
+        questions: mine,
+      }),
+    ).toEqual({
+      ok: false,
+      error: "already_started",
+    });
+    expect(engine.asked).toHaveLength(11);
+  });
+
+  it.each([
+    ["too few", QUESTIONS.slice(0, 9), "Ledgerly", "too_few"],
+    [
+      "too many",
+      [...QUESTIONS, "a", "b", "c", "d"].map((q, i) => (i > 11 ? `${q} extra question ${i}?` : q)),
+      "Ledgerly",
+      "too_many",
+    ],
+    [
+      "a link in a question",
+      [...QUESTIONS.slice(0, 10), "Is https://rival.example good for me?"],
+      "Ledgerly",
+      "invalid",
+    ],
+    ["a bad brand", QUESTIONS, "see https://x.example", "brand"],
+  ])("refuses %s and leaves the audit a draft", async (_n, questions, brand, error) => {
+    const { run, token, engine, store } = await drafted();
+    expect(await startRun({ run, clock: { now: () => NOW } }, token, { brand, questions })).toEqual(
+      {
+        ok: false,
+        error,
+      },
+    );
+    expect((await store.load(token))!.status).toBe("draft");
+    expect(engine.asked).toHaveLength(0);
+  });
+
+  it("is closed without a run setup, and unknown tokens are not found", async () => {
+    const { run } = await drafted();
+    expect(
+      await startRun({ run: null, clock: { now: () => NOW } }, "x", {
+        brand: "B",
+        questions: QUESTIONS,
+      }),
+    ).toEqual({
+      ok: false,
+      error: "closed",
+    });
+    expect(
+      await startRun({ run, clock: { now: () => NOW } }, "f".repeat(64), {
+        brand: "B",
+        questions: QUESTIONS,
+      }),
+    ).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+  });
+
+  it("deletes an audit for the link holder", async () => {
+    const { token, store } = await drafted();
+    expect(await deleteAudit(store, token)).toBe(true);
+    expect(await store.load(token)).toBeNull();
+    expect(await deleteAudit(store, token)).toBe(false);
+  });
+});
+
+describe("a run that never finished", () => {
+  it("reads as running for a few minutes, then as failed", async () => {
+    const store = new MemoryAuditStore();
+    const made = await store.create({
+      url: "https://a.test/",
+      domain: "a.test",
+      email: "a@b.test",
+      ipHash: "x",
+      now: NOW,
+      limits: { ip: 3, email: 2, global: 40 },
+    });
+    if (made.status !== "ok") throw new Error("setup");
+    await store.claim(made.token, "A", QUESTIONS, NOW);
+    expect((await loadAudit(store, made.token, new Date(NOW.getTime() + 60_000)))!.status).toBe(
+      "running",
+    );
+    expect((await loadAudit(store, made.token, new Date(NOW.getTime() + 6 * 60_000)))!.status).toBe(
+      "failed",
+    );
+    expect(await loadAudit(store, "f".repeat(64), NOW)).toBeNull();
+  });
+});

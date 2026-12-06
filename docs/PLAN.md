@@ -1546,6 +1546,10 @@ git-ignored.
 | `X_DAILY_READS_PER_PRODUCT`                  | `0`                                                                                                   | yes      | no                      | M3        |
 | `REPLY_DRAFTS_DAILY_CAP`                     | `10` (suggested replies per product per platform per UTC day, 1 to 100)                               | optional | no                      | now       |
 | `REPLY_DRAFTS_MONTHLY_USD`                   | `1.50` (dollars a product may spend on suggested replies a month, 0.1 to 50)                          | optional | no                      | now       |
+| `AI_AUDIT_ENABLED`                           | `0` (the free AI audit; also needs an engine wired in `src/server/audit/wiring.ts`)                   | optional | no                      | now       |
+| `AI_AUDIT_PER_IP_DAILY`                      | `3` (audits per IP hash per UTC day, 1 to 20)                                                         | optional | no                      | now       |
+| `AI_AUDIT_PER_EMAIL_DAILY`                   | `2` (audits per email per UTC day, 1 to 20)                                                           | optional | no                      | now       |
+| `AI_AUDIT_DAILY_CAP`                         | `40` (audits a day for the whole site, 1 to 1000)                                                     | optional | no                      | now       |
 | `LLM_MONTHLY_USD_CAP_PER_PRODUCT`            | `3`                                                                                                   | yes      | no                      | M2        |
 | `LLM_DAILY_USD_CAP`                          | `25`                                                                                                  | yes      | no                      | M2        |
 | `PREVIEW_DAILY_CAP`                          | `200`                                                                                                 | yes      | no                      | M9        |

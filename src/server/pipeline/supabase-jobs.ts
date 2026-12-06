@@ -112,9 +112,15 @@ export async function collectableRows(
   return must(await db.rpc("collectable_products")) ?? [];
 }
 
-export async function purgeExpired(db: AdminClient, now: Date): Promise<Record<string, number>> {
-  const counts = must(await db.rpc("purge_expired", { p_now: now.toISOString() }));
-  return counts && typeof counts === "object" && !Array.isArray(counts)
-    ? (counts as Record<string, number>)
+const asCounts = (value: unknown): Record<string, number> =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, number>)
     : {};
+
+/** The daily purge: purge_expired, then the free audit's own retention (audits 30 days, cache 7). */
+export async function purgeExpired(db: AdminClient, now: Date): Promise<Record<string, number>> {
+  const at = now.toISOString();
+  const counts = asCounts(must(await db.rpc("purge_expired", { p_now: at })));
+  const audits = asCounts(must(await db.rpc("purge_ai_audits", { p_now: at })));
+  return { ...counts, ...audits };
 }

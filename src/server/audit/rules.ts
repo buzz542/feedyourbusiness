@@ -1,0 +1,271 @@
+import { createHash } from "node:crypto";
+import { hasPersonOrLink, tidy } from "@/server/onboarding/labels";
+
+/**
+ * The rules of the free "Who does AI recommend?" audit (the founder's brief, 6 Dec 2026). Pure
+ * functions: the question list, the links an AI engine cited, and the report built from them.
+ *
+ * The report holds brands and cited links, never an engine's answer text and never a name. The links
+ * are shown to the reader and never fetched, whatever site they point to (Reddit included).
+ */
+
+export const MIN_QUESTIONS = 10;
+export const MAX_QUESTIONS = 15;
+const MIN_QUESTION_CHARS = 12;
+export const MAX_QUESTION_CHARS = 200;
+const MAX_CITATIONS_PER_ANSWER = 20;
+const MAX_BRANDS_LISTED = 15;
+const MAX_SOURCES_LISTED = 12;
+const URLS_PER_SOURCE = 3;
+const BRANDS_PER_QUESTION = 6;
+
+// ---------------------------------------------------------------------------------- questions
+
+const normalizeQuestion = (text: string) => tidy(text).toLowerCase();
+
+/** The cache key: the same question in any case or spacing is one question. */
+export const questionHash = (text: string): string =>
+  createHash("sha256").update(normalizeQuestion(text)).digest("hex");
+
+const questionOk = (text: string) =>
+  text.length >= MIN_QUESTION_CHARS && text.length <= MAX_QUESTION_CHARS && !hasPersonOrLink(text);
+
+function dedupe(list: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of list) {
+    const text = tidy(raw);
+    if (!text) continue;
+    const key = text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+  }
+  return out;
+}
+
+export type QuestionCheck =
+  { ok: true; questions: string[] } | { ok: false; error: "too_few" | "too_many" | "invalid" };
+
+/** What the visitor sent: 10 to 15 questions, none with a link, email or handle in it. */
+export function checkQuestions(raw: readonly string[]): QuestionCheck {
+  const questions = dedupe(raw);
+  if (questions.some((text) => !questionOk(text))) return { ok: false, error: "invalid" };
+  if (questions.length < MIN_QUESTIONS) return { ok: false, error: "too_few" };
+  if (questions.length > MAX_QUESTIONS) return { ok: false, error: "too_many" };
+  return { ok: true, questions };
+}
+
+/** What the model wrote: keep the usable ones, at most 15. */
+export function fromModel(raw: readonly string[]): string[] {
+  return dedupe(raw).filter(questionOk).slice(0, MAX_QUESTIONS);
+}
+
+// ----------------------------------------------------------------------------------- citations
+
+const TLD = /\.([a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+const MAX_URL_CHARS = 300;
+
+/**
+ * A cited link as we keep it: http or https, a real host name (never an address, localhost or an
+ * internal name), no credentials, no query and no fragment. Null for anything else.
+ */
+export function cleanCitation(raw: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.toLowerCase();
+  // The last label must be letters, so an address (v4 or v6) and an internal name never pass.
+  if (host === "localhost" || !TLD.test(host)) return null;
+  url.username = "";
+  url.password = "";
+  url.search = "";
+  url.hash = "";
+  const href = url.href;
+  return href.length <= MAX_URL_CHARS ? href : null;
+}
+
+export function cleanCitations(raw: readonly string[]): string[] {
+  const seen = new Set<string>();
+  for (const item of raw) {
+    const url = cleanCitation(item);
+    if (url) seen.add(url);
+    if (seen.size >= MAX_CITATIONS_PER_ANSWER) break;
+  }
+  return [...seen];
+}
+
+export const siteOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
+
+// --------------------------------------------------------------------------------------- brand
+
+const alnum = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+const tokens = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/** True when a brand an answer named is the user's: the same name, or the name followed by more words. */
+export function matchesBrand(candidate: string, brand: string, domain: string): boolean {
+  if (alnum(candidate) === alnum(brand) || alnum(candidate) === alnum(domain)) return true;
+  const own = tokens(brand);
+  const theirs = tokens(candidate);
+  return own.length > 0 && theirs.length >= own.length && own.every((t, i) => theirs[i] === t);
+}
+
+// ---------------------------------------------------------------------------------------- report
+
+export interface AnsweredQuestion {
+  brands: string[];
+  citations: string[];
+  askedAt: Date;
+}
+
+export interface AuditReport {
+  engine: string;
+  /** UTC date (YYYY-MM-DD) of the oldest answer in this report. */
+  runDate: string;
+  note: string;
+  brand: string;
+  questionCount: number;
+  answered: number;
+  brandNamedIn: number;
+  brands: { name: string; answers: number; isYou: boolean }[];
+  perQuestion: {
+    question: string;
+    answered: boolean;
+    brands: string[];
+    youNamed: boolean;
+    citations: number;
+  }[];
+  sources: { domain: string; answers: number; urls: string[]; isYours: boolean }[];
+}
+
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "2026-12-02" as "2 December 2026". */
+export function formatRunDate(runDate: string): string {
+  const [y, m, d] = runDate.split("-").map(Number);
+  return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`;
+}
+
+/** The line every report carries: one run, on this date, and answers change. */
+export function answersVaryNote(runDate: string): string {
+  return `AI answers vary from run to run and by location. This is one run on ${formatRunDate(runDate)}, not a ranking.`;
+}
+
+export function buildReport(input: {
+  engine: string;
+  brand: string;
+  domain: string;
+  items: readonly { question: string; answer: AnsweredQuestion | null }[];
+  now?: Date;
+}): AuditReport {
+  const { brand, domain } = input;
+  const own = domain.replace(/^www\./, "").toLowerCase();
+  const answers = input.items.filter((i) => i.answer !== null);
+
+  const counts = new Map<string, { forms: Map<string, number>; answers: number; isYou: boolean }>();
+  const siteCounts = new Map<string, { answers: number; urls: Map<string, number> }>();
+  let brandNamedIn = 0;
+
+  const perQuestion = input.items.map(({ question, answer }) => {
+    if (!answer) return { question, answered: false, brands: [], youNamed: false, citations: 0 };
+    const names: string[] = [];
+    const keys = new Set<string>();
+    let youNamed = false;
+    for (const name of answer.brands) {
+      const isYou = matchesBrand(name, brand, domain);
+      const shown = isYou ? brand : name;
+      const key = isYou ? "\u0000you" : alnum(name);
+      if (!key || keys.has(key)) continue;
+      keys.add(key);
+      names.push(shown);
+      youNamed ||= isYou;
+      const entry = counts.get(key) ?? { forms: new Map(), answers: 0, isYou };
+      entry.answers += 1;
+      entry.forms.set(shown, (entry.forms.get(shown) ?? 0) + 1);
+      counts.set(key, entry);
+    }
+    if (youNamed) brandNamedIn += 1;
+
+    const seenSites = new Set<string>();
+    for (const url of answer.citations) {
+      const site = siteOf(url);
+      const entry = siteCounts.get(site) ?? { answers: 0, urls: new Map() };
+      if (!seenSites.has(site)) {
+        seenSites.add(site);
+        entry.answers += 1;
+      }
+      entry.urls.set(url, (entry.urls.get(url) ?? 0) + 1);
+      siteCounts.set(site, entry);
+    }
+    return {
+      question,
+      answered: true,
+      brands: names.slice(0, BRANDS_PER_QUESTION),
+      youNamed,
+      citations: answer.citations.length,
+    };
+  });
+
+  const ranked = [...counts.values()]
+    .map((c) => ({
+      name: [...c.forms.entries()].sort((a, b) => b[1] - a[1])[0]![0],
+      answers: c.answers,
+      isYou: c.isYou,
+    }))
+    .sort((a, b) => b.answers - a.answers || a.name.localeCompare(b.name));
+  const brands = ranked.slice(0, MAX_BRANDS_LISTED);
+  if (!brands.some((b) => b.isYou)) brands.push({ name: brand, answers: 0, isYou: true });
+
+  const sources = [...siteCounts.entries()]
+    .map(([site, c]) => ({
+      domain: site,
+      answers: c.answers,
+      urls: [...c.urls.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, URLS_PER_SOURCE)
+        .map(([url]) => url),
+      isYours: site === own || site.endsWith(`.${own}`),
+    }))
+    .sort((a, b) => b.answers - a.answers || a.domain.localeCompare(b.domain))
+    .slice(0, MAX_SOURCES_LISTED);
+
+  const oldest = answers.reduce<Date | null>(
+    (min, i) => (min === null || i.answer!.askedAt < min ? i.answer!.askedAt : min),
+    null,
+  );
+  const runDate = (oldest ?? input.now ?? new Date()).toISOString().slice(0, 10);
+
+  return {
+    engine: input.engine,
+    runDate,
+    note: answersVaryNote(runDate),
+    brand,
+    questionCount: input.items.length,
+    answered: answers.length,
+    brandNamedIn,
+    brands,
+    perQuestion,
+    sources,
+  };
+}

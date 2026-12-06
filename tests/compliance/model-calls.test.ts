@@ -16,7 +16,7 @@ import { REPLY_TIPS } from "@/server/reply/tips";
  */
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const ALLOWED_TASKS = new Set(["draft", "classify", "synthesize", "preview"]);
+const ALLOWED_TASKS = new Set(["draft", "classify", "synthesize", "preview", "audit"]);
 const REPLY_MODULE = "src/server/drafts/drafter.ts";
 const REPLY_FIELD = /repl|respon|messag|comment|answer|draft_text|wording/i;
 const ASKS_FOR_REPLY =
@@ -70,6 +70,10 @@ describe("D8: reply text comes only from the checked drafter", () => {
   it("calls the model only from known modules; only the drafter has the reply task", () => {
     const calls = modelCalls(source);
     expect(calls.map((c) => c.file).sort()).toEqual([
+      // The free audit reads brand names out of an AI engine's answers and writes buyer
+      // questions from the visitor's own site. Neither writes text for anyone to post.
+      "src/server/audit/extract.ts",
+      "src/server/audit/generate.ts",
       "src/server/classify/classifier.ts",
       REPLY_MODULE,
       "src/server/onboarding/draft.ts",
@@ -78,6 +82,18 @@ describe("D8: reply text comes only from the checked drafter", () => {
       const allowed = call.file === REPLY_MODULE ? new Set(["reply"]) : ALLOWED_TASKS;
       for (const task of call.tasks) expect(allowed).toContain(task);
     }
+  });
+
+  it("keeps the audit task inside the audit modules", () => {
+    const outside = (calls: ReturnType<typeof modelCalls>) =>
+      calls
+        .filter((c) => c.tasks.includes("audit") && !c.file.startsWith("src/server/audit/"))
+        .map((c) => c.file);
+    expect(outside(modelCalls(source))).toEqual([]);
+    const planted = modelCalls([
+      { file: "src/server/classify/classifier.ts", text: 'llm.callStructured({ task: "audit" })' },
+    ]);
+    expect(outside(planted)).toEqual(["src/server/classify/classifier.ts"]);
   });
 
   it("checks every drafted reply with checkDraft and never drafts Hacker News", () => {

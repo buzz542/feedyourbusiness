@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { auditEnabled, auditLimits } from "./config";
+
+describe("audit config", () => {
+  it("is off unless AI_AUDIT_ENABLED is exactly 1", () => {
+    expect(auditEnabled({})).toBe(false);
+    expect(auditEnabled({ AI_AUDIT_ENABLED: "true" })).toBe(false);
+    expect(auditEnabled({ AI_AUDIT_ENABLED: "0" })).toBe(false);
+    expect(auditEnabled({ AI_AUDIT_ENABLED: "1" })).toBe(true);
+  });
+
+  it("defaults to 3 per IP, 2 per email and 40 a day, and ignores bad values", () => {
+    expect(auditLimits({})).toEqual({ ip: 3, email: 2, global: 40 });
+    expect(auditLimits({ AI_AUDIT_PER_IP_DAILY: "5", AI_AUDIT_DAILY_CAP: "100" })).toEqual({
+      ip: 5,
+      email: 2,
+      global: 100,
+    });
+    expect(
+      auditLimits({
+        AI_AUDIT_PER_IP_DAILY: "0",
+        AI_AUDIT_PER_EMAIL_DAILY: "abc",
+        AI_AUDIT_DAILY_CAP: "-4",
+      }),
+    ).toEqual({
+      ip: 3,
+      email: 2,
+      global: 40,
+    });
+  });
+});

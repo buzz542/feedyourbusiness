@@ -100,6 +100,14 @@ export default function Page() {
           You change it and post it yourself; we never post for you.
         </p>
         <p>
+          If you run the free AI audit, we send the text of your website to Anthropic to write buyer
+          questions, and the questions you approve to an AI search service to see which brands and
+          pages it names. Anthropic also reads each answer to pick out brand names. We keep your
+          site address, your email, your questions and a report of brand names and cited links for
+          30 days, then delete them. We never keep the answers themselves, and we never open the
+          pages they cite.
+        </p>
+        <p>
           We record a few actions in our own database to see how FeedYourBusiness is used, with no
           cookies, IP addresses or browser details, and keep them for 13 months.
         </p>

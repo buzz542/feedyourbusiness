@@ -1,0 +1,23 @@
+/**
+ * The audit's switches and limits from the environment. It is off until the founder picks an AI
+ * search engine (it costs money per question): `AI_AUDIT_ENABLED` must be "1" and an engine must be
+ * wired in `wiring.ts`. Limits default to the founder's brief: 3 audits per IP and 2 per email per
+ * UTC day, and a site-wide daily cap.
+ */
+
+type Env = Readonly<Record<string, string | undefined>>;
+
+const whole = (raw: string | undefined, fallback: number, max: number) => {
+  const n = Number(raw);
+  return raw && Number.isInteger(n) && n >= 1 && n <= max ? n : fallback;
+};
+
+export const auditEnabled = (env: Env = process.env): boolean => env.AI_AUDIT_ENABLED === "1";
+
+export function auditLimits(env: Env = process.env) {
+  return {
+    ip: whole(env.AI_AUDIT_PER_IP_DAILY, 3, 20),
+    email: whole(env.AI_AUDIT_PER_EMAIL_DAILY, 2, 20),
+    global: whole(env.AI_AUDIT_DAILY_CAP, 40, 1_000),
+  };
+}

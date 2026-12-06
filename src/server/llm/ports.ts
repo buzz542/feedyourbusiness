@@ -6,7 +6,7 @@ import type { LlmModel } from "./prices";
  * Supabase, so it is tested with in-memory fakes (./fakes.ts) and never calls the API in tests.
  */
 
-export type LlmTask = "draft" | "classify" | "synthesize" | "preview" | "reply";
+export type LlmTask = "draft" | "classify" | "synthesize" | "preview" | "reply" | "audit";
 
 export interface SystemBlock {
   text: string;

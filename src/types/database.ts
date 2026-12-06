@@ -22,6 +22,96 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_audit_cache: {
+        Row: {
+          asked_at: string
+          engine: string
+          question_hash: string
+          result: Json
+        }
+        Insert: {
+          asked_at: string
+          engine: string
+          question_hash: string
+          result: Json
+        }
+        Update: {
+          asked_at?: string
+          engine?: string
+          question_hash?: string
+          result?: Json
+        }
+        Relationships: []
+      }
+      ai_audit_counters: {
+        Row: {
+          day: string
+          key: string
+          n: number
+          scope: string
+        }
+        Insert: {
+          day: string
+          key: string
+          n?: number
+          scope: string
+        }
+        Update: {
+          day?: string
+          key?: string
+          n?: number
+          scope?: string
+        }
+        Relationships: []
+      }
+      ai_audits: {
+        Row: {
+          brand: string | null
+          created_at: string
+          delete_after: string
+          domain: string
+          email: string
+          id: string
+          ip_hash: string
+          questions: Json
+          result: Json | null
+          run_at: string | null
+          status: string
+          token: string
+          url: string
+        }
+        Insert: {
+          brand?: string | null
+          created_at?: string
+          delete_after?: string
+          domain: string
+          email: string
+          id?: string
+          ip_hash: string
+          questions?: Json
+          result?: Json | null
+          run_at?: string | null
+          status?: string
+          token: string
+          url: string
+        }
+        Update: {
+          brand?: string | null
+          created_at?: string
+          delete_after?: string
+          domain?: string
+          email?: string
+          id?: string
+          ip_hash?: string
+          questions?: Json
+          result?: Json | null
+          run_at?: string | null
+          status?: string
+          token?: string
+          url?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string
@@ -1059,6 +1149,20 @@ export type Database = {
         }
         Returns: string
       }
+      create_ai_audit: {
+        Args: {
+          p_domain: string
+          p_email: string
+          p_global_limit: number
+          p_ip_hash: string
+          p_ip_limit: number
+          p_email_limit: number
+          p_now: string
+          p_url: string
+        }
+        Returns: { status: string; token: string | null }[]
+      }
+      purge_ai_audits: { Args: { p_now: string }; Returns: Json }
       record_rival_feedback: {
         Args: { p_correct: string; p_owner: string; p_product_post_id: string }
         Returns: boolean
