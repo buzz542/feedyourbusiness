@@ -116,7 +116,8 @@ export interface StructuredCall<S extends z.ZodType> {
 }
 
 export interface SearchCall {
-  task: LlmTask;
+  /** Web search belongs to the free audit alone (docs/PLAN.md 8.1). */
+  task: "audit";
   productId: string | null;
   model: LlmModel;
   system: readonly SystemBlock[];
@@ -286,7 +287,8 @@ export function createLlm(deps: LlmDeps) {
         ...(call.signal ? { signal: call.signal } : {}),
       });
     } catch {
-      // No answer came back, so the bill is unknown: record the input and one search, the least it can be.
+      // No answer came back, so the bill is unknown. This is an approximation: the input and one
+      // search. A call cut off at its timeout may have run more; one that failed early, fewer.
       await record({ inputTokens, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }, 1);
       throw new LlmUnavailableError();
     }

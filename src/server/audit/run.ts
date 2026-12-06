@@ -59,7 +59,7 @@ export interface RunDeps {
   nowMs: () => number;
   appUrl: string;
   /** False when the audit's own daily spend is used up; checked before a run starts. */
-  maySpend?: () => Promise<boolean>;
+  maySpend: () => Promise<boolean>;
   /** Whole run, milliseconds. Asking stops 20 seconds before it. */
   totalMs?: number;
   /** One engine call, milliseconds. */

@@ -157,6 +157,7 @@ describe("running from the draft", () => {
       clock: { now: () => NOW },
       nowMs: () => 0,
       appUrl: "https://app.example.test",
+      maySpend: async () => true,
     };
     return { run, token: started.token, engine, store: base.store };
   }

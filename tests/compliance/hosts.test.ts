@@ -5,6 +5,7 @@ import { formatFindings, isTestFile, walk } from "../../compliance/lib/finding";
 import {
   findNetworkPrimitives,
   findServerTools,
+  WEB_SEARCH_FILE,
   findRemoteFonts,
   findUnexpectedHosts,
   findVendorHostOutsideReddit,
@@ -60,6 +61,9 @@ describe("compliance:hosts (static)", () => {
       .flatMap((root) => walk(root))
       .filter((f) => /\.(ts|tsx|mts|js|mjs)$/.test(f) && !isTestFile(f));
     expect(llmFiles).toContain("src/server/llm/anthropic-client.ts");
+    // The one exemption is scanned, exists, and holds exactly one web search tool type.
+    expect(llmFiles).toContain(WEB_SEARCH_FILE);
+    expect(readFileSync(WEB_SEARCH_FILE, "utf8").match(/web_search_\d{8}/g)).toHaveLength(1);
     const findings = llmFiles.flatMap((file) => findServerTools(readFileSync(file, "utf8"), file));
     expect(formatFindings(findings)).toBe("");
   });

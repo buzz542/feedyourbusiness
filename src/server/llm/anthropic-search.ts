@@ -10,6 +10,18 @@ import type { SearchClient, SearchReply, SearchRequest } from "./ports";
  * compliance scan allows exactly this tool type in exactly this file and flags it everywhere else.
  */
 
+export const BLOCKED_DOMAINS = [
+  "reddit.com",
+  "linkedin.com",
+  "facebook.com",
+  "instagram.com",
+  "tiktok.com",
+  "threads.net",
+  "youtube.com",
+  "discord.com",
+  "producthunt.com",
+];
+
 export function toSearchParams(request: SearchRequest): Anthropic.MessageCreateParamsNonStreaming {
   return {
     model: request.model,
@@ -20,7 +32,15 @@ export function toSearchParams(request: SearchRequest): Anthropic.MessageCreateP
       ...(block.cache ? { cache_control: { type: "ephemeral" as const } } : {}),
     })),
     messages: [{ role: "user", content: request.input }],
-    tools: [{ type: "web_search_20250305", name: "web_search", max_uses: request.maxSearches }],
+    tools: [
+      {
+        type: "web_search_20250305",
+        name: "web_search",
+        max_uses: request.maxSearches,
+        // We never collect these platforms ourselves (docs/PLAN.md 2.1), so the engine does not read them for us.
+        blocked_domains: BLOCKED_DOMAINS,
+      },
+    ],
   };
 }
 
@@ -29,7 +49,6 @@ const isUrl = (value: unknown): value is string => typeof value === "string" && 
 export function fromSearchMessage(message: Anthropic.Message): SearchReply {
   const text: string[] = [];
   const cited: string[] = [];
-  const found: string[] = [];
   let ran = 0;
   for (const block of message.content) {
     if (block.type === "text") {
@@ -38,16 +57,14 @@ export function fromSearchMessage(message: Anthropic.Message): SearchReply {
         if (c.type === "web_search_result_location" && isUrl(c.url)) cited.push(c.url);
     } else if (block.type === "server_tool_use" && block.name === "web_search") {
       ran += 1;
-    } else if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
-      for (const r of block.content) if (isUrl(r.url)) found.push(r.url);
     }
   }
   const billed = message.usage.server_tool_use?.web_search_requests;
   return {
     stopReason: message.stop_reason === "pause_turn" ? "end_turn" : (message.stop_reason ?? ""),
     text: text.join(""),
-    // Pages the answer cited; when it cited none, the pages the search returned.
-    citations: [...new Set(cited.length ? cited : found)],
+    // Only pages the answer itself cited, never every page the search happened to return.
+    citations: [...new Set(cited)],
     searches: billed ?? ran,
     usage: {
       inputTokens: message.usage.input_tokens ?? 0,

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const { createAnthropicSearchClient, fromSearchMessage, toSearchParams } =
+const { BLOCKED_DOMAINS, createAnthropicSearchClient, fromSearchMessage, toSearchParams } =
   await import("./anthropic-search");
 
 const request = {
@@ -40,8 +40,16 @@ describe("the search request", () => {
   it("sends one plain question with only the web search tool, capped", () => {
     expect(params.messages).toEqual([{ role: "user", content: request.input }]);
     expect(params.tools).toEqual([
-      { type: "web_search_20250305", name: "web_search", max_uses: 2 },
+      {
+        type: "web_search_20250305",
+        name: "web_search",
+        max_uses: 2,
+        blocked_domains: BLOCKED_DOMAINS,
+      },
     ]);
+    expect(BLOCKED_DOMAINS).toEqual(
+      expect.arrayContaining(["reddit.com", "linkedin.com", "producthunt.com"]),
+    );
     expect(Object.keys(params).sort()).toEqual([
       "max_tokens",
       "messages",
@@ -85,21 +93,18 @@ describe("the search reply", () => {
     expect(JSON.stringify(reply)).not.toContain("the page's own words");
   });
 
-  it("falls back to the pages the search found when nothing was cited", () => {
+  it("reports no citations when the answer cited nothing, whatever the search returned", () => {
     const reply = fromSearchMessage(
       message([
         {
           type: "web_search_tool_result",
           tool_use_id: "s1",
-          content: [
-            { type: "web_search_result", url: "https://found.example/a", title: "A" },
-            { type: "web_search_result", url: "https://found.example/a", title: "A" },
-          ],
+          content: [{ type: "web_search_result", url: "https://found.example/a", title: "A" }],
         },
         { type: "text", text: "Answer.", citations: null },
       ]),
     );
-    expect(reply.citations).toEqual(["https://found.example/a"]);
+    expect(reply.citations).toEqual([]);
   });
 
   it("counts server tool uses when the usage block has no count, and treats pause_turn as an answer", () => {

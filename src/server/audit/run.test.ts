@@ -83,6 +83,7 @@ async function setup(
     clock: { now: () => NOW },
     nowMs: opts.nowMs ?? (() => 0),
     appUrl: "https://app.example.test",
+    maySpend: async () => true,
   };
   return { deps, store, engine, client, sent, token: created.token };
 }

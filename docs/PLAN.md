@@ -1006,9 +1006,10 @@ schema, jsonSchema, maxTokens })`. `system` is a list of blocks; blocks marked `
   one file, `src/server/llm/anthropic-search.ts`, behind `Llm.searchAnswer()` (one try, at most 2 searches a
   question, each search priced into `llm_usage` at `WEB_SEARCH_USD`), and the audit has its own daily dollar
   cap (`AI_AUDIT_DAILY_USD`). The scan below still flags it everywhere else, and every other tool anywhere.
-- No other server tools in v1: no web search, web fetch, code execution, computer use, bash, text editor, memory,
+- No other server tools in v1: no web fetch, code execution, computer use, bash, text editor, memory,
   tool search or MCP. Every call is a plain request with our own input. A static scan of `src/`, `scripts/`
-  and `eval/` fails on any tool `type` ending in an 8-digit date (`web_search_20260209` and the rest), on
+  and `eval/` fails on any tool `type` ending in an 8-digit date (`web_search_20260209` and the rest; the one
+  allowed `web_search_<date>` is in `WEB_SEARCH_FILE` alone), on
   `mcp_servers` and `mcp_toolset`, on the Agent SDK tool names `WebSearch` and `WebFetch`, on any import
   of `@anthropic-ai/claude-agent-sdk`, and on a `tools`, `tool_choice` or `container` property in any file
   that imports the Anthropic SDK (part of `compliance:hosts`). Adding the Agent SDK to
@@ -1516,50 +1517,50 @@ Claude Code cloud environment for the build session (F12), so tests that need a 
 into the session, and Stripe stays in test mode. Never commit values; `.env.local` is for local work and is
 git-ignored.
 
-| Variable                                     | Value                                                                                                 | Vercel   | Session                 | Used from |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------- | ----------------------- | --------- |
-| `NEXT_PUBLIC_SITE_URL`                       | production URL, `https://...` (no trailing slash)                                                     | yes      | `http://localhost:3000` | now       |
-| `NEXT_PUBLIC_SUPABASE_URL`                   | `https://hoqbflkszzoojdswbrgy.supabase.co`                                                            | yes      | dev                     | now       |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`       | `sb_publishable_...`                                                                                  | yes      | dev                     | now       |
-| `SUPABASE_SECRET_KEY`                        | `sb_secret_...` (server only)                                                                         | yes      | dev                     | now       |
-| `STRIPE_SECRET_KEY`                          | `sk_test_...` until the live switch                                                                   | yes      | yes                     | now       |
-| `STRIPE_WEBHOOK_SECRET`                      | `whsec_...` from the endpoint (F11)                                                                   | yes      | yes                     | now       |
-| `STRIPE_PRICE_ID`                            | `price_...`                                                                                           | yes      | yes                     | now       |
-| `STRIPE_MANAGED_PAYMENTS`                    | `true`                                                                                                | yes      | yes                     | now       |
-| `BILLING_LIVE_ENABLED`                       | `false` (founder only)                                                                                | yes      | no                      | now       |
-| `RESEND_API_KEY`                             | `re_...`                                                                                              | yes      | optional                | now       |
-| `EMAIL_FROM`                                 | `AskedFor <hello@your-domain>`                                                                        | yes      | optional                | now       |
-| `CRON_SECRET`                                | 32 or more random characters                                                                          | yes      | yes                     | now       |
-| `ANTHROPIC_API_KEY`                          | from the Anthropic Console                                                                            | yes      | yes                     | M2        |
-| `AUTHOR_HASH_PEPPER`                         | 32 or more random characters; never rotate                                                            | yes      | dev                     | M3        |
-| `APP_HMAC_SECRET`                            | 32 or more random characters                                                                          | yes      | dev                     | M3        |
-| `SOURCE_HACKERNEWS_ENABLED`                  | `true` when M3 ships                                                                                  | yes      | no                      | M3        |
-| `SOURCE_BLUESKY_ENABLED`                     | `true` after F7                                                                                       | yes      | no                      | M3        |
-| `BLUESKY_IDENTIFIER`, `BLUESKY_APP_PASSWORD` | the AskedFor account and its app password                                                             | yes      | optional                | M3        |
-| `SOURCE_REDDIT_ENABLED`                      | `true` after F8 and the DPA                                                                           | yes      | no                      | M3        |
-| `REDDIT_PROVIDER`                            | `brightdata`                                                                                          | yes      | no                      | M3        |
-| `BRIGHTDATA_API_TOKEN`                       | from Bright Data                                                                                      | yes      | no                      | M3        |
-| `BRIGHTDATA_REDDIT_DATASET_ID`               | `gd_...` (confirm in the dashboard)                                                                   | yes      | no                      | M3        |
-| `BRIGHTDATA_COST_PER_1K`                     | `1.50` (your actual rate)                                                                             | yes      | no                      | M3        |
-| `BRIGHTDATA_MONTHLY_RECORD_CAP`              | `20000`                                                                                               | yes      | no                      | M3        |
-| `BRIGHTDATA_DPA_SIGNED_ON`                   | the date the DPA, transfer mechanism and DPIA were done (2.1.7); production refuses Reddit without it | yes      | no                      | M3        |
-| `REDDIT_DAILY_RECORDS_PER_PRODUCT`           | `120`                                                                                                 | yes      | no                      | M3        |
-| `REDDIT_DELETION_RECHECK`                    | `true`                                                                                                | yes      | no                      | M3        |
-| `REDDIT_NSFW_FIELD_OPTIONAL`                 | unset (fails closed); `true` in production per the founder, 26 Nov 2026 (7.7)                         | yes      | no                      | M3        |
-| `SOURCE_X_ENABLED`                           | `false`                                                                                               | yes      | no                      | M3        |
-| `X_BEARER_TOKEN`                             | only if you turn X on (F18)                                                                           | optional | no                      | M3        |
-| `X_DAILY_READS_PER_PRODUCT`                  | `0`                                                                                                   | yes      | no                      | M3        |
-| `REPLY_DRAFTS_DAILY_CAP`                     | `10` (suggested replies per product per platform per UTC day, 1 to 100)                               | optional | no                      | now       |
-| `REPLY_DRAFTS_MONTHLY_USD`                   | `1.50` (dollars a product may spend on suggested replies a month, 0.1 to 50)                          | optional | no                      | now       |
-| `AI_AUDIT_ENABLED`                           | `0` (the free AI audit; also needs ANTHROPIC_API_KEY, its engine is Claude with web search)           | optional | no                      | now       |
-| `AI_AUDIT_PER_IP_DAILY`                      | `3` (audits per IP hash per UTC day, 1 to 20)                                                         | optional | no                      | now       |
-| `AI_AUDIT_PER_EMAIL_DAILY`                   | `2` (audits per email per UTC day, 1 to 20)                                                           | optional | no                      | now       |
-| `AI_AUDIT_DAILY_CAP`                         | `40` (audits a day for the whole site, 1 to 1000)                                                     | optional | no                      | now       |
-| `AI_AUDIT_DAILY_USD`                         | `8` (dollars the audit may spend a UTC day, 0 to 1000)                                                | optional | no                      | now       |
-| `LLM_MONTHLY_USD_CAP_PER_PRODUCT`            | `3`                                                                                                   | yes      | no                      | M2        |
-| `LLM_DAILY_USD_CAP`                          | `25`                                                                                                  | yes      | no                      | M2        |
-| `PREVIEW_DAILY_CAP`                          | `200`                                                                                                 | yes      | no                      | M9        |
-| `SIGNUP_ALLOWLIST`                           | comma-separated emails allowed to sign in before launch (12.10)                                       | yes      | dev                     | M1        |
+| Variable                                     | Value                                                                                                                                            | Vercel   | Session                 | Used from |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ----------------------- | --------- |
+| `NEXT_PUBLIC_SITE_URL`                       | production URL, `https://...` (no trailing slash)                                                                                                | yes      | `http://localhost:3000` | now       |
+| `NEXT_PUBLIC_SUPABASE_URL`                   | `https://hoqbflkszzoojdswbrgy.supabase.co`                                                                                                       | yes      | dev                     | now       |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`       | `sb_publishable_...`                                                                                                                             | yes      | dev                     | now       |
+| `SUPABASE_SECRET_KEY`                        | `sb_secret_...` (server only)                                                                                                                    | yes      | dev                     | now       |
+| `STRIPE_SECRET_KEY`                          | `sk_test_...` until the live switch                                                                                                              | yes      | yes                     | now       |
+| `STRIPE_WEBHOOK_SECRET`                      | `whsec_...` from the endpoint (F11)                                                                                                              | yes      | yes                     | now       |
+| `STRIPE_PRICE_ID`                            | `price_...`                                                                                                                                      | yes      | yes                     | now       |
+| `STRIPE_MANAGED_PAYMENTS`                    | `true`                                                                                                                                           | yes      | yes                     | now       |
+| `BILLING_LIVE_ENABLED`                       | `false` (founder only)                                                                                                                           | yes      | no                      | now       |
+| `RESEND_API_KEY`                             | `re_...`                                                                                                                                         | yes      | optional                | now       |
+| `EMAIL_FROM`                                 | `AskedFor <hello@your-domain>`                                                                                                                   | yes      | optional                | now       |
+| `CRON_SECRET`                                | 32 or more random characters                                                                                                                     | yes      | yes                     | now       |
+| `ANTHROPIC_API_KEY`                          | from the Anthropic Console                                                                                                                       | yes      | yes                     | M2        |
+| `AUTHOR_HASH_PEPPER`                         | 32 or more random characters; never rotate                                                                                                       | yes      | dev                     | M3        |
+| `APP_HMAC_SECRET`                            | 32 or more random characters                                                                                                                     | yes      | dev                     | M3        |
+| `SOURCE_HACKERNEWS_ENABLED`                  | `true` when M3 ships                                                                                                                             | yes      | no                      | M3        |
+| `SOURCE_BLUESKY_ENABLED`                     | `true` after F7                                                                                                                                  | yes      | no                      | M3        |
+| `BLUESKY_IDENTIFIER`, `BLUESKY_APP_PASSWORD` | the AskedFor account and its app password                                                                                                        | yes      | optional                | M3        |
+| `SOURCE_REDDIT_ENABLED`                      | `true` after F8 and the DPA                                                                                                                      | yes      | no                      | M3        |
+| `REDDIT_PROVIDER`                            | `brightdata`                                                                                                                                     | yes      | no                      | M3        |
+| `BRIGHTDATA_API_TOKEN`                       | from Bright Data                                                                                                                                 | yes      | no                      | M3        |
+| `BRIGHTDATA_REDDIT_DATASET_ID`               | `gd_...` (confirm in the dashboard)                                                                                                              | yes      | no                      | M3        |
+| `BRIGHTDATA_COST_PER_1K`                     | `1.50` (your actual rate)                                                                                                                        | yes      | no                      | M3        |
+| `BRIGHTDATA_MONTHLY_RECORD_CAP`              | `20000`                                                                                                                                          | yes      | no                      | M3        |
+| `BRIGHTDATA_DPA_SIGNED_ON`                   | the date the DPA, transfer mechanism and DPIA were done (2.1.7); production refuses Reddit without it                                            | yes      | no                      | M3        |
+| `REDDIT_DAILY_RECORDS_PER_PRODUCT`           | `120`                                                                                                                                            | yes      | no                      | M3        |
+| `REDDIT_DELETION_RECHECK`                    | `true`                                                                                                                                           | yes      | no                      | M3        |
+| `REDDIT_NSFW_FIELD_OPTIONAL`                 | unset (fails closed); `true` in production per the founder, 26 Nov 2026 (7.7)                                                                    | yes      | no                      | M3        |
+| `SOURCE_X_ENABLED`                           | `false`                                                                                                                                          | yes      | no                      | M3        |
+| `X_BEARER_TOKEN`                             | only if you turn X on (F18)                                                                                                                      | optional | no                      | M3        |
+| `X_DAILY_READS_PER_PRODUCT`                  | `0`                                                                                                                                              | yes      | no                      | M3        |
+| `REPLY_DRAFTS_DAILY_CAP`                     | `10` (suggested replies per product per platform per UTC day, 1 to 100)                                                                          | optional | no                      | now       |
+| `REPLY_DRAFTS_MONTHLY_USD`                   | `1.50` (dollars a product may spend on suggested replies a month, 0.1 to 50)                                                                     | optional | no                      | now       |
+| `AI_AUDIT_ENABLED`                           | `0` (the free AI audit; also needs ANTHROPIC_API_KEY, its engine is Claude with web search)                                                      | optional | no                      | now       |
+| `AI_AUDIT_PER_IP_DAILY`                      | `3` (audits per IP hash per UTC day, 1 to 20)                                                                                                    | optional | no                      | now       |
+| `AI_AUDIT_PER_EMAIL_DAILY`                   | `2` (audits per email per UTC day, 1 to 20)                                                                                                      | optional | no                      | now       |
+| `AI_AUDIT_DAILY_CAP`                         | `40` (audits a day for the whole site, 1 to 1000)                                                                                                | optional | no                      | now       |
+| `AI_AUDIT_DAILY_USD`                         | `8` (dollars the audit may spend a UTC day, above 0 to 1000; a soft cap checked when a run starts, the shared LLM_DAILY_USD_CAP is the hard one) | optional | no                      | now       |
+| `LLM_MONTHLY_USD_CAP_PER_PRODUCT`            | `3`                                                                                                                                              | yes      | no                      | M2        |
+| `LLM_DAILY_USD_CAP`                          | `25`                                                                                                                                             | yes      | no                      | M2        |
+| `PREVIEW_DAILY_CAP`                          | `200`                                                                                                                                            | yes      | no                      | M9        |
+| `SIGNUP_ALLOWLIST`                           | comma-separated emails allowed to sign in before launch (12.10)                                                                                  | yes      | dev                     | M1        |
 
 Link-source kill switches (`SOURCE_REDDIT_LINKS_ENABLED`, `SOURCE_X_LINKS_ENABLED` and the rest) default on
 and need no value. `.env.example` lists every variable above with a placeholder.

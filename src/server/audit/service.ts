@@ -93,8 +93,7 @@ export async function startRun(
 ): Promise<RunStartResult> {
   if (!deps.run) return { ok: false, error: "closed" };
   // The audit's own daily dollars: out of them, it is closed until tomorrow.
-  if (deps.run.maySpend && !(await deps.run.maySpend().catch(() => false)))
-    return { ok: false, error: "closed" };
+  if (!(await deps.run.maySpend().catch(() => false))) return { ok: false, error: "closed" };
   const row = await deps.run.store.load(token).catch(() => null);
   if (!row) return { ok: false, error: "not_found" };
   if (row.status !== "draft") return { ok: false, error: "already_started" };
