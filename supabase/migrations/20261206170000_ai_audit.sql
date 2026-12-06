@@ -22,7 +22,14 @@ create table public.ai_audits (
   status text not null default 'draft' check (status in ('draft', 'running', 'done', 'failed')),
   questions jsonb not null default '[]'::jsonb
     check (jsonb_typeof(questions) = 'array' and jsonb_array_length(questions) <= 15),
-  result jsonb check (result is null or (jsonb_typeof(result) = 'object' and pg_column_size(result) < 100000)),
+  -- A report has these keys and no others, so an engine's answer text has no place to go.
+  result jsonb check (
+    result is null
+    or (jsonb_typeof(result) = 'object'
+        and pg_column_size(result) < 100000
+        and (result - 'engine' - 'runDate' - 'note' - 'brand' - 'questionCount' - 'answered'
+                    - 'brandNamedIn' - 'brands' - 'perQuestion' - 'sources') = '{}'::jsonb)
+  ),
   run_at timestamptz,
   ip_hash text not null,
   created_at timestamptz not null default now(),

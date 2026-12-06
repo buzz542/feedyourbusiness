@@ -120,7 +120,16 @@ const asCounts = (value: unknown): Record<string, number> =>
 /** The daily purge: purge_expired, then the free audit's own retention (audits 30 days, cache 7). */
 export async function purgeExpired(db: AdminClient, now: Date): Promise<Record<string, number>> {
   const at = now.toISOString();
-  const counts = asCounts(must(await db.rpc("purge_expired", { p_now: at })));
-  const audits = asCounts(must(await db.rpc("purge_ai_audits", { p_now: at })));
+  // Independent: one failing must not stop the other from deleting what it should.
+  const [expired, audited] = await Promise.allSettled([
+    db.rpc("purge_expired", { p_now: at }),
+    db.rpc("purge_ai_audits", { p_now: at }),
+  ]);
+  const counts = expired.status === "fulfilled" ? asCounts(must(expired.value)) : null;
+  const audits = audited.status === "fulfilled" ? asCounts(must(audited.value)) : null;
+  if (!counts || !audits) {
+    const failed = !counts ? expired : audited;
+    throw failed.status === "rejected" ? failed.reason : new Error("purge failed");
+  }
   return { ...counts, ...audits };
 }

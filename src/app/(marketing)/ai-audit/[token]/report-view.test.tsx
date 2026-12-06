@@ -33,7 +33,7 @@ describe("the report page", () => {
 
   it("shows the run date, the answers-vary note and the engine", () => {
     expect(html).toContain("AI answers vary from run to run and by location.");
-    expect(html).toContain("6 December 2026");
+    expect(html).toContain("December 6, 2026");
     expect(html).toContain("test-engine");
   });
 

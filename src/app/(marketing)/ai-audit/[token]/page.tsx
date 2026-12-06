@@ -76,7 +76,8 @@ export default async function Page({ params }: { params: Promise<{ token: string
 
       {status === "failed" ? (
         <p role="status" className="rounded-xl border border-rule p-4">
-          The audit could not get enough answers, so there is no report. Nothing was kept from it.{" "}
+          The audit could not get enough answers, so there is no report. Your site address, email
+          and questions are deleted after 30 days.{" "}
           <Link href="/ai-audit" className="underline">
             Start a new audit
           </Link>

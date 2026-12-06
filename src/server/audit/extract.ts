@@ -42,13 +42,19 @@ export function cleanBrands(raw: readonly string[]): string[] {
   return out;
 }
 
-/** Brand names per answer id. Answers the model skipped come back with no brands. */
+/**
+ * Brand names per answer id, for the ids the model returned. An id it skipped is missing from the
+ * map, so the caller treats that answer as unread: an empty list means "it named none", never "the
+ * model did not look".
+ */
 export async function extractBrands(
   llm: Llm,
   answers: readonly { id: number; text: string }[],
+  deadlineMs = 30_000,
 ): Promise<Map<number, string[]>> {
-  const out = new Map<number, string[]>(answers.map((a) => [a.id, []]));
+  const out = new Map<number, string[]>();
   if (answers.length === 0) return out;
+  const wanted = new Set(answers.map((a) => a.id));
   const result = await llm.callStructured({
     task: "audit",
     productId: null,
@@ -60,8 +66,9 @@ export async function extractBrands(
     schema: Extracted,
     maxTokens: 3_000,
     effort: "low",
-    deadlineMs: 30_000,
+    deadlineMs,
   });
-  for (const row of result.answers) if (out.has(row.id)) out.set(row.id, cleanBrands(row.brands));
+  for (const row of result.answers)
+    if (wanted.has(row.id)) out.set(row.id, cleanBrands(row.brands));
   return out;
 }

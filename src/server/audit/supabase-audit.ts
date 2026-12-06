@@ -96,7 +96,7 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
     },
 
     async finish(token, report, now) {
-      must(
+      const rows = must(
         await db
           .from("ai_audits")
           .update({
@@ -104,12 +104,23 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
             result: report as unknown as Json,
             run_at: now.toISOString(),
           })
-          .eq("token", token),
+          .eq("token", token)
+          .eq("status", "running")
+          .select("id"),
       );
+      return (rows?.length ?? 0) === 1;
     },
 
     async fail(token) {
-      must(await db.from("ai_audits").update({ status: "failed" }).eq("token", token));
+      const rows = must(
+        await db
+          .from("ai_audits")
+          .update({ status: "failed" })
+          .eq("token", token)
+          .eq("status", "running")
+          .select("id"),
+      );
+      return (rows?.length ?? 0) === 1;
     },
 
     async remove(token) {

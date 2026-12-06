@@ -16,12 +16,13 @@ export class FakeEngine implements AnswerEngine {
     private readonly answer: (
       question: string,
       index: number,
+      signal?: AbortSignal,
     ) => EngineAnswer | Promise<EngineAnswer>,
   ) {}
-  async ask(question: string): Promise<EngineAnswer> {
+  async ask(question: string, signal?: AbortSignal): Promise<EngineAnswer> {
     const index = this.asked.length;
     this.asked.push(question);
-    return this.answer(question, index);
+    return this.answer(question, index, signal);
   }
 }
 
@@ -63,11 +64,15 @@ export class MemoryAuditStore implements AuditStore {
   }
   async finish(token: string, report: AuditReport, now: Date) {
     const row = this.rows.get(token);
-    if (row) this.rows.set(token, { ...row, status: "done", result: report, runAt: now });
+    if (!row || row.status !== "running") return false;
+    this.rows.set(token, { ...row, status: "done", result: report, runAt: now });
+    return true;
   }
   async fail(token: string) {
     const row = this.rows.get(token);
-    if (row) this.rows.set(token, { ...row, status: "failed" });
+    if (!row || row.status !== "running") return false;
+    this.rows.set(token, { ...row, status: "failed" });
+    return true;
   }
   async remove(token: string) {
     return this.rows.delete(token);

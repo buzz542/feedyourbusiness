@@ -65,10 +65,10 @@ export function fromModel(raw: readonly string[]): string[] {
 
 const TLD = /\.([a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
 const MAX_URL_CHARS = 300;
+const PROFILE_PATH = /^\/(in|u|user|users|profile|people|pub|@[^/]*)(\/|$)/i;
 
 /**
- * A cited link as we keep it: http or https, a real host name (never an address, localhost or an
- * internal name), no credentials, no query and no fragment. Null for anything else.
+ * A cited link as we keep it: http or https, a real host name (never an address or localhost), no credentials, no query and no fragment. Null for anything else.
  */
 export function cleanCitation(raw: string): string | null {
   let url: URL;
@@ -79,8 +79,11 @@ export function cleanCitation(raw: string): string | null {
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
   const host = url.hostname.toLowerCase();
-  // The last label must be letters, so an address (v4 or v6) and an internal name never pass.
+  // The last label must be letters, so an address (v4 or v6) never passes. Nothing here is ever
+  // fetched, so a name like "host.internal" is only text; it cannot reach anything.
   if (host === "localhost" || !TLD.test(host)) return null;
+  // A link into a person's profile would keep a handle: show the site, not the person.
+  if (PROFILE_PATH.test(url.pathname)) return null;
   url.username = "";
   url.password = "";
   url.search = "";
@@ -115,6 +118,8 @@ export function matchesBrand(candidate: string, brand: string, domain: string): 
   if (alnum(candidate) === alnum(brand) || alnum(candidate) === alnum(domain)) return true;
   const own = tokens(brand);
   const theirs = tokens(candidate);
+  // "Go" must not match "Go Daddy": a one short word name matches only itself or its domain.
+  if (own.length === 1 && own[0]!.length <= 4) return false;
   return own.length > 0 && theirs.length >= own.length && own.every((t, i) => theirs[i] === t);
 }
 
@@ -164,7 +169,7 @@ const MONTHS = [
 /** "2026-12-02" as "2 December 2026". */
 export function formatRunDate(runDate: string): string {
   const [y, m, d] = runDate.split("-").map(Number);
-  return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`;
+  return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
 }
 
 /** The line every report carries: one run, on this date, and answers change. */

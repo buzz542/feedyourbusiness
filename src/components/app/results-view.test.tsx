@@ -65,7 +65,7 @@ describe("the Results tab", () => {
   it("says what it cannot know, and that suggested replies carry no link", () => {
     expect(html).toContain("no cookie, no address, no browser");
     expect(html).toContain("the same person visiting twice counts twice");
-    expect(html).toContain("Suggested replies never contain a link");
+    expect(html).not.toContain("where the community allows it");
     expect(html).toContain("We do not convert it");
   });
 

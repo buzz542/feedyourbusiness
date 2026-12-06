@@ -84,6 +84,15 @@ describe("the /go redirect", () => {
     log.mockRestore();
   });
 
+  it("refuses a stored destination whose host a browser would read differently", async () => {
+    const { handle } = setup({
+      destination: "https://evil.test\\.ledgerly.com/",
+      platform: null,
+      code: "abcdef0123",
+    });
+    expect((await handle(request(), "abcdef0123")).status).toBe(404);
+  });
+
   it("refuses to redirect off the site if a stored destination is not https", async () => {
     const { handle } = setup({
       destination: "javascript:alert(1)",

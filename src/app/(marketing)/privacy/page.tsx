@@ -105,13 +105,14 @@ export default function Page() {
           pages it names. Anthropic also reads each answer to pick out brand names. We keep your
           site address, your email, your questions and a report of brand names and cited links for
           30 days, then delete them. We never keep the answers themselves, and we never open the
-          pages they cite.
+          pages they cite. To avoid paying twice for the same question, we keep the brand names and
+          links an answer gave, with no link to you, for 7 days, even if you delete your report.
         </p>
         <p>
-          If you make a tracked link, we count its clicks by day and keep nothing about the visitor:
-          no cookie, no address and no browser details. If you mark a customer, we keep the mark and
-          any revenue you enter, never a name or an email. Both stay until you delete them or delete
-          your account.
+          If you make a tracked link, we count its clicks by day and do not store anything about the
+          visitor: no cookie, no address and no browser details. If you mark a customer, we keep the
+          mark and any revenue you enter, never a name or an email. Both stay until you delete them
+          or delete your account.
         </p>
         <p>
           We record a few actions in our own database to see how FeedYourBusiness is used, with no

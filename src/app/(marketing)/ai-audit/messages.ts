@@ -20,6 +20,6 @@ export const RUN_ERRORS: Record<string, string> = {
   invalid:
     "Each question needs 12 to 200 characters and no links, email addresses or handles. Check each line.",
   failed:
-    "The audit could not get enough answers this time. Nothing was saved. Try again with a new audit.",
+    "The audit could not get enough answers this time, so there is no report. Your site address, email and questions are deleted after 30 days. Try again with a new audit.",
   unavailable: "Something went wrong. Please try again in a minute.",
 };

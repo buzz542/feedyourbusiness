@@ -197,9 +197,23 @@ describe("questions and the report", () => {
       ),
     ).rejects.toThrow();
     await db.query(
-      "update public.ai_audits set status = 'done', brand = 'X', questions = $2::jsonb, result = '{\"ok\":true}'::jsonb, run_at = now() where token = $1",
+      "update public.ai_audits set status = 'done', brand = 'X', questions = $2::jsonb, result = '{\"answered\":10}'::jsonb, run_at = now() where token = $1",
       [made.token, JSON.stringify(questions(10))],
     );
+  });
+
+  it("refuses a report with a key other than the report's own, such as answer text", async () => {
+    const made = await create();
+    await expect(
+      db.query("update public.ai_audits set result = $2::jsonb where token = $1", [
+        made.token,
+        JSON.stringify({ answered: 10, answerText: "the engine said..." }),
+      ]),
+    ).rejects.toThrow();
+    await db.query("update public.ai_audits set result = $2::jsonb where token = $1", [
+      made.token,
+      JSON.stringify({ answered: 10, brands: [], sources: [] }),
+    ]);
   });
 
   it("refuses an oversized report", async () => {

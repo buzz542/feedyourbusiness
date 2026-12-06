@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { checkDestination, countsAsVisit, isCode, shortLink, withUtm } from "./links";
+import {
+  checkDestination,
+  countsAsVisit,
+  isCode,
+  isSafeDestination,
+  shortLink,
+  withUtm,
+} from "./links";
 
 describe("a destination", () => {
   const site = "https://www.ledgerly.com/";
@@ -88,4 +95,23 @@ describe("which visits are counted", () => {
     ["a prefetch", { ...ok, headers: new Headers({ "sec-purpose": "prefetch" }) }],
     ["an old prefetch header", { ...ok, headers: new Headers({ purpose: "prefetch" }) }],
   ])("does not count %s", (_n, visit) => expect(countsAsVisit(visit)).toBe(false));
+});
+
+describe("following a stored destination", () => {
+  it("follows a plain https host", () => {
+    expect(isSafeDestination("https://ledgerly.com/pricing?x=1")).toBe(true);
+    expect(isSafeDestination("https://docs.Ledgerly.com/")).toBe(true);
+  });
+
+  it.each([
+    "https://evil.test\\.ledgerly.com/",
+    "https://evil.test .ledgerly.com/",
+    "https://evil%2Etest.ledgerly.com/",
+    "https://user@ledgerly.com/",
+    "https://ledgerly.com:8443/",
+    "http://ledgerly.com/",
+    "javascript:alert(1)",
+    "https:///ledgerly.com",
+    "",
+  ])("refuses %s", (d) => expect(isSafeDestination(d)).toBe(false));
 });

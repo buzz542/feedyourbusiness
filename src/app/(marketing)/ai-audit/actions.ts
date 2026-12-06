@@ -68,7 +68,7 @@ export async function runAuditAction(
           .map((q) => String(q).slice(0, 400)),
       },
     );
-    revalidatePath(`/ai-audit/${token}`);
+    if (/^[0-9a-f]{64}$/.test(token)) revalidatePath(`/ai-audit/${token}`);
     if (!result.ok) return result;
     return result.outcome === "done" ? { ok: true } : { ok: false, error: "failed" };
   } catch (error) {
@@ -79,6 +79,6 @@ export async function runAuditAction(
 
 export async function deleteAuditAction(token: string): Promise<{ ok: boolean }> {
   const ok = await deleteAudit(auditStore(), String(token));
-  revalidatePath(`/ai-audit/${token}`);
+  if (/^[0-9a-f]{64}$/.test(String(token))) revalidatePath(`/ai-audit/${token}`);
   return { ok };
 }

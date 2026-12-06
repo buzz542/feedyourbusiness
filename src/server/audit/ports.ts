@@ -15,8 +15,11 @@ export interface EngineAnswer {
 export interface AnswerEngine {
   /** A short stable name (it is part of the cache key and shown on the report). */
   readonly id: string;
-  /** One buyer question, asked as a plain search. Throws when the engine fails. */
-  ask(question: string): Promise<EngineAnswer>;
+  /**
+   * One buyer question, asked as a plain search. Throws when the engine fails. The signal fires when
+   * the run's time budget for this question is spent; an adapter passes it to its HTTP client.
+   */
+  ask(question: string, signal?: AbortSignal): Promise<EngineAnswer>;
 }
 
 export type AuditStatus = "draft" | "running" | "done" | "failed";
@@ -57,8 +60,10 @@ export interface AuditStore {
   saveDraft(token: string, draft: { brand: string; questions: string[] }): Promise<void>;
   /** draft to running, once: true only for the call that made the change. */
   claim(token: string, brand: string, questions: string[], now: Date): Promise<boolean>;
-  finish(token: string, report: AuditReport, now: Date): Promise<void>;
-  fail(token: string): Promise<void>;
+  /** running to done. False when the audit is gone or no longer running (deleted mid-run). */
+  finish(token: string, report: AuditReport, now: Date): Promise<boolean>;
+  /** running to failed. False when it was not running. */
+  fail(token: string): Promise<boolean>;
   /** The visitor deletes their audit now. */
   remove(token: string): Promise<boolean>;
   cacheGet(hashes: string[], engine: string, since: Date): Promise<Map<string, CachedAnswer>>;

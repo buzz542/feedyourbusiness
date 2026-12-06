@@ -1,4 +1,4 @@
-import { countsAsVisit, isCode, withUtm } from "./links";
+import { countsAsVisit, isCode, isSafeDestination, withUtm } from "./links";
 
 /**
  * The redirect behind /go/<code>. Thin on purpose: it asks the database for the destination (and,
@@ -15,9 +15,6 @@ export interface GoDeps {
   ): Promise<{ destination: string; platform: string | null; code: string } | null>;
   clock: { now: () => Date };
 }
-
-/** A stored destination is always https; anything else is never followed. */
-const HTTPS = /^https:\/\//;
 
 const plain = (status: number, body: string) =>
   new Response(body, {
@@ -40,7 +37,7 @@ export function createGoHandler(deps: GoDeps) {
       console.error(`[go] lookup failed: ${error instanceof Error ? error.name : "Error"}`);
       return plain(503, "Try again in a minute");
     }
-    if (!found || !HTTPS.test(found.destination)) return plain(404, "Not found");
+    if (!found || !isSafeDestination(found.destination)) return plain(404, "Not found");
     return new Response(null, {
       status: 302,
       headers: {

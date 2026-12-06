@@ -94,8 +94,7 @@ export function ResultsView({
           <p className="mt-1 max-w-prose text-sm text-muted">
             A tracked link sends people to your site with UTM tags (source, medium, campaign and the
             link&apos;s code), so your own analytics can see where they came from. We count each
-            click and nothing else about the visitor: no cookie, no address, no browser. Suggested
-            replies never contain a link, so add one yourself where the community allows it.
+            click and nothing else about the visitor: no cookie, no address, no browser.
           </p>
         </div>
         <NewLinkForm create={createLink} />
@@ -145,8 +144,8 @@ export function ResultsView({
         </h2>
         <ul className="max-w-prose list-disc space-y-1 pl-5 text-sm text-muted">
           <li>
-            A click is a visit by a browser. Crawlers and link previews are not counted, but the
-            same person visiting twice counts twice.
+            A click is a visit by a browser. Most crawlers and link previews are not counted, but
+            some get through, and the same person visiting twice counts twice.
           </li>
           <li>
             A customer is counted only when you mark it. People who found you from a reply but never

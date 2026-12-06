@@ -180,7 +180,7 @@ describe("the report", () => {
     expect(old.runDate).toBe("2026-12-02");
     expect(old.note).toBe(answersVaryNote("2026-12-02"));
     expect(old.note).toMatch(/vary/i);
-    expect(old.note).toMatch(/2 December 2026/);
+    expect(old.note).toMatch(/December 2, 2026/);
     expect(old.note).toMatch(/not a ranking/i);
   });
 
@@ -201,5 +201,24 @@ describe("the report", () => {
       ].sort(),
     );
     expect(json).not.toMatch(/author|handle|excerpt/i);
+  });
+});
+
+describe("profile links and short brand names", () => {
+  it("drops a cited link into a person's profile, keeps an ordinary page", () => {
+    for (const bad of [
+      "https://www.reddit.com/user/someone",
+      "https://www.linkedin.com/in/someone",
+      "https://x.com/@someone",
+      "https://example.org/u/someone/",
+    ])
+      expect(cleanCitation(bad)).toBeNull();
+    expect(cleanCitation("https://example.org/guide")).toBe("https://example.org/guide");
+  });
+
+  it("does not match a longer name that merely starts with a short brand", () => {
+    expect(matchesBrand("Go Daddy", "Go", "go.example")).toBe(false);
+    expect(matchesBrand("Go", "Go", "go.example")).toBe(true);
+    expect(matchesBrand("Ledgerly Pro", "Ledgerly", "ledgerly.com")).toBe(true);
   });
 });

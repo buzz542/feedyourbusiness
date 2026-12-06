@@ -107,7 +107,7 @@ describe("running an audit", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.to).toBe("maker@example.test");
     expect(sent[0]!.text).toContain(`https://app.example.test/ai-audit/${token}`);
-    expect(sent[0]!.text).toContain("6 December 2026");
+    expect(sent[0]!.text).toContain("December 6, 2026");
   });
 
   it("never fetches a cited link, Reddit included", async () => {
@@ -190,10 +190,72 @@ describe("running an audit", () => {
     });
     const { deps, store, token } = await setup({ engine, nowMs: () => t });
     deps.concurrency = 1;
-    deps.deadlineMs = 60_000;
+    deps.totalMs = 80_000;
     await runAudit(deps, token);
     expect(engine.asked).toHaveLength(6);
     expect((await store.load(token))!.result!.answered).toBe(6);
+  });
+
+  it("gives up on an engine that ignores its abort signal, inside the budget", async () => {
+    const engine = new FakeEngine("test-engine", () => new Promise<never>(() => undefined));
+    const { deps, store, sent, token } = await setup({ engine });
+    deps.askTimeoutMs = 20;
+    const started = Date.now();
+    expect(await runAudit(deps, token)).toBe("failed");
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect((await store.load(token))!.status).toBe("failed");
+    expect(sent).toHaveLength(0);
+  });
+
+  it("hands each ask an abort signal that fires at the timeout", async () => {
+    const seen: AbortSignal[] = [];
+    const engine = new FakeEngine("test-engine", (_q, i, signal) => {
+      if (signal) seen.push(signal);
+      return i < 6 ? { text: "Xero", citations: [] } : new Promise<never>(() => undefined);
+    });
+    const { deps, token } = await setup({ engine });
+    deps.askTimeoutMs = 30;
+    await runAudit(deps, token);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.some((s) => s.aborted)).toBe(true);
+  });
+
+  it("treats an answer the model skipped as unanswered, and does not cache it", async () => {
+    const skipFirst = (req: LlmRequest): LlmReply => {
+      const { answers } = JSON.parse(req.input) as { answers: { id: number }[] };
+      return reply({
+        answers: answers.filter((a) => a.id !== 0).map((a) => ({ id: a.id, brands: ["Xero"] })),
+      });
+    };
+    const { deps, store, token } = await setup({ llm: [skipFirst] });
+    expect(await runAudit(deps, token)).toBe("done");
+    const result = (await store.load(token))!.result!;
+    expect(result.answered).toBe(QUESTIONS.length - 1);
+    expect(result.perQuestion[0]!.answered).toBe(false);
+    expect(store.cache.size).toBe(QUESTIONS.length - 1);
+  });
+
+  it("fails when the model reads too few answers, caching none of them", async () => {
+    const readOne = (req: LlmRequest): LlmReply => {
+      const { answers } = JSON.parse(req.input) as { answers: { id: number }[] };
+      return reply({ answers: answers.slice(0, 1).map((a) => ({ id: a.id, brands: [] })) });
+    };
+    const { deps, store, sent, token } = await setup({ llm: [readOne] });
+    expect(await runAudit(deps, token)).toBe("failed");
+    expect(store.cache.size).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("sends no email when the audit was deleted while it ran", async () => {
+    const engine = new FakeEngine("test-engine", () => ({ text: "Xero", citations: [] }));
+    const { deps, store, sent, token } = await setup({ engine });
+    const real = store.finish.bind(store);
+    store.finish = async (t, r, n) => {
+      await store.remove(t);
+      return real(t, r, n);
+    };
+    expect(await runAudit(deps, token)).toBe("not_running");
+    expect(sent).toHaveLength(0);
   });
 
   it("fails without a report, cache rows or email when brand reading fails", async () => {

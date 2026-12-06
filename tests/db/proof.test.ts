@@ -103,6 +103,12 @@ describe("tracked links", () => {
     ["a host that only ends the same", "https://notalice.example.test/"],
     ["plain http", "http://alice.example.test/"],
     ["a credentials trick", "https://alice.example.test@evil.test/"],
+    ["a backslash host", "https://evil.test\\.alice.example.test/"],
+    ["a space in the host", "https://evil.test .alice.example.test/"],
+    ["a tab in the host", "https://evil.test\t.alice.example.test/"],
+    ["a percent-encoded host", "https://evil%2Etest.alice.example.test/"],
+    ["an underscore host", "https://a_b.alice.example.test/"],
+    ["an empty host", "https:///alice.example.test"],
     ["a javascript link", "javascript:alert(1)"],
     ["a platform", "https://www.reddit.com/r/saas"],
   ])("refuses %s as a destination", async (_n, destination) => {

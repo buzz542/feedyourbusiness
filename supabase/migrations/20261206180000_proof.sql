@@ -1,8 +1,10 @@
 -- Migration `proof` (the founder's brief, 6 Dec 2026: "proof it worked").
 --
 --   1. tracked_links: a short link on FeedYourBusiness that sends a visitor to the user's own site
---      with UTM tags. The destination must be the product's own site (no open redirect). The code
---      is made here, never chosen. At most 50 a product.
+--      with UTM tags. The destination must be on the site the user gave for their product (or a
+--      subdomain), so a link cannot point at an arbitrary host. The product's site is what the user
+--      typed at onboarding: it is not verified, so this narrows the redirect, it does not prove
+--      ownership. The code is made here, never chosen. At most 50 a product.
 --   2. link_clicks: one number per link per day. No row per click: no address, no browser, no
 --      time of day, nothing that could single a visitor out. Written only by record_link_click.
 --   3. customer_marks: "this became a customer", with optional revenue. A mark holds no name, no
@@ -43,8 +45,10 @@ begin
   if v_site is null or v_site = '' then
     raise exception 'a tracked link needs a product with a site' using errcode = 'check_violation';
   end if;
-  if v_authority is null or v_authority ~ '[@:]' then
-    raise exception 'a tracked link cannot carry credentials or a port' using errcode = 'check_violation';
+  -- Letters, digits, dots and hyphens only: no credentials, port, backslash, space, control or
+  -- percent-encoded character, which a browser could read as another host than the one checked here.
+  if v_authority is null or v_authority !~* '^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$' then
+    raise exception 'a tracked link needs a plain host name' using errcode = 'check_violation';
   end if;
   v_host := lower(regexp_replace(v_authority, '^www\.', ''));
   if v_host <> v_site and right(v_host, char_length(v_site) + 1) <> '.' || v_site then

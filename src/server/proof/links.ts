@@ -61,7 +61,7 @@ export function withUtm(destination: string, platform: string | null, code: stri
 }
 
 const NOT_A_PERSON =
-  /bot|crawl|spider|slurp|preview|cardyb|facebookexternalhit|embedly|whatsapp|telegram|discord|slack|curl|wget|python|go-http|java\/|headless|lighthouse|monitor|uptime|validator|fetch|scanner|proxy/i;
+  /bot|crawl|spider|slurp|preview|cardyb|facebookexternalhit|embedly|whatsapp|telegram|discord|slack|curl|wget|python|go-http|java\/|headless|lighthouse|monitor|uptime|validator|scanner/i;
 
 /**
  * Whether a visit counts as a click. Crawlers, link previews, prefetches and tools do not. The
@@ -78,4 +78,23 @@ export function countsAsVisit(visit: {
   for (const name of ["sec-purpose", "purpose", "x-purpose", "x-moz"])
     if (/prefetch|preview/i.test(visit.headers.get(name) ?? "")) return false;
   return true;
+}
+
+const PLAIN_HOST = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i;
+
+/**
+ * True when a stored destination is safe to follow: https, and the host a browser will use is the
+ * plain host written in the address (no backslash, credentials, port or encoding that would make a
+ * browser read another host). The redirect checks this again, so a bad row in the database still
+ * cannot send anyone elsewhere.
+ */
+export function isSafeDestination(destination: string): boolean {
+  const written = /^https:\/\/([^/?#]*)/.exec(destination)?.[1];
+  if (!written || !PLAIN_HOST.test(written)) return false;
+  try {
+    const url = new URL(destination);
+    return url.protocol === "https:" && url.hostname === written.toLowerCase();
+  } catch {
+    return false;
+  }
 }
