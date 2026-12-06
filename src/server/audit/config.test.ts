@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditEnabled, auditLimits } from "./config";
+import { auditDailyUsd, auditEnabled, auditLimits } from "./config";
 
 describe("audit config", () => {
   it("is off unless AI_AUDIT_ENABLED is exactly 1", () => {
@@ -27,5 +27,14 @@ describe("audit config", () => {
       email: 2,
       global: 40,
     });
+  });
+});
+
+describe("the audit's own daily dollars", () => {
+  it("defaults to 8 and takes a sensible override only", () => {
+    expect(auditDailyUsd({})).toBe(8);
+    expect(auditDailyUsd({ AI_AUDIT_DAILY_USD: "3.5" })).toBe(3.5);
+    for (const bad of ["0", "-1", "abc", "5000", ""])
+      expect(auditDailyUsd({ AI_AUDIT_DAILY_USD: bad })).toBe(8);
   });
 });

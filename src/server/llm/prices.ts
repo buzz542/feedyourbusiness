@@ -8,4 +8,7 @@ export const PRICES = {
   "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
 } as const;
 
+/** Anthropic's web search tool, per search, on top of tokens (list price, to be checked on the invoice). */
+export const WEB_SEARCH_USD = 0.01;
+
 export type LlmModel = keyof typeof PRICES;

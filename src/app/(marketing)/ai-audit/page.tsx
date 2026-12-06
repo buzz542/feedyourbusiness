@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Who does AI recommend?",
   description:
-    "A free audit: ask AI search the questions your buyers ask, and see which brands and pages it names.",
+    "A free audit: ask Claude the questions your buyers ask, and see which brands and pages it names.",
   alternates: { canonical: "/ai-audit" },
 };
 
@@ -22,9 +22,10 @@ export default function Page() {
     <article className="space-y-6">
       <h1 className="font-serif text-3xl tracking-tight">Who does AI recommend?</h1>
       <p>
-        Buyers ask AI assistants which product to pick. This free audit asks an AI search engine the
-        questions your buyers might ask, then lists the brands it names and the pages it cites, so
-        you can see whether yours is among them.
+        Buyers ask AI assistants which product to pick. This free audit asks Claude,
+        Anthropic&apos;s AI assistant, with web search on, the questions your buyers might ask. It
+        then lists the brands it names and the pages it cites, so you can see whether yours is among
+        them. It shows what one assistant says, not every AI assistant.
       </p>
       {open ? (
         <>

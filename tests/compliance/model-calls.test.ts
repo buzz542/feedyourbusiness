@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { ENGINE_SYSTEM } from "@/server/audit/claude-engine";
 import { Classification } from "@/server/classify/schema";
 import { CLASSIFY_SYSTEM } from "@/server/classify/prompt";
 import { Draft, DRAFT_SYSTEM } from "@/server/onboarding/draft";
@@ -34,7 +35,7 @@ function files(dir: string, out: string[] = []): string[] {
 /** Files that make a model call (an object literal passed to callStructured) and their tasks. */
 export function modelCalls(sourceFiles: { file: string; text: string }[]) {
   return sourceFiles
-    .filter((f) => /callStructured\(\{/.test(f.text))
+    .filter((f) => /(callStructured|searchAnswer)\(\{/.test(f.text))
     .map((f) => ({
       file: f.file,
       tasks: [...f.text.matchAll(/task:\s*"([a-z_]+)"/g)].map((m) => m[1]!),
@@ -72,6 +73,7 @@ describe("D8: reply text comes only from the checked drafter", () => {
     expect(calls.map((c) => c.file).sort()).toEqual([
       // The free audit reads brand names out of an AI engine's answers and writes buyer
       // questions from the visitor's own site. Neither writes text for anyone to post.
+      "src/server/audit/claude-engine.ts",
       "src/server/audit/extract.ts",
       "src/server/audit/generate.ts",
       "src/server/classify/classifier.ts",
@@ -94,6 +96,19 @@ describe("D8: reply text comes only from the checked drafter", () => {
       { file: "src/server/classify/classifier.ts", text: 'llm.callStructured({ task: "audit" })' },
     ]);
     expect(outside(planted)).toEqual(["src/server/classify/classifier.ts"]);
+  });
+
+  it("lets only the audit's engine use web search, with the audit task", () => {
+    const searching = (files: { file: string; text: string }[]) =>
+      files.filter((f) => /searchAnswer\(\{/.test(f.text)).map((f) => f.file);
+    expect(searching(source).filter((f) => !f.endsWith("llm/llm.ts"))).toEqual([
+      "src/server/audit/claude-engine.ts",
+    ]);
+    const engine = modelCalls(source).find((c) => c.file === "src/server/audit/claude-engine.ts");
+    expect(engine?.tasks).toEqual(["audit"]);
+    expect(
+      searching([{ file: "src/server/classify/classifier.ts", text: "llm.searchAnswer({ x })" }]),
+    ).toEqual(["src/server/classify/classifier.ts"]);
   });
 
   it("checks every drafted reply with checkDraft and never drafts Hacker News", () => {
@@ -132,7 +147,8 @@ describe("D8: reply text comes only from the checked drafter", () => {
   });
 
   it("has no prompt that asks for a reply", () => {
-    for (const prompt of [DRAFT_SYSTEM, CLASSIFY_SYSTEM]) expect(asksForReply(prompt)).toBe(false);
+    for (const prompt of [DRAFT_SYSTEM, CLASSIFY_SYSTEM, ENGINE_SYSTEM])
+      expect(asksForReply(prompt)).toBe(false);
     expect(asksForReply("Then write a short reply the maker can post.")).toBe(true);
     expect(CLASSIFY_SYSTEM).toContain("You never write replies");
   });

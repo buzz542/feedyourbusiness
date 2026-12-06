@@ -101,12 +101,13 @@ export default function Page() {
         </p>
         <p>
           If you run the free AI audit, we send the text of your website to Anthropic to write buyer
-          questions, and the questions you approve to an AI search service to see which brands and
-          pages it names. Anthropic also reads each answer to pick out brand names. We keep your
-          site address, your email, your questions and a report of brand names and cited links for
-          30 days, then delete them. We never keep the answers themselves, and we never open the
-          pages they cite. To avoid paying twice for the same question, we keep the brand names and
-          links an answer gave, with no link to you, for 7 days, even if you delete your report.
+          questions, and the questions you approve to Anthropic as well, whose Claude searches the
+          web to answer them and names the brands and pages it finds. Anthropic also reads each
+          answer to pick out brand names. We keep your site address, your email, your questions and
+          a report of brand names and cited links for 30 days, then delete them. We never keep the
+          answers themselves, and we never open the pages they cite. To avoid paying twice for the
+          same question, we keep the brand names and links an answer gave, with no link to you, for
+          7 days, even if you delete your report.
         </p>
         <p>
           If you make a tracked link, we count its clicks by day and do not store anything about the

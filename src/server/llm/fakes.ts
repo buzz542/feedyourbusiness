@@ -5,6 +5,9 @@ import type {
   LlmReply,
   LlmRequest,
   LlmTask,
+  SearchClient,
+  SearchReply,
+  SearchRequest,
   UsageRow,
   UsageSince,
   UsageStore,
@@ -98,5 +101,19 @@ export class FakeUsageStore implements UsageStore {
         (task === undefined || r.task === task),
     );
     return { calls: rows.length, costUsd: rows.reduce((sum, r) => sum + r.costUsd, 0) };
+  }
+}
+
+/** A search client that answers from a script, recording every request. */
+export class FakeSearchClient implements SearchClient {
+  readonly requests: SearchRequest[] = [];
+  constructor(private readonly replies: (SearchReply | Error)[]) {}
+
+  async search(request: SearchRequest): Promise<SearchReply> {
+    this.requests.push(request);
+    const next = this.replies.shift();
+    if (!next) throw new Error("FakeSearchClient: no reply left");
+    if (next instanceof Error) throw next;
+    return next;
   }
 }

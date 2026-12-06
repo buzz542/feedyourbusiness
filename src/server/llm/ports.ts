@@ -29,6 +29,36 @@ export interface LlmRequest {
   maxRetries: number;
 }
 
+/**
+ * The one server tool we allow (docs/PLAN.md 8.1, changed 6 Dec 2026 on the founder's say): Anthropic's
+ * web search, for the free audit's answer engine only. A plain question in, an answer and the links
+ * it cited out; no JSON schema, no other tool.
+ */
+export interface SearchRequest {
+  model: LlmModel;
+  system: readonly SystemBlock[];
+  input: string;
+  maxTokens: number;
+  /** The most searches the model may run for this one question. */
+  maxSearches: number;
+  timeoutMs: number;
+  signal?: AbortSignal;
+}
+
+export interface SearchReply {
+  stopReason: string;
+  text: string;
+  /** Links the answer cited (or, when it cited none, the pages the search returned). */
+  citations: string[];
+  /** Searches the API ran and bills. */
+  searches: number;
+  usage: TokenUsage;
+}
+
+export interface SearchClient {
+  search(request: SearchRequest): Promise<SearchReply>;
+}
+
 export interface TokenUsage {
   inputTokens: number;
   outputTokens: number;

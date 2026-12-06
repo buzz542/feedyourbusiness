@@ -258,7 +258,7 @@ export function findRemoteFonts(code: string, file: string): Finding[] {
 }
 
 /**
- * No server tools (docs/PLAN.md 8.1): every model call is a plain request with our own input, so
+ * No server tools (docs/PLAN.md 8.1, except web search in `WEB_SEARCH_FILE`): every model call is a plain request with our own input, so
  * nothing the model does can reach the web or run code for us. Reports any tool type with a date
  * suffix (`web_search_20260209`, `code_execution_20260521` and the rest), MCP fields, the Agent
  * SDK's web tools and the Agent SDK itself, and, in a file that imports the Anthropic SDK, any
@@ -268,6 +268,13 @@ const SERVER_TOOL_TYPE = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)*_\d{8}\b/;
 const SERVER_TOOL_NAMES = new Set(["mcp_servers", "mcp_toolset", "WebSearch", "WebFetch"]);
 const TOOL_PROPERTIES = new Set(["tools", "tool_choice", "container"]);
 const AGENT_SDK = "@anthropic-ai/claude-agent-sdk";
+/**
+ * The one exception, made by the founder on 6 Dec 2026 for the free audit's answer engine: web
+ * search, in this file only. It may name the `web_search_<date>` tool type and pass `tools`; every
+ * other tool, property and file is still flagged.
+ */
+export const WEB_SEARCH_FILE = "src/server/llm/anthropic-search.ts";
+const WEB_SEARCH_TYPE = /^web_search_\d{8}$/;
 
 export function findServerTools(code: string, file: string): Finding[] {
   const sf = parse(code, file);
@@ -305,6 +312,7 @@ export function findServerTools(code: string, file: string): Finding[] {
   };
   findImports(sf);
 
+  const exempt = file === WEB_SEARCH_FILE;
   const visit = (node: ts.Node) => {
     if (
       ts.isStringLiteralLike(node) ||
@@ -313,13 +321,21 @@ export function findServerTools(code: string, file: string): Finding[] {
       ts.isTemplateTail(node)
     ) {
       const text = node.text;
-      if (SERVER_TOOL_TYPE.test(text))
+      if (exempt && WEB_SEARCH_TYPE.test(text)) {
+        // Allowed here, and only here.
+      } else if (SERVER_TOOL_TYPE.test(text))
         add(node, `names a server tool type ("${text.slice(0, 40)}")`);
       else if (SERVER_TOOL_NAMES.has(text)) add(node, `names "${text}"`);
     } else if (ts.isIdentifier(node) && SERVER_TOOL_NAMES.has(node.text)) {
       add(node, `names "${node.text}"`);
     } else if (
       importsSdk &&
+      !(
+        exempt &&
+        (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) &&
+        ts.isIdentifier(node.name) &&
+        node.name.text === "tools"
+      ) &&
       (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) &&
       (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) &&
       TOOL_PROPERTIES.has(node.name.text)

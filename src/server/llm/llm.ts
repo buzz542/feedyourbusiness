@@ -4,11 +4,12 @@ import type {
   LlmClient,
   LlmReply,
   LlmTask,
+  SearchClient,
   SystemBlock,
   TokenUsage,
   UsageStore,
 } from "./ports";
-import { PRICES, type LlmModel } from "./prices";
+import { PRICES, WEB_SEARCH_USD, type LlmModel } from "./prices";
 
 /**
  * The model wrapper (docs/PLAN.md 8.1). Every model call in FeedYourBusiness goes through
@@ -84,6 +85,8 @@ export interface SpendCaps {
 
 export interface LlmDeps {
   client: LlmClient;
+  /** Only set where web search is allowed (the free audit). Without it, `searchAnswer` is refused. */
+  search?: SearchClient;
   usage: UsageStore;
   clock: Clock;
   caps: SpendCaps;
@@ -111,6 +114,28 @@ export interface StructuredCall<S extends z.ZodType> {
   /** Milliseconds for the whole call, both attempts included (8.3: 45 seconds for a draft). */
   deadlineMs?: number;
 }
+
+export interface SearchCall {
+  task: LlmTask;
+  productId: string | null;
+  model: LlmModel;
+  system: readonly SystemBlock[];
+  input: string;
+  maxTokens: number;
+  /** At most this many searches for the question; each is billed (WEB_SEARCH_USD). */
+  maxSearches: number;
+  /** Milliseconds for the call. One try: a search is never retried. */
+  deadlineMs: number;
+  signal?: AbortSignal;
+}
+
+export interface SearchAnswer {
+  text: string;
+  citations: string[];
+}
+
+/** Search results are read as input tokens: reserve room for them against the caps. */
+const SEARCH_INPUT_TOKENS_PER_SEARCH = 25_000;
 
 /** Per request, the SDK's retries included (8.1). */
 export const CALL_TIMEOUT_MS = 60_000;
@@ -207,7 +232,72 @@ export function createLlm(deps: LlmDeps) {
     return reply;
   }
 
+  /**
+   * One question answered with web search (the audit's engine). Reserves and records like any call,
+   * with each search priced in; one try, never retried; the same refusal, cap and unavailable errors.
+   */
+  async function searchAnswer(call: SearchCall): Promise<SearchAnswer> {
+    if (!deps.search) throw new LlmUnavailableError();
+    if (!call.system.some((block) => block.text.includes(NEVER_INFER))) throw new LlmPromptError();
+    const inputTokens = tokensFor(
+      call.input.length + call.system.reduce((n, b) => n + b.text.length, 0),
+    );
+    const searches = Math.max(1, Math.min(call.maxSearches, 5));
+    const begun = await deps.usage.begin({
+      productId: call.productId,
+      task: call.task,
+      at: deps.clock.now(),
+      taskDailyCalls: null,
+      productMonthlyUsd: deps.caps.productMonthlyUsd,
+      dailyUsd: deps.caps.dailyUsd,
+      reserveUsd:
+        costUsd(call.model, {
+          inputTokens: inputTokens + SEARCH_INPUT_TOKENS_PER_SEARCH * searches,
+          outputTokens: call.maxTokens,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+        }) +
+        searches * WEB_SEARCH_USD,
+      leaseSeconds: LEASE_SECONDS,
+    });
+    if (begun.kind === "refused") throw new LlmCapError(begun.limit);
+
+    const record = (usage: TokenUsage, searched: number) =>
+      deps.usage.finish(begun.reservationId, {
+        productId: call.productId,
+        task: call.task,
+        model: call.model,
+        ...usage,
+        costUsd:
+          Math.round((costUsd(call.model, usage) + searched * WEB_SEARCH_USD) * 1_000_000) /
+          1_000_000,
+        at: deps.clock.now(),
+      });
+
+    let reply;
+    try {
+      reply = await deps.search.search({
+        model: call.model,
+        system: call.system,
+        input: call.input,
+        maxTokens: call.maxTokens,
+        maxSearches: searches,
+        timeoutMs: Math.min(CALL_TIMEOUT_MS, Math.max(1_000, call.deadlineMs)),
+        ...(call.signal ? { signal: call.signal } : {}),
+      });
+    } catch {
+      // No answer came back, so the bill is unknown: record the input and one search, the least it can be.
+      await record({ inputTokens, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }, 1);
+      throw new LlmUnavailableError();
+    }
+    await record(reply.usage, reply.searches);
+    if (reply.stopReason === "refusal") throw new LlmRefusalError();
+    if (!reply.text.trim()) throw new LlmUnavailableError();
+    return { text: reply.text, citations: reply.citations };
+  }
+
   return {
+    searchAnswer,
     async callStructured<S extends z.ZodType>(call: StructuredCall<S>): Promise<z.infer<S>> {
       // Every system prompt carries the never-infer rule (2.3.7, 8.2), whoever adds a call.
       if (!call.system.some((block) => block.text.includes(NEVER_INFER)))

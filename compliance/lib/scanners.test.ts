@@ -20,6 +20,7 @@ import {
   FETCH_WRAPPER_FILE,
   findNetworkPrimitives,
   findServerTools,
+  WEB_SEARCH_FILE,
   findRemoteFonts,
   findUnexpectedHosts,
   moduleName,
@@ -56,6 +57,30 @@ describe("server tool scanner (docs/PLAN.md 8.1)", () => {
     ["the Agent SDK, dynamically", `const sdk = await import("@anthropic-ai/claude-agent-sdk")`],
   ])("flags %s", (_label, code) => {
     expect(scan(code)).toContain("server-tool");
+  });
+
+  describe("the audit's web search exception", () => {
+    const search = `import A from "@anthropic-ai/sdk"; const p = { tools: [{ type: "web_search_20250305", name: "web_search" }] }`;
+    it("allows web search, and its tools property, in its one file", () => {
+      expect(scan(search, WEB_SEARCH_FILE)).toEqual([]);
+    });
+    it("flags the same code in any other file", () => {
+      expect(scan(search, "src/server/audit/claude-engine.ts")).toContain("server-tool");
+      expect(scan(search, "src/server/llm/anthropic-client.ts")).toContain("server-tool");
+      expect(scan(`const t = "web_search_20250305"`, "src/server/classify/x.ts")).toContain(
+        "server-tool",
+      );
+    });
+    it("still flags every other tool in that file", () => {
+      for (const code of [
+        `const t = "web_fetch_20250910"`,
+        `const t = "code_execution_20250522"`,
+        `const t = { mcp_servers: [] }`,
+        `import A from "@anthropic-ai/sdk"; const p = { tool_choice: "auto" }`,
+        `import A from "@anthropic-ai/sdk"; const p = { container: "c" }`,
+      ])
+        expect(scan(code, WEB_SEARCH_FILE)).toContain("server-tool");
+    });
   });
 
   it.each([

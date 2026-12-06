@@ -1,22 +1,37 @@
 import "server-only";
 import { createResendMailer } from "@/server/email/mailer";
-import { createLlmFromEnv } from "@/server/llm";
+import { createAuditLlmFromEnv, createLlmFromEnv } from "@/server/llm";
+import { startOfUtcDay } from "@/server/llm/llm";
+import { createSupabaseUsageStore } from "@/server/llm/supabase-usage";
 import { fetchOwnSite } from "@/server/net/own-site";
 import { ipHash } from "@/server/privacy/removal-server";
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
-import { auditEnabled } from "./config";
+import { createClaudeEngine } from "./claude-engine";
+import { auditDailyUsd, auditEnabled } from "./config";
 import type { AnswerEngine, AuditStore } from "./ports";
 import { createSupabaseAuditStore } from "./supabase-audit";
 import type { RunDeps } from "./run";
 
 /**
- * The audit's dependencies. The engine is the one open choice: it is an AI search service that
- * charges per question, and the founder has not picked one. Until an adapter is wired here and
- * AI_AUDIT_ENABLED is 1, `answerEngine()` returns null and the pages say the audit is not open.
- * No vendor is named, called or allowed in code yet (`src/server/net/hosts.ts` has no engine host).
+ * The audit's dependencies. The engine is Claude with Anthropic's web search (the founder's choice,
+ * 6 Dec 2026): Anthropic is already a processor and api.anthropic.com already allowed, so there is no
+ * new host. It needs ANTHROPIC_API_KEY; without it the engine is null and the pages say the audit is
+ * not open. Nothing runs until AI_AUDIT_ENABLED is 1.
  */
 export function answerEngine(): AnswerEngine | null {
-  return null;
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+  return createClaudeEngine(createAuditLlmFromEnv());
+}
+
+/** False once the audit has spent its own daily dollars, so it cannot eat the shared cap. */
+async function auditMaySpend(): Promise<boolean> {
+  const now = new Date();
+  const spent = await createSupabaseUsageStore(createSupabaseAdminClient()).usageSince(
+    null,
+    startOfUtcDay(now),
+    "audit",
+  );
+  return spent.costUsd < auditDailyUsd();
 }
 
 /** True only when the switch is on and an engine exists. */
@@ -47,6 +62,7 @@ export function createRunDeps(appUrl: string): RunDeps | null {
     clock: { now: () => new Date() },
     nowMs: () => Date.now(),
     appUrl,
+    maySpend: auditMaySpend,
   };
 }
 

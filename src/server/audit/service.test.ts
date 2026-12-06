@@ -210,6 +210,32 @@ describe("running from the draft", () => {
     expect(engine.asked).toHaveLength(0);
   });
 
+  it("stays closed, leaving the audit a draft, once the audit's own daily dollars are spent", async () => {
+    const { run, token, engine, store } = await drafted();
+    for (const maySpend of [async () => false, async () => Promise.reject(new Error("down"))]) {
+      expect(
+        await startRun({ run: { ...run, maySpend }, clock: { now: () => NOW } }, token, {
+          brand: "Ledgerly",
+          questions: QUESTIONS,
+        }),
+      ).toEqual({ ok: false, error: "closed" });
+      expect((await store.load(token))!.status).toBe("draft");
+      expect(engine.asked).toHaveLength(0);
+    }
+    expect(
+      (
+        await startRun(
+          { run: { ...run, maySpend: async () => true }, clock: { now: () => NOW } },
+          token,
+          {
+            brand: "Ledgerly",
+            questions: QUESTIONS,
+          },
+        )
+      ).ok,
+    ).toBe(true);
+  });
+
   it("is closed without a run setup, and unknown tokens are not found", async () => {
     const { run } = await drafted();
     expect(

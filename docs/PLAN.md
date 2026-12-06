@@ -1001,7 +1001,12 @@ schema, jsonSchema, maxTokens })`. `system` is a list of blocks; blocks marked `
   draft and the weekly synthesis. Prices recorded 6 Oct 2026, per million tokens: Haiku 5.5 $0.10 input,
   $0.50 output; Sonnet 5.5 $2 input, $10 output. Re-check Anthropic's pricing page before M2 and update
   `PRICES` and section 18.
-- No server tools in v1: no web search, web fetch, code execution, computer use, bash, text editor, memory,
+- Exception, founder's decision 6 Dec 2026: the free audit's answer engine is Claude with Anthropic's web
+  search (`src/server/audit/claude-engine.ts`). The one tool type `web_search_<date>` is allowed in exactly
+  one file, `src/server/llm/anthropic-search.ts`, behind `Llm.searchAnswer()` (one try, at most 2 searches a
+  question, each search priced into `llm_usage` at `WEB_SEARCH_USD`), and the audit has its own daily dollar
+  cap (`AI_AUDIT_DAILY_USD`). The scan below still flags it everywhere else, and every other tool anywhere.
+- No other server tools in v1: no web search, web fetch, code execution, computer use, bash, text editor, memory,
   tool search or MCP. Every call is a plain request with our own input. A static scan of `src/`, `scripts/`
   and `eval/` fails on any tool `type` ending in an 8-digit date (`web_search_20260209` and the rest), on
   `mcp_servers` and `mcp_toolset`, on the Agent SDK tool names `WebSearch` and `WebFetch`, on any import
@@ -1546,10 +1551,11 @@ git-ignored.
 | `X_DAILY_READS_PER_PRODUCT`                  | `0`                                                                                                   | yes      | no                      | M3        |
 | `REPLY_DRAFTS_DAILY_CAP`                     | `10` (suggested replies per product per platform per UTC day, 1 to 100)                               | optional | no                      | now       |
 | `REPLY_DRAFTS_MONTHLY_USD`                   | `1.50` (dollars a product may spend on suggested replies a month, 0.1 to 50)                          | optional | no                      | now       |
-| `AI_AUDIT_ENABLED`                           | `0` (the free AI audit; also needs an engine wired in `src/server/audit/wiring.ts`)                   | optional | no                      | now       |
+| `AI_AUDIT_ENABLED`                           | `0` (the free AI audit; also needs ANTHROPIC_API_KEY, its engine is Claude with web search)           | optional | no                      | now       |
 | `AI_AUDIT_PER_IP_DAILY`                      | `3` (audits per IP hash per UTC day, 1 to 20)                                                         | optional | no                      | now       |
 | `AI_AUDIT_PER_EMAIL_DAILY`                   | `2` (audits per email per UTC day, 1 to 20)                                                           | optional | no                      | now       |
 | `AI_AUDIT_DAILY_CAP`                         | `40` (audits a day for the whole site, 1 to 1000)                                                     | optional | no                      | now       |
+| `AI_AUDIT_DAILY_USD`                         | `8` (dollars the audit may spend a UTC day, 0 to 1000)                                                | optional | no                      | now       |
 | `LLM_MONTHLY_USD_CAP_PER_PRODUCT`            | `3`                                                                                                   | yes      | no                      | M2        |
 | `LLM_DAILY_USD_CAP`                          | `25`                                                                                                  | yes      | no                      | M2        |
 | `PREVIEW_DAILY_CAP`                          | `200`                                                                                                 | yes      | no                      | M9        |

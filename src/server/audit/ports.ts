@@ -1,8 +1,8 @@
 import type { AuditReport } from "./rules";
 
 /**
- * Ports of the free audit. The engine is whatever AI search service the founder picks (it costs
- * money, so it is not chosen yet); everything else depends on this shape, never on a vendor.
+ * Ports of the free audit. The engine is Claude with web search (`claude-engine.ts`); everything
+ * else depends on this shape, never on a vendor.
  */
 
 export interface EngineAnswer {

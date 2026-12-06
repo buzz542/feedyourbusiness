@@ -25,7 +25,7 @@ export const MIN_ANSWERED = 5;
 const DEFAULT_TOTAL_MS = 55_000;
 const RESERVE_MS = 20_000;
 const DEFAULT_ASK_TIMEOUT_MS = 20_000;
-const DEFAULT_CONCURRENCY = 4;
+const DEFAULT_CONCURRENCY = 5;
 const MIN_READ_MS = 5_000;
 const MAX_READ_MS = 15_000;
 
@@ -58,6 +58,8 @@ export interface RunDeps {
   /** Milliseconds, injected so a test can spend the deadline. */
   nowMs: () => number;
   appUrl: string;
+  /** False when the audit's own daily spend is used up; checked before a run starts. */
+  maySpend?: () => Promise<boolean>;
   /** Whole run, milliseconds. Asking stops 20 seconds before it. */
   totalMs?: number;
   /** One engine call, milliseconds. */

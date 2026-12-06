@@ -13,7 +13,7 @@ import type { LlmClient, LlmReply, LlmRequest } from "./ports";
 export interface MessagesApi {
   create(
     params: Anthropic.MessageCreateParamsNonStreaming,
-    options?: { timeout?: number; maxRetries?: number },
+    options?: { timeout?: number; maxRetries?: number; signal?: AbortSignal },
   ): Promise<Anthropic.Message>;
 }
 

@@ -1,7 +1,6 @@
 /**
- * The audit's switches and limits from the environment. It is off until the founder picks an AI
- * search engine (it costs money per question): `AI_AUDIT_ENABLED` must be "1" and an engine must be
- * wired in `wiring.ts`. Limits default to the founder's brief: 3 audits per IP and 2 per email per
+ * The audit's switches and limits from the environment. It is off until the founder switches it on
+ * (it costs money per question): `AI_AUDIT_ENABLED` must be "1" and ANTHROPIC_API_KEY must be set. Limits default to the founder's brief: 3 audits per IP and 2 per email per
  * UTC day, and a site-wide daily cap.
  */
 
@@ -13,6 +12,12 @@ const whole = (raw: string | undefined, fallback: number, max: number) => {
 };
 
 export const auditEnabled = (env: Env = process.env): boolean => env.AI_AUDIT_ENABLED === "1";
+
+/** The most the audit may spend in a UTC day (AI_AUDIT_DAILY_USD, default $8), apart from the shared cap. */
+export function auditDailyUsd(env: Env = process.env): number {
+  const n = Number(env.AI_AUDIT_DAILY_USD);
+  return env.AI_AUDIT_DAILY_USD && Number.isFinite(n) && n > 0 && n <= 1_000 ? n : 8;
+}
 
 export function auditLimits(env: Env = process.env) {
   return {
