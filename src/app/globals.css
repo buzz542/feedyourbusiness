@@ -69,7 +69,12 @@
   --color-highlight: var(--highlight);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
-  /* One sans-serif, Geist, self-hosted from the geist package. font-serif now means the heading face. */
+  /*
+    Geist, self-hosted from the geist package, for the product and all UI (font-serif is kept as
+    an alias for it). Fraunces, a self-hosted serif, for the public site's headings only
+    (docs/DESIGN-V2.md 3.2: a deliberate pair, warm display over a technical sans).
+  */
+  --font-display: var(--font-display-face, ui-serif), ui-serif, Georgia, "Times New Roman", serif;
   --font-serif:
     var(--font-geist-sans, ui-sans-serif), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     Roboto, sans-serif;
@@ -85,6 +90,14 @@
   h3 {
     font-weight: 600;
     letter-spacing: -0.02em;
+  }
+
+  /* The public site's headings in the display face. The app keeps Geist throughout. */
+  [data-site] :is(h1, h2) {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    font-variation-settings: "opsz" 72;
   }
 
   /* Keyboard focus and anchor jumps stop clear of the sticky site navigation (WCAG 2.4.11). */

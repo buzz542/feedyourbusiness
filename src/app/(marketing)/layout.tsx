@@ -9,7 +9,7 @@ import { SiteHeader } from "./_components/site-header";
  */
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
+    <div data-site="" className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
       <SiteHeader />
       <main id="main" className="flex-1 py-10">
         <div className="mx-auto w-full max-w-3xl">{children}</div>

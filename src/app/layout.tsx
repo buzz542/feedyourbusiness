@@ -1,9 +1,21 @@
 import { GeistSans } from "geist/font/sans";
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { robotsMeta } from "@/lib/launch";
 import { siteMetadata } from "@/lib/seo";
 import "./globals.css";
+
+/**
+ * The public site's heading face (docs/DESIGN-V2.md 3.2): Fraunces, open-licensed (SIL OFL, the
+ * license is beside the file), self-hosted. Only the Latin optical-size cut is shipped.
+ */
+const display = localFont({
+  src: "./fonts/fraunces-latin-opsz.woff2",
+  variable: "--font-display-face",
+  weight: "100 900",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   ...siteMetadata,
@@ -14,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={GeistSans.variable}>
+    <html lang="en" className={`${GeistSans.variable} ${display.variable}`}>
       <body className="min-h-dvh bg-paper text-ink antialiased">
         <a
           href="#main"

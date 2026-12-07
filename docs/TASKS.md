@@ -351,3 +351,13 @@ After launch (founder, 17 Nov 2026). Not in Launch 1; its boxes stay open until 
 - [ ] (you) Paste the two catch-up files (founder to-do 1; `removal_form` is in both), then say so: the session checks each project, runs the advisors and regenerates the types.
 - [x] Launch switch, built 20 Nov 2026 as one variable instead of deleted code: `LAUNCH_OPEN=true` (Vercel, then redeploy) opens sign-in to every email, allows crawling and drops the noindex tag and the private beta lines, all together (`src/lib/launch.ts`, tested in `src/lib/launch.test.ts`). The founder sets it when they say launch, and turns Supabase "Allow new users to sign up" on. No per-IP-hash magic-link limit was built (the founder, 20 Nov 2026): Supabase's own Auth rate limits are the control for now. Original box: remove the `noindex` metadata, the robots disallow and the `SIGNUP_ALLOWLIST` check (sign-in, app pages, checkout, collection), only when the founder says launch. Test: the three change together. Add a per-IP-hash limit on magic-link requests first (ask the founder). (you) Then turn Supabase "Allow new users to sign up" back on.
 - [ ] (you) F15 legal, and the pre-launch checklist in `docs/BRIEF.md` with route C applied.
+
+## Design v2 (docs/DESIGN-V2.md, the founder, 7 Dec 2026)
+
+Phases P1 to P3 in order, one commit each. P4 (billing without a trial) needs the founder's approval first and is not started.
+
+- [x] P1 Brand. Test: `src/components/ui/ui.test.tsx` (BrandMark is the drawn icon as one inline SVG path in the text color; Wordmark is the icon beside the name, or the icon alone), `src/components/ui/brand-assets.test.ts` (one SVG path in `public/brand/fyb-icon.svg` and the adaptive `src/app/icon.svg`, favicon.ico at 16, 32 and 48, app icon 512, Apple icon 180, link preview 1200 by 630, no raster logo left in `public/brand` or in use), `src/app/type.test.ts` (Geist and Fraunces from files in the repo, the display face on public headings only), `tests/e2e/brand.spec.ts` (the icon drawn at 16 and 512 px on both themes still shows three separate shapes), the contrast test unchanged. Raster files are made by `node scripts/brand/render-brand.mjs`.
+- [ ] P2 Funnel UI: home, audit page, report paywall card, pricing, sign-up.
+- [ ] P3 App feel: command palette, keyboard triage, optimistic updates with Undo, designed states, tighter rows.
+- [ ] (you) P4 Billing without a trial: approve it (docs/DESIGN-V2.md 7 and 8.4) before a session starts it.
+- [ ] (you) Pick the name that signs the paywall note: `PAYWALL_NOTE_SIGNATURE` in `src/app/(marketing)/ai-audit/[token]/paywall.ts` (docs/DESIGN-V2.md 8.8).

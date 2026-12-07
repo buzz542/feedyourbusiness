@@ -4,10 +4,9 @@ import { isLaunchOpen } from "@/lib/launch";
 import { CtaLink } from "./tracked";
 
 /**
- * The site navigation (the founder's redesign brief, 27 Nov 2026): a centered, rounded, pale-grey
- * bar with the wordmark, How it works, Example, Pricing, Sign in and, once sign-up is open, Start
- * your trial. The logo is the mark alone, with the name spelled out in the middle (not on a
- * narrow phone).
+ * The site navigation (the founder's redesign brief, 27 Nov 2026; design v2): a centered, rounded,
+ * pale-grey bar with the icon and name, How it works, Example, Pricing, Sign in and, once sign-up
+ * is open, Start your trial. Below 360px the name gives way to the icon alone.
  */
 export function SiteHeader() {
   const open = isLaunchOpen();
@@ -18,17 +17,9 @@ export function SiteHeader() {
         className="mx-auto flex max-w-4xl items-center gap-1 rounded-full border border-rule bg-panel/95 py-2 pr-2 pl-4 backdrop-blur-sm"
       >
         <Link href="/" className="mr-auto" aria-label="FeedYourBusiness, home">
-          <Wordmark />
+          <Wordmark className="max-[359px]:hidden" />
+          <Wordmark iconOnly className="min-[360px]:hidden" />
         </Link>
-        {/* The name in words, centered in the gap between the logo and the links, so FYB reads as
-            the logo and not as the name of the business (the founder, 27 Nov 2026). The logo link
-            already names us for assistive technology. Below 430px there is no room for it. */}
-        <span
-          aria-hidden="true"
-          className="hidden min-w-0 flex-1 truncate px-6 text-center text-sm font-semibold tracking-tight text-ink min-[430px]:block"
-        >
-          FeedYourBusiness
-        </span>
         <div className="hidden items-center gap-1 text-sm text-muted md:flex">
           <Link href="/#how" className="rounded-full px-3 py-1.5 hover:text-ink">
             How it works

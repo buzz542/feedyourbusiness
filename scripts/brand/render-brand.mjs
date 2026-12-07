@@ -1,0 +1,110 @@
+/**
+ * Makes the raster brand files from the one drawn icon (docs/DESIGN-V2.md 3.1):
+ *
+ *   src/app/favicon.ico       16, 32 and 48 px, the icon light on a near-black tile
+ *   src/app/icon.png          512 px app icon (also the logo search engines are given)
+ *   src/app/apple-icon.png    180 px, full bleed (iOS rounds the corners itself)
+ *   src/app/opengraph-image.png  1200 by 630 link preview
+ *
+ * Run by hand after changing public/brand/fyb-icon.svg: `node scripts/brand/render-brand.mjs`.
+ * It drives the Playwright Chromium already installed for the localhost E2E, on pages it builds
+ * itself from local files: no network, no third-party site. The fonts are the self-hosted ones.
+ */
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+
+const root = path.resolve(import.meta.dirname, "../..");
+const icon = readFileSync(path.join(root, "public/brand/fyb-icon.svg"), "utf8");
+const d = /\sd="([^"]+)"/.exec(icon)?.[1];
+if (!d) throw new Error("no path in public/brand/fyb-icon.svg");
+
+const INK = "#101010";
+const PAPER = "#ffffff";
+const LIGHT = "#f5f5f5";
+const HIGHLIGHT = "#f3dd6d";
+
+const geist = pathToFileURL(
+  path.join(root, "node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"),
+).href;
+const fraunces = pathToFileURL(
+  path.join(
+    root,
+    "node_modules/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2",
+  ),
+).href;
+
+/** The icon on a tile: `inset` is the share of the tile around the mark on each side. */
+const tile = (size, { radius = 0, inset = 0.16 } = {}) => {
+  const pad = size * inset;
+  const mark = size - pad * 2;
+  return `<div style="width:${size}px;height:${size}px;background:${INK};border-radius:${radius}px;display:flex;align-items:center;justify-content:center">
+    <svg viewBox="0 0 32 32" width="${mark}" height="${mark}"><path fill="${LIGHT}" d="${d}"/></svg></div>`;
+};
+
+const og = `<div style="width:1200px;height:630px;background:${PAPER};color:${INK};box-sizing:border-box;padding:80px 88px;display:flex;flex-direction:column;justify-content:space-between;font-family:Geist">
+  <div style="display:flex;align-items:center;gap:18px">
+    <svg viewBox="0 0 32 32" width="64" height="64"><path fill="${INK}" d="${d}"/></svg>
+    <span style="font-size:40px;font-weight:600;letter-spacing:-0.01em">FeedYourBusiness</span>
+  </div>
+  <p style="margin:0;font-family:Fraunces;font-weight:560;font-size:84px;line-height:1.04;letter-spacing:-0.025em;max-width:980px">
+    Find people already <span style="background:${HIGHLIGHT};border-bottom:3px solid ${INK};padding:0 6px">asking for</span> what you built.
+  </p>
+  <p style="margin:0;font-size:28px;color:#66666c">feedyourbusiness.app</p>
+</div>`;
+
+const page = (body) => `<!doctype html><html><head><style>
+  @font-face{font-family:Geist;src:url(${geist}) format("woff2");font-weight:100 900}
+  @font-face{font-family:Fraunces;src:url(${fraunces}) format("woff2");font-weight:100 900}
+  html,body{margin:0;background:transparent}
+</style></head><body>${body}</body></html>`;
+
+/** An .ico holding PNG images (supported by every current browser). */
+function ico(pngs) {
+  const header = Buffer.alloc(6 + pngs.length * 16);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(pngs.length, 4);
+  let offset = header.length;
+  pngs.forEach(({ size, data }, i) => {
+    const e = 6 + i * 16;
+    header[e] = size >= 256 ? 0 : size;
+    header[e + 1] = size >= 256 ? 0 : size;
+    header.writeUInt16LE(1, e + 4);
+    header.writeUInt16LE(32, e + 6);
+    header.writeUInt32LE(data.length, e + 8);
+    header.writeUInt32LE(offset, e + 12);
+    offset += data.length;
+  });
+  return Buffer.concat([header, ...pngs.map((p) => p.data)]);
+}
+
+const dir = mkdtempSync(path.join(tmpdir(), "fyb-brand-"));
+const browser = await chromium.launch();
+try {
+  const shoot = async (html, width, height, transparent = false) => {
+    const p = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+    const file = path.join(dir, `p-${width}x${height}.html`);
+    writeFileSync(file, page(html));
+    await p.goto(pathToFileURL(file).href);
+    await p.evaluate(() => document.fonts.ready);
+    const data = await p.screenshot({ omitBackground: transparent });
+    await p.close();
+    return data;
+  };
+  const favicons = [];
+  for (const size of [16, 32, 48]) {
+    // Small tiles keep less margin, so the bars stay at least two pixels tall at 16.
+    const data = await shoot(tile(size, { radius: size * 0.22, inset: 0.1 }), size, size, true);
+    favicons.push({ size, data });
+  }
+  writeFileSync(path.join(root, "src/app/favicon.ico"), ico(favicons));
+  writeFileSync(path.join(root, "src/app/icon.png"), await shoot(tile(512), 512, 512));
+  writeFileSync(path.join(root, "src/app/apple-icon.png"), await shoot(tile(180), 180, 180));
+  writeFileSync(path.join(root, "src/app/opengraph-image.png"), await shoot(og, 1200, 630));
+} finally {
+  await browser.close();
+}
+console.log("brand files written");

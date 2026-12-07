@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { BrandMark, Wordmark } from "./brand";
+import { BrandMark, ICON_PATH, Wordmark } from "./brand";
 import { Button, buttonClass } from "./button";
 import { Card } from "./card";
 import { Chip } from "./chip";
@@ -268,20 +268,35 @@ describe("Sheet (mobile drawer and filter sheet)", () => {
   });
 });
 
-describe("BrandMark (the founder's logo, 27 Nov 2026)", () => {
-  it("is the FYB letters from /brand/fyb-mark.png, black on the white site", () => {
+describe("BrandMark (design v2, docs/DESIGN-V2.md 3.1)", () => {
+  it("is the drawn icon as inline SVG in the text color: no raster file, no letters", () => {
     const out = html(<BrandMark className="h-4" />);
-    expect(out).toContain("/brand/fyb-mark.png");
+    expect(out).toMatch(/^<svg[^>]*viewBox="0 0 32 32"/);
+    expect(out).toContain('fill="currentColor"');
+    expect(out).toContain(`d="${ICON_PATH}"`);
     expect(out).toContain('aria-hidden="true"');
-    expect(out).toContain("text-[#101010]");
-    expect(out).not.toContain("#1f3a6e");
-    // The app is always dark, where black would vanish: the light text color there.
-    expect(out).toContain("[.theme-dark_&amp;]:text-ink");
+    expect(out).not.toMatch(/\.png|mask-image|<text/i);
   });
 
-  it("is the mark alone: the name is for assistive technology, not repeated beside the logo", () => {
+  it("is one flat shape: no gradient, filter, stroke or second color", () => {
+    const out = html(<BrandMark />);
+    expect(out).not.toMatch(/gradient|filter|stroke=|opacity|#[0-9a-f]{3,6}/i);
+    expect(out.match(/<path/g)).toHaveLength(1);
+  });
+});
+
+describe("Wordmark", () => {
+  it("is the icon beside the name, set in the product sans, and the name is read once", () => {
     const out = html(<Wordmark />);
+    expect(out).toContain(`d="${ICON_PATH}"`);
+    expect(out.match(/FeedYourBusiness/g)).toHaveLength(1);
+    expect(out).toMatch(/<span[^>]*>FeedYourBusiness<\/span>/);
+    expect(out).not.toContain("sr-only");
+  });
+
+  it("can be the icon alone for tight spaces, still named for assistive technology", () => {
+    const out = html(<Wordmark iconOnly />);
+    expect(out).toContain(`d="${ICON_PATH}"`);
     expect(out).toMatch(/<span class="sr-only">FeedYourBusiness<\/span>/);
-    expect(out.replace(/<span class="sr-only">.*?<\/span>/, "")).not.toContain("FeedYourBusiness");
   });
 });

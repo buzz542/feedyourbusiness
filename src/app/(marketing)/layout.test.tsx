@@ -14,24 +14,16 @@ describe("the site navigation", () => {
     expect(nav).not.toContain('href="/login?next=%2Fapp"');
   });
 
-  it("spells the name out in the middle, between the logo and the links, so FYB reads as the logo", async () => {
+  it("leads with the icon and name as one link home, with no second copy of the name", async () => {
     const { default: Layout } = await import("./layout");
     const nav = /<nav aria-label="Site"[\s\S]*?<\/nav>/.exec(
       renderToStaticMarkup(<Layout>{null}</Layout>),
     )![0];
-    const logo = nav.indexOf('aria-label="FeedYourBusiness, home"');
-    const visible = /<span[^>]*aria-hidden="true"[^>]*>FeedYourBusiness<\/span>/.exec(nav);
-    const links = nav.indexOf("How it works");
-    expect(logo).toBeGreaterThan(-1);
-    expect(visible).not.toBeNull();
-    // The name is its own text, after the logo link and before the links, centered in the gap.
-    expect(visible!.index).toBeGreaterThan(logo);
-    expect(visible!.index).toBeLessThan(links);
-    const span = visible![0];
-    expect(span).toContain("flex-1");
-    expect(span).toContain("text-center");
-    // The logo link already names us for assistive technology, so the visible name is not read twice.
-    expect(span).toContain('aria-hidden="true"');
+    const home = /<a[^>]*aria-label="FeedYourBusiness, home"[^>]*>([\s\S]*?)<\/a>/.exec(nav)![1]!;
+    expect(home).toContain("<svg");
+    expect(home).toContain(">FeedYourBusiness</span>");
+    expect(nav.indexOf("FeedYourBusiness</span>")).toBeLessThan(nav.indexOf("How it works"));
+    expect(nav.replace(home, "")).not.toContain(">FeedYourBusiness<");
   });
 
   it("shows no trial button while sign-up is closed", async () => {
