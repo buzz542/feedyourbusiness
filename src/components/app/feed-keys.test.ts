@@ -26,6 +26,13 @@ describe("feedKeyAction", () => {
     expect(feedKeyAction(key(k))).toBe(action);
   });
 
+  it("ignores a held key for actions, but lets j and k keep moving", () => {
+    for (const k of ["s", "r", "h", "c", "o", "?"])
+      expect(feedKeyAction(key(k, { repeat: true }))).toBeNull();
+    expect(feedKeyAction(key("j", { repeat: true }))).toBe("next");
+    expect(feedKeyAction(key("k", { repeat: true }))).toBe("previous");
+  });
+
   it("leaves typing in a field, modifiers and other keys alone", () => {
     for (const tagName of ["INPUT", "TEXTAREA", "SELECT"])
       expect(feedKeyAction(key("j", { target: { tagName } }))).toBeNull();

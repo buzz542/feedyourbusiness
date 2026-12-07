@@ -69,6 +69,15 @@ export function isPaletteShortcut(e: {
   return (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 }
 
+/**
+ * True while an input method editor (Japanese, Chinese, Korean) is composing: Enter and the
+ * arrows then belong to the IME. Safari reports the Enter that ends a composition with keyCode 229
+ * after compositionend, so isComposing alone is not enough.
+ */
+export function isImeKey(e: { isComposing?: boolean; keyCode?: number }): boolean {
+  return e.isComposing === true || e.keyCode === 229;
+}
+
 /** Every word of the query in the label or keywords; labels that start with it come first. */
 export function filterCommands(query: string): Command[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

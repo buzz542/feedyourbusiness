@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMMANDS,
   filterCommands,
+  isImeKey,
   isPaletteShortcut,
   movePaletteIndex,
 } from "./command-palette-model";
@@ -74,5 +75,14 @@ describe("movePaletteIndex", () => {
     expect(movePaletteIndex(2, "down", 3)).toBe(0);
     expect(movePaletteIndex(0, "up", 3)).toBe(2);
     expect(movePaletteIndex(0, "down", 0)).toBe(-1);
+  });
+});
+
+describe("isImeKey", () => {
+  it("is true while an input method is composing, including Safari's keyCode 229", () => {
+    expect(isImeKey({ isComposing: true, keyCode: 13 })).toBe(true);
+    expect(isImeKey({ isComposing: false, keyCode: 229 })).toBe(true);
+    expect(isImeKey({ isComposing: false, keyCode: 13 })).toBe(false);
+    expect(isImeKey({})).toBe(false);
   });
 });

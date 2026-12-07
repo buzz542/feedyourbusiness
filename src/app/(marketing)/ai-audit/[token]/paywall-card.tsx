@@ -52,14 +52,18 @@ export function PaywallCard({
           <h2 id="paywall-heading" className="text-3xl tracking-tight">
             Find the people asking for this
           </h2>
-          <p className="leading-relaxed">
-            Every time I started a business of my own, finding the first customers was the hardest
-            part.
-          </p>
-          <p className="leading-relaxed">
-            I built FeedYourBusiness to find the people whose problem you are trying to fix, so you
-            can talk to them and hear what they really think.
-          </p>
+          {signature ? (
+            <>
+              <p className="leading-relaxed">
+                Every time I started a business of my own, finding the first customers was the
+                hardest part.
+              </p>
+              <p className="leading-relaxed">
+                I built FeedYourBusiness to find the people whose problem you are trying to fix, so
+                you can talk to them and hear what they really think.
+              </p>
+            </>
+          ) : null}
           <p className="leading-relaxed text-muted">
             This audit shows which brands one AI assistant names. FeedYourBusiness finds the public
             posts where people ask for a product like yours, and suggests a reply that you edit and
@@ -81,13 +85,19 @@ export function PaywallCard({
               : `${price} a ${every}, tax included where it applies.`}
           </p>
           <p className="text-sm text-muted">Prices in US dollars.</p>
+          {trialDays > 0 ? (
+            <p className="text-sm text-muted">A card is required to start the trial.</p>
+          ) : null}
         </div>
         <ul className="flex flex-col gap-2.5">
           <li className="flex gap-2.5">
             <CheckIcon size={16} className="mt-1" />
             <span>
               If you ask within {FULL_REFUND_HOURS} hours of your first {price} payment, we refund
-              that payment in full.
+              that payment in full.{" "}
+              <Link href="/terms#cooling-off" className="underline underline-offset-4">
+                How to ask
+              </Link>
             </span>
           </li>
           <li className="flex gap-2.5">

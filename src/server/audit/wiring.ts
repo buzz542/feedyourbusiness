@@ -36,6 +36,19 @@ async function auditMaySpend(): Promise<boolean> {
   return spent.costUsd < limit;
 }
 
+/**
+ * The cheap check for the marketing header's link: the switch is on and a model key is set. It builds
+ * no client and reads no database, so a bad spending cap or a missing service key can never take the
+ * whole marketing site down; the page and its actions keep the full `auditOpen()`.
+ */
+export function auditLinkOpen(env: Record<string, string | undefined> = process.env): boolean {
+  try {
+    return auditEnabled(env) && Boolean(env.ANTHROPIC_API_KEY);
+  } catch {
+    return false;
+  }
+}
+
 /** True only when the switch is on and an engine exists. */
 export const auditOpen = (): boolean => auditEnabled() && answerEngine() !== null;
 

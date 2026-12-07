@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { FULL_REFUND_HOURS } from "@/server/billing/constants";
 import { LegalDraft, Section } from "../_components/legal-draft";
+import { PRICE } from "../_components/price";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -69,7 +71,9 @@ export default function Page() {
           if you cancel within those 14 days we refund what you paid, less a fair amount for the
           days you have used.
         </p>
-        <p>If you ask within 24 hours of your first $69 payment, we refund that payment in full.</p>
+        <p>
+          {`If you ask within ${FULL_REFUND_HOURS} hours of your first ${PRICE} payment, we refund that payment in full.`}
+        </p>
         <p>
           To cancel, use Settings or email us. To ask for a refund, email us at{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="underline">

@@ -34,6 +34,7 @@ export function FeedKeyboard() {
         altKey: event.altKey,
         ctrlKey: event.ctrlKey,
         metaKey: event.metaKey,
+        repeat: event.repeat,
         target: event.target as HTMLElement | null,
       });
       if (!action) return;

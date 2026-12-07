@@ -8,6 +8,7 @@ import { SearchIcon } from "@/components/ui/icons";
 import {
   type Command,
   filterCommands,
+  isImeKey,
   isPaletteShortcut,
   movePaletteIndex,
 } from "./command-palette-model";
@@ -16,10 +17,13 @@ import { FEED_KEYS } from "./feed-keys";
 /** The trigger buttons ask the one palette to open with this event. */
 const OPEN_EVENT = "fyb:open-palette";
 
-const isTextField = (el: EventTarget | null) => {
+/**
+ * Where Cmd or Ctrl+K stays out of the way: a multi-line field (the reply being written) or rich
+ * text. A single-line input may open the palette, since the shortcut types nothing there.
+ */
+const isWritingArea = (el: EventTarget | null) => {
   const node = el as HTMLElement | null;
-  const tag = node?.tagName?.toUpperCase();
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!node?.isContentEditable;
+  return node?.tagName?.toUpperCase() === "TEXTAREA" || !!node?.isContentEditable;
 };
 
 /**
@@ -53,7 +57,7 @@ export function CommandPalette() {
       setOpen(true);
     };
     function onKey(event: KeyboardEvent) {
-      if (!isPaletteShortcut(event) || isTextField(event.target)) return;
+      if (!isPaletteShortcut(event) || isWritingArea(event.target)) return;
       // Another dialog (a conversation's details) is open: leave it be.
       if (document.querySelector("dialog[open]") && !dialog.current?.open) return;
       event.preventDefault();
@@ -67,6 +71,12 @@ export function CommandPalette() {
       window.removeEventListener(OPEN_EVENT, show);
     };
   }, []);
+
+  // Keep the option the arrows moved to in view: the list scrolls, ten options do not all fit.
+  useEffect(() => {
+    if (!open || !current) return;
+    document.getElementById(`${listId}-${current.id}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, current, listId]);
 
   useEffect(() => {
     const el = dialog.current;
@@ -119,6 +129,10 @@ export function CommandPalette() {
                 setActive(0);
               }}
               onKeyDown={(event) => {
+                if (
+                  isImeKey({ isComposing: event.nativeEvent.isComposing, keyCode: event.keyCode })
+                )
+                  return;
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                   event.preventDefault();
                   setActive((i) =>

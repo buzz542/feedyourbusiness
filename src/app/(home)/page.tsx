@@ -5,7 +5,7 @@ import { BrandMark } from "@/components/ui/brand";
 import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
 import { SITE_NAME_SCHEMA, SOFTWARE_APPLICATION } from "@/lib/seo";
-import { auditOpen } from "@/server/audit/wiring";
+import { auditLinkOpen } from "@/server/audit/wiring";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
 
 const DESCRIPTION =
@@ -214,7 +214,7 @@ function AppPreview() {
  */
 export default function Home() {
   const xOn = xCollecting();
-  const audit = auditOpen();
+  const audit = auditLinkOpen();
   return (
     <div className="flex flex-col gap-24 pb-8 sm:gap-32">
       {/* What the product is, for search engines (src/lib/seo.ts). Our own constant, not user input. */}

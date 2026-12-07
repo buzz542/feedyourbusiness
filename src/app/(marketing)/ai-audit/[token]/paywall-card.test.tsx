@@ -57,7 +57,9 @@ describe("the paywall card", () => {
 
   it("has one action, Create an account, tagged as coming from the audit report", () => {
     expect(SIGNUP_FROM_REPORT).toBe("/signup?utm_source=ai-audit&utm_medium=report");
-    expect(html.match(/<a\b/g)).toHaveLength(1);
+    // The one action, plus the plain link to how a refund is asked for.
+    expect(html.match(/<a\b/g)).toHaveLength(2);
+    expect(html).toContain('href="/terms#cooling-off"');
     expect(html.match(/<button\b/g)).toBeNull();
     expect(html).toMatch(
       /<a[^>]*href="\/signup\?utm_source=ai-audit&amp;utm_medium=report"[^>]*>Create an account<\/a>/,
@@ -72,6 +74,18 @@ describe("the paywall card", () => {
     );
     const signed = render({ signature: "Sam Example" });
     expect(signed).toMatch(/data-paywall-signature[^>]*>Sam Example</);
+  });
+
+  it("tells the founder's story only once the founder has signed it", () => {
+    expect(t).not.toMatch(/Every time I started|I built FeedYourBusiness/);
+    const signed = text(render({ signature: "Sam Example" }));
+    expect(signed).toContain("Every time I started a business of my own");
+    expect(signed).toContain("I built FeedYourBusiness to find the people");
+  });
+
+  it("says a card is required while there is a trial, and nothing about a card without one", () => {
+    if (TRIAL_DAYS > 0) expect(t).toContain("A card is required to start the trial.");
+    expect(text(render({ trialDays: 0 }))).not.toMatch(/card is required/i);
   });
 
   it("has no countdown, scarcity, pre-ticked box or blurred teaser", () => {

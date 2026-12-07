@@ -26,6 +26,8 @@ export interface KeyLike {
   altKey: boolean;
   ctrlKey: boolean;
   metaKey: boolean;
+  /** True for the auto-repeats of a key held down. */
+  repeat?: boolean;
   /** The element the key was pressed in. */
   target: { tagName?: string; isContentEditable?: boolean } | null;
 }
@@ -36,7 +38,10 @@ export function feedKeyAction(event: KeyLike): FeedKeyAction | null {
   const tag = event.target?.tagName?.toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable)
     return null;
-  return BY_KEY.get(event.key) ?? null;
+  const action = BY_KEY.get(event.key) ?? null;
+  // A held key must not run an action again on every card it lands on: only moving repeats.
+  if (event.repeat && action !== "next" && action !== "previous") return null;
+  return action;
 }
 
 /** The card to move to: -1 means none chosen yet; it never runs past either end. */

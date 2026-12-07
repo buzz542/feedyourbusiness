@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/ui/brand";
 import { isLaunchOpen } from "@/lib/launch";
-import { auditOpen } from "@/server/audit/wiring";
+import { auditLinkOpen } from "@/server/audit/wiring";
 import { CtaLink } from "./tracked";
 
 /**
@@ -31,7 +31,7 @@ export function SiteHeader() {
           <Link href="/pricing" className="rounded-full px-3 py-1.5 hover:text-ink">
             Pricing
           </Link>
-          {auditOpen() ? (
+          {auditLinkOpen() ? (
             <Link href="/ai-audit" className="rounded-full px-3 py-1.5 hover:text-ink">
               Free AI audit
             </Link>
