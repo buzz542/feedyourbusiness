@@ -5,7 +5,7 @@ import { buildReport } from "@/server/audit/rules";
  * or site: every name here is made up, and the sites are on the reserved .example domain.
  */
 
-const QUESTIONS = [
+export const EXAMPLE_QUESTIONS = [
   "What is the best tool to chase late invoices for a small agency?",
   "Which invoicing app sends automatic payment reminders?",
   "How can a freelancer get clients to pay invoices on time?",
@@ -25,7 +25,7 @@ export function exampleReport() {
     brand: "Ledgerly",
     domain: "ledgerly.example",
     now: new Date("2026-12-07T10:00:00Z"),
-    items: QUESTIONS.map((question, i) => ({
+    items: EXAMPLE_QUESTIONS.map((question, i) => ({
       question,
       answer:
         i === 9

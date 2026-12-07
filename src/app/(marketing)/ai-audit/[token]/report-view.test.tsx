@@ -37,11 +37,44 @@ describe("the report page", () => {
     expect(html).toContain("test-engine");
   });
 
-  it("shows how often the brand was named and marks the user's own brand and site", () => {
-    expect(html).toContain("Ledgerly was named in 5 of 9 answers.");
-    expect(html).toContain("(you)");
-    expect(html).toContain("(your site)");
+  it("leads with the result as the one heading, and marks the user's own brand and site", () => {
+    expect(html.match(/<h1\b/g)).toHaveLength(1);
+    expect(html).toMatch(/<h1[^>]*>(<[^>]+>)*Ledgerly was named in 5 of 9 answers\./);
+    expect(html).toMatch(/data-you=""[\s\S]*?Ledgerly<span[^>]*>you<\/span>/);
+    expect(html).toMatch(/ledgerly\.com<span[^>]*>your site<\/span>/);
     expect(html).toContain("1 of your 10 questions got no answer.");
+    expect(renderToStaticMarkup(<ReportView report={report} domain="ledgerly.com" />)).toContain(
+      "Audit for ledgerly.com",
+    );
+  });
+
+  it("ranks the brands with bars that are decoration, the count in words beside each", () => {
+    const start = html.indexOf("data-brand-list");
+    const list = html.slice(start, html.indexOf("</ol>", start));
+    const rows = [...list.matchAll(/<li\b[\s\S]*?<\/li>/g)].map((m) => m[0]);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain("Xero");
+    expect(rows[0]).toContain("9 of 9 answers");
+    expect(rows[1]).toContain("5 of 9 answers");
+    for (const row of rows) {
+      // The bar is hidden from assistive technology; the text beside it says the same number.
+      expect(row).toMatch(/<span aria-hidden="true"[^>]*><span[^>]*style="width:[\d.]+%"/);
+    }
+    expect(rows[0]).toContain("width:100%");
+  });
+
+  it("shows one mark per answer, hidden from screen readers because the heading says it", () => {
+    const marks = /<div aria-hidden="true" data-answer-marks=""[^>]*>([\s\S]*?)<\/div>/.exec(
+      html,
+    )![1]!;
+    expect(marks.match(/<span/g)).toHaveLength(9);
+    expect(marks.match(/data-named=""/g)).toHaveLength(5);
+  });
+
+  it("groups cited pages by site and folds the per-question detail away", () => {
+    expect(html.match(/data-source=""/g)).toHaveLength(2);
+    expect(html).toMatch(/<details\b(?![^>]*\bopen\b)[^>]*>\s*<summary/);
+    expect(html.indexOf("<details")).toBeLessThan(html.indexOf("Question by question"));
   });
 
   it("ends with the paywall card: the result again, the price and one link to create an account", () => {

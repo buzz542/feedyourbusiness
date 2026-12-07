@@ -27,16 +27,16 @@ export function DeleteButton({
   }
 
   return (
-    <div>
+    <div className="flex flex-col items-start gap-1 sm:items-end">
       <button
         type="button"
         onClick={onClick}
         disabled={busy}
-        className="rounded-full border border-control px-3 py-1 text-sm hover:bg-wash disabled:opacity-50"
+        className="inline-flex min-h-11 items-center justify-center rounded-full border border-control bg-surface px-5 text-sm font-medium transition-colors duration-150 hover:border-ink disabled:opacity-50"
       >
         Delete this audit
       </button>
-      <p role="status" aria-live="polite" className="mt-1 text-sm text-muted">
+      <p role="status" aria-live="polite" className="text-sm text-muted">
         {error}
       </p>
     </div>

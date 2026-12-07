@@ -2,11 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { AUDIT_ACTION } from "./[token]/audit-states";
 import { START_ERRORS } from "./messages";
 
 type Result = { ok: true; token: string } | { ok: false; error: string };
 
-/** The first form: your site and your email. */
+/**
+ * The first form: your site and your email. The email carries the per-email limit and the report,
+ * so both fields stay. While the site is read, the form locks and the wait is said in words.
+ */
 export function StartForm({
   start,
 }: {
@@ -37,39 +41,39 @@ export function StartForm({
       onSubmit={onSubmit}
       className="flex flex-col gap-5 rounded-3xl border border-rule bg-panel p-5 sm:p-7"
     >
-      <label className="flex flex-col gap-2 text-sm font-medium">
-        Your website
-        <input
-          name="url"
-          required
-          maxLength={2048}
-          inputMode="url"
-          autoComplete="url"
-          placeholder="yourproduct.com"
-          className="min-h-12 rounded-xl border border-control bg-surface px-4 text-base font-normal"
-        />
-      </label>
-      <label className="flex flex-col gap-2 text-sm font-medium">
-        Your email, so we can send the report
-        <input
-          name="email"
-          type="email"
-          required
-          maxLength={254}
-          autoComplete="email"
-          className="min-h-12 rounded-xl border border-control bg-surface px-4 text-base font-normal"
-        />
-      </label>
-      <button
-        type="submit"
-        disabled={busy}
-        className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90 disabled:opacity-50 sm:self-start"
-      >
-        {busy ? "Reading your site..." : "Write my questions"}
-      </button>
-      <p role="status" aria-live="polite" className="text-sm text-muted">
-        {error}
-      </p>
+      <fieldset disabled={busy} className="flex flex-col gap-5">
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          Your website
+          <input
+            name="url"
+            required
+            maxLength={2048}
+            inputMode="url"
+            autoComplete="url"
+            placeholder="yourproduct.com"
+            className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base font-normal"
+          />
+        </label>
+        <label className="flex flex-col gap-2 text-sm font-medium">
+          Your email, so we can send the report
+          <input
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="email"
+            className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base font-normal"
+          />
+        </label>
+      </fieldset>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <button type="submit" disabled={busy} {...AUDIT_ACTION}>
+          {busy ? "Reading your site..." : "Write my questions"}
+        </button>
+        <p role="status" aria-live="polite" className="text-sm text-muted">
+          {busy ? "This takes up to a minute." : error}
+        </p>
+      </div>
     </form>
   );
 }

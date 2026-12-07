@@ -34,6 +34,33 @@ describe("the design preview", () => {
     expect(html).not.toMatch(/xero|quickbooks|freshbooks/i);
   });
 
+  it.each([
+    "audit-start",
+    "audit-closed",
+    "audit-questions",
+    "audit-running",
+    "report",
+    "audit-failed",
+    "audit-deleted",
+  ])(
+    "shows the audit state %s, invented and labeled, with only .example links out",
+    async (screen) => {
+      vi.stubEnv("NODE_ENV", "development");
+      const html = await render(screen);
+      expect(html).toContain("Example, invented");
+      expect(html.match(/<h1\b/g)).toHaveLength(1);
+      expect(html).not.toMatch(/https?:\/\/(?![\w.-]+\.example\b)[\w.-]+\.[a-z]+\//);
+      expect(html).not.toMatch(/xero|quickbooks|freshbooks/i);
+    },
+  );
+
+  it("shows the questions form only where the audit is open, and no form while closed", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    expect(await render("audit-start")).toContain("<form");
+    expect(await render("audit-questions")).toContain("<textarea");
+    expect(await render("audit-closed")).not.toContain("<form");
+  });
+
   it("shows an invented Reply list with no handles, and no suggested reply on Hacker News", async () => {
     vi.stubEnv("NODE_ENV", "development");
     const html = await render("reply");

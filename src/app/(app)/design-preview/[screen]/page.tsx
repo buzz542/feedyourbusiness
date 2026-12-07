@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import {
+  AuditFailed,
+  AuditMissing,
+  AuditRunning,
+} from "@/app/(marketing)/ai-audit/[token]/audit-states";
 import { ReportView } from "@/app/(marketing)/ai-audit/[token]/report-view";
 import { SiteFooter } from "@/app/(marketing)/_components/site-footer";
 import { SiteHeader } from "@/app/(marketing)/_components/site-header";
 import { AppFrame } from "@/components/app/app-frame";
-import { exampleReport } from "../fakes";
+import { MAX_QUESTIONS, MIN_QUESTIONS } from "@/server/audit/rules";
+import { FooterPreview, QuestionsPreview, StartPreview } from "../audit-preview";
+import { EXAMPLE_QUESTIONS, exampleReport } from "../fakes";
 import { ReplyPreview } from "../reply-preview";
 
 /**
@@ -20,24 +27,66 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-const SCREENS: Record<string, () => ReactNode> = {
-  report: () => (
+/** A public page as the marketing layout draws it, labeled as an invented example. */
+function Site({ children }: { children: ReactNode }) {
+  return (
     <div data-site="" className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
       <SiteHeader />
       <main id="main" className="flex-1 py-10">
-        <article className="mx-auto w-full max-w-3xl space-y-6">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
+        <div className="mx-auto w-full max-w-3xl">
+          <p className="mb-6 text-xs font-semibold tracking-[0.14em] text-muted uppercase">
             Example, invented
           </p>
-          <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
-            Who does AI recommend?
-          </h1>
-          <p className="text-muted">Audit for ledgerly.example</p>
-          <ReportView report={exampleReport()} />
-        </article>
+          {children}
+        </div>
       </main>
       <SiteFooter />
     </div>
+  );
+}
+
+/**
+ * Every state of the free audit (docs/DESIGN-V2.md 7, P5) and the Reply list. The audit's views are
+ * the same components the real pages render, given invented data.
+ */
+const SCREENS: Record<string, () => ReactNode> = {
+  "audit-start": () => (
+    <Site>
+      <StartPreview open min={MIN_QUESTIONS} max={MAX_QUESTIONS} />
+    </Site>
+  ),
+  "audit-closed": () => (
+    <Site>
+      <StartPreview open={false} min={MIN_QUESTIONS} max={MAX_QUESTIONS} />
+    </Site>
+  ),
+  "audit-questions": () => (
+    <Site>
+      <QuestionsPreview min={MIN_QUESTIONS} max={MAX_QUESTIONS} />
+    </Site>
+  ),
+  "audit-running": () => (
+    <Site>
+      <AuditRunning token={"0".repeat(64)} questions={EXAMPLE_QUESTIONS.length} />
+      <FooterPreview />
+    </Site>
+  ),
+  report: () => (
+    <Site>
+      <ReportView report={exampleReport()} domain="ledgerly.example" />
+      <FooterPreview />
+    </Site>
+  ),
+  "audit-failed": () => (
+    <Site>
+      <AuditFailed />
+      <FooterPreview />
+    </Site>
+  ),
+  "audit-deleted": () => (
+    <Site>
+      <AuditMissing />
+    </Site>
   ),
   reply: () => (
     <AppFrame productName="Ledgerly (example)" email={null} counts={null} threshold={60}>
