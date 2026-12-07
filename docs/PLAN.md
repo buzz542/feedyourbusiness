@@ -1004,8 +1004,7 @@ schema, jsonSchema, maxTokens })`. `system` is a list of blocks; blocks marked `
 - Exception, founder's decision 6 Dec 2026: the free audit's answer engine is Claude with Anthropic's web
   search (`src/server/audit/claude-engine.ts`). The one tool type `web_search_<date>` is allowed in exactly
   one file, `src/server/llm/anthropic-search.ts`, behind `Llm.searchAnswer()` (one try, at most 2 searches a
-  question, each search priced into `llm_usage` at `WEB_SEARCH_USD`), and the audit has its own daily dollar
-  cap (`AI_AUDIT_DAILY_USD`). The scan below still flags it everywhere else, and every other tool anywhere.
+  question, each search priced into `llm_usage` at `WEB_SEARCH_USD`), and the audit has no audit-only dollar cap unless `AI_AUDIT_DAILY_USD` is set; the shared cap applies. The scan below still flags it everywhere else, and every other tool anywhere.
 - No other server tools in v1: no web fetch, code execution, computer use, bash, text editor, memory,
   tool search or MCP. Every call is a plain request with our own input. A static scan of `src/`, `scripts/`
   and `eval/` fails on any tool `type` ending in an 8-digit date (`web_search_20260209` and the rest; the one

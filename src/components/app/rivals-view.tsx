@@ -69,7 +69,7 @@ export function RivalsView({
         <h1 className="text-2xl font-semibold text-ink">
           Rivals{" "}
           <span className="align-middle rounded-full border border-rule px-2 py-0.5 text-xs font-normal text-muted">
-            Free extra
+            Included
           </span>
         </h1>
         <p className="max-w-prose text-muted">

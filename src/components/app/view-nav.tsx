@@ -89,7 +89,7 @@ export function ViewNavList({
   // The lower nav (the founder's brief): Product, then Settings.
   if (variant === "panel")
     items.push(
-      { id: "rivals", href: "/app/rivals", label: "Rivals", note: "Free extra" },
+      { id: "rivals", href: "/app/rivals", label: "Rivals", note: "Included" },
       { id: "results", href: "/app/results", label: "Results" },
       { id: "product", href: "/app/product", label: "Product" },
       { id: "settings", href: "/app/settings", label: "Settings" },
