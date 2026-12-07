@@ -8,10 +8,12 @@ section 2 apply to every task below. `docs/BRIEF.md` is never edited.
 ## 0. What the founder decided (7 Dec 2026)
 
 1. The free AI audit is the front door. Visitor runs it, sees the result, and the fix sits behind a paywall.
-2. No free trial. The audit is the try-before-you-buy.
+2. The funnel is: free audit, then the 3-day free trial (card required, as billed today), then the paid plan.
+   The audit comes before the trial; the trial stays, so billing does not change. (Corrected 7 Dec 2026: an
+   earlier draft of this plan read "no trial", which was a misunderstanding.)
 3. The logo changes from letters to an icon, because startups use icons.
-4. The paywall leads with a short note from the people who built it, not a feature list or a trial timeline
-   (decided by Claude on the founder's request, section 4.3).
+4. The paywall is the trial offer: a short signed note, then a plain timeline of what happens today, before the
+   reminder and when the first charge lands (section 4.3).
 5. The audit report keeps its sign-up link tagged `utm_source=ai-audit`.
 6. Stripe Tax is set up before merge (reminder set; `docs/TASKS.md`).
 7. The whole app and site get redesigned to feel like a funded startup: fast, calm, confident.
@@ -127,20 +129,24 @@ rival complaints, patterns in requests). **The "fix" as a distinct, per-report d
 Until it is defined (section 8), the paywall sells the product, and no locked section may show invented
 content. Do not render a blurred fake teaser.
 
-### 4.3 The paywall: note from the founder, not a trial
+### 4.3 The paywall: a short note, then the trial timeline
 
-Decision: lead with a short first-person note, then the price. Reasons: no trial means a trial timeline has
-nothing to explain; the note explains why we charge, which suits a $69 a month ask; and it matches indie buyers.
-It is a judgment, not a measurement, and the first-party funnel events decide whether to revisit it.
+The funnel is audit, then trial, then plan. The paywall card is the trial offer. In the reel the founder shared,
+the two best-ranked screens were a note from the team and a three-step trial timeline (today, a reminder, the
+day the plan starts). We use both: the note explains why we charge, and the timeline shows exactly what happens.
+That ranking is one creator's opinion on a consumer app with no data shown, so it is a design direction, not
+proof. The first-party funnel events decide whether it works.
 
 Content, in order, on one screen:
 
 1. The audit result in one line, from the real report ("Ledgerly was named in 2 of 9 answers").
-2. The note, in the founder's name, short, true. It may say it is a small product built by one person only
-   if that is true. It may say feedback decides what is built only if that is the practice. No "our team".
-3. The full price, $69 a month in US dollars, tax included where it applies.
-4. The risk reversal that replaces the trial: the 24 hour full refund already in the terms.
-5. Cancel in two clicks, with a confirmation email, stated plainly.
+2. The note, signed with the founder's name, short and true. It makes no claim about team size, and says
+   feedback decides what is built only if that is the practice. Unsigned until the founder sets the name.
+3. The trial timeline, from the billing constants: today, full access and nothing charged; the reminder email
+   at least 48 hours before the first charge; the day the first charge lands, with the price, unless you cancel.
+   Every date and hour comes from `TRIAL_DAYS` and `REMINDER_HOURS_BEFORE_CHARGE`, never typed by hand.
+4. The full price, $69 a month in US dollars, tax included where it applies; a card is required to start.
+5. The 24 hour full refund already in the terms, and cancel in two clicks.
 6. One button: "Create an account". After sign-up, checkout opens with Apple Pay and Link on.
 
 No countdowns, no "only today", no fake scarcity, no pre-ticked boxes, no hidden charges.
@@ -149,7 +155,8 @@ No countdowns, no "only today", no fake scarcity, no pre-ticked boxes, no hidden
 
 The audit already takes an email and sends the report as a one-off service email with no marketing and one
 link. Keep it that way. A follow-up sequence needs a separate unticked consent box and a solicitor's view on the
-soft opt-in (section 8). The meaning of "potential customer number" is an open question in section 8.
+soft opt-in (section 8). "Potential customer number" turned out to mean the founder's target, not a data
+feature (section 8).
 
 ## 5. The app
 
@@ -187,30 +194,34 @@ findings, a box ticked in `docs/TASKS.md`, and one focused commit.
   horizontal scroll at 375 px; page tests for each route.
 - **P3 App feel:** command palette, keyboard triage, designed states, tighter rows. Tests: shortcut handlers
   ignore text fields; focus moves after an action; Undo restores; reduced motion removes transitions.
-- **P4 Billing without a trial (separate, needs founder approval first):** removes the trial from checkout, the
-  reminder email, the terms, `docs/PLAN.md` D7 (and the pinned hash), the claims rows and the tests. It must
-  keep the 24 hour refund, two-click cancel and confirmation email. Not part of P1 to P3. P2 copy must stay true
-  to whatever billing does at the time it ships, so P2 reads its terms from the billing constants.
+- **P4 Billing without a trial: dropped (7 Dec 2026).** The trial stays, so billing, D7 and the pinned hash
+  do not change. The paywall card and P2 copy keep reading price, trial days, reminder hours and refund hours
+  from the billing constants.
+- **P5 Audit polish and icon round two (7 Dec 2026):** the audit's start, questions, running, report, failed and
+  closed states designed to the same standard as the home page, and several icon concepts to choose from.
 
 ## 8. Open decisions and risks for the founder
 
-1. **"The potential customer number."** Meaning unclear: the count of real people asking for products like the
-   visitor's (a strong hook, but it means collecting before they pay, with vendor cost and our stored-data
-   rules to respect), or their phone number (collects more personal data than needed; not recommended).
-2. **Define "the fix."** Without a per-report fix, the paywall sells the daily product. Decide what the fix
-   is. One honest link: the audit shows where AI answers point, and the product finds the conversations where a
-   reply could change that. Note the audit currently tells the search to ignore Reddit, so its cited pages will
-   not show Reddit threads; that needs a decision.
-3. **No trial is a risk.** The evidence in section 1 leans, weakly, toward trials. The audit is your substitute.
-   Watch the first-party funnel events (audit started, report viewed, sign-up, checkout, paid) and be ready to
-   add a reverse trial if audit-to-paid is low.
-4. **D7 and the pinned hash.** Dropping the trial edits `docs/PLAN.md` section 1 and re-pins its hash. Needs
-   your explicit approval in that commit.
-5. **Solicitor items:** whether your buyers count as consumers or businesses (including sole traders); who owes
+1. **The goal.** 10 paid users by the end of December from an estimated 400 to 500 trials, which is about a 2 to
+   2.5% trial-to-paid rate. That conversion assumption is modest. The bottleneck is getting that many card-required
+   trials. The audit's site-wide limit is 40 a day (about 960 in 24 days) and the shared spending cap is $25 a day,
+   so 400 to 500 trials would need roughly half of all possible audits to turn into a trial, which is not
+   realistic. Either the audit limits go up or the trial target comes down. Where the visitors come from is not
+   yet planned.
+2. **Define "the fix."** The report today shows who the AI names and which pages it cites, and says nothing about
+   what to do. Options: (a) the fix is the product as it is, the daily list of public conversations where your
+   buyers ask and a draft reply you edit and post yourself, sold honestly without promising it changes AI answers;
+   (b) build a per-report fix list from the audit (pages the AI cites that name rivals and not you, the
+   communities behind them); (c) both, (a) now and (b) later. The audit currently tells the search to ignore
+   Reddit, so its cited pages show no Reddit threads, which makes (b) weaker until that is decided.
+3. **Measure the funnel.** Audit started, report viewed, sign-up, checkout started, trial started, paid. The
+   report link's `utm_source=ai-audit` is not read anywhere yet. First-party and cookieless, and the plan must
+   list it before it is built.
+4. **Solicitor items:** whether your buyers count as consumers or businesses (including sole traders); who owes
    UK subscription-law duties when Stripe is merchant of record; the wording that waives the 14 day right; whether
    a free audit counts as a "negotiation for a sale" for the soft opt-in; how Managed Payments shows tax to US and
    UK buyers.
-6. **Stripe Tax,** before merge: the total at checkout must read exactly $69 for a US and a UK test address.
-7. **Research gaps.** First-hand reads of company sites were blocked. If you want them, allow those hosts in the
-   session's network settings and the research can be re-run before P1 starts.
-8. **Who is "we."** The note must be signed by a real person. Pick the name.
+5. **Stripe Tax,** before merge: the total at checkout must read exactly $69 for a US and a UK test address.
+6. **Research gaps.** First-hand reads of company sites were blocked. If you want them, allow those hosts in the
+   session's network settings and the research can be re-run.
+7. **Who is "we."** The note must be signed by a real person. Set the name in `PAYWALL_NOTE_SIGNATURE`.
