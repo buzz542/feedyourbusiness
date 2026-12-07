@@ -122,13 +122,16 @@ function AuditLine({ audit }: { audit: boolean }) {
 /**
  * The terms right under the button, in one line (a Reddit reader, 5 Dec 2026: "simplify"): the
  * price and the trial are still beside the call to action, and the full terms are in the pricing
- * section and on /pricing.
+ * section and on /pricing. Under the audit button it says the audit is free first, so no reader
+ * takes the $69 for the price of the audit (docs/DESIGN-V2.md 4.3, 7 Dec 2026).
  */
-function Terms() {
+function Terms({ audit }: { audit: boolean }) {
   return (
     <div className="flex flex-col gap-2 text-sm text-muted">
       <p className="font-medium text-ink">
-        Free for 3 days, then $69 a month, tax included where it applies.
+        {audit
+          ? "The audit is free. The product has a free 3-day trial, then $69 a month, tax included where it applies."
+          : "Free for 3 days, then $69 a month, tax included where it applies."}
       </p>
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
@@ -248,7 +251,7 @@ export default function Home() {
             </a>
           </div>
           <AuditLine audit={audit} />
-          <Terms />
+          <Terms audit={audit} />
         </div>
         <ExampleViewed id="example" className="scroll-mt-28">
           <AppPreview />
@@ -389,7 +392,8 @@ export default function Home() {
             <li>$69 a month, tax included where it applies. Prices in US dollars.</li>
           </ul>
           <div>
-            <PrimaryCta placement="pricing" audit={audit} />
+            {/* The pricing block sells the trial, never the audit (docs/DESIGN-V2.md 4.3). */}
+            <PrimaryCta placement="pricing" audit={false} />
           </div>
         </div>
       </section>
@@ -426,7 +430,7 @@ export default function Home() {
         </p>
         <PrimaryCta placement="final" audit={audit} />
         <AuditLine audit={audit} />
-        <Terms />
+        <Terms audit={audit} />
       </section>
     </div>
   );

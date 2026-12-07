@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import { unclaimedBlocks } from "../../../../../compliance/lib/claims-blocks";
 import { loadDenylist } from "../../../../../compliance/lib/denylist.mjs";
 import { checkCopy, claimNumbers } from "../../../../../compliance/lib/scan-copy";
-import { ADVERTISED_PRICE, FULL_REFUND_HOURS, TRIAL_DAYS } from "@/server/billing/constants";
+import {
+  ADVERTISED_PRICE,
+  FULL_REFUND_HOURS,
+  REMINDER_HOURS_BEFORE_CHARGE,
+  TRIAL_DAYS,
+} from "@/server/billing/constants";
 import { CONSENT_WORDING } from "@/server/billing/consent";
 import { formatMoney } from "@/server/billing/terms";
 import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
@@ -86,6 +91,44 @@ describe("the paywall card", () => {
   it("says a card is required while there is a trial, and nothing about a card without one", () => {
     if (TRIAL_DAYS > 0) expect(t).toContain("A card is required to start the trial.");
     expect(text(render({ trialDays: 0 }))).not.toMatch(/card is required/i);
+  });
+
+  it("shows the trial as three steps in order: today, the reminder, the first charge", () => {
+    const steps = /<ol[^>]*data-trial-timeline[^>]*>([\s\S]*?)<\/ol>/.exec(html)?.[1] ?? "";
+    const items = [...steps.matchAll(/<li\b[\s\S]*?<\/li>/g)].map((m) => text(m[0]).trim());
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatch(/^Today Full access, and nothing is charged today\.$/);
+    expect(items[1]).toContain(
+      `We email you at least ${REMINDER_HOURS_BEFORE_CHARGE} hours before your first charge.`,
+    );
+    expect(items[2]).toContain(`In ${TRIAL_DAYS} days`);
+    expect(items[2]).toContain(
+      `Your card is charged ${price}, unless you cancel before then. After that, ${price} every month until you cancel.`,
+    );
+    // Timeline, then price, then the one action.
+    expect(html.indexOf("data-trial-timeline")).toBeGreaterThan(html.indexOf("data-paywall-note"));
+    expect(html.indexOf("data-trial-timeline")).toBeLessThan(html.indexOf("tax included"));
+    expect(html.indexOf("tax included")).toBeLessThan(html.indexOf("Create an account"));
+  });
+
+  it("takes every day and hour from the billing constants", () => {
+    const t5 = text(render({ trialDays: 5, reminderHours: 72 }));
+    expect(t5).toContain("In 5 days");
+    expect(t5).toContain("Free for 5 days, then");
+    expect(t5).toContain("We email you at least 72 hours before your first charge.");
+    const oneDay = text(render({ trialDays: 1 }));
+    expect(oneDay).toContain("In 1 day ");
+    // A 48 hour reminder cannot come before a charge 24 hours away: the card does not promise one.
+    expect(oneDay).not.toMatch(/We email you/);
+    expect(REMINDER_HOURS_BEFORE_CHARGE).toBeLessThan(TRIAL_DAYS * 24);
+  });
+
+  it("stays true with no trial: no timeline, no reminder, no card line, the plan starts today", () => {
+    const none = render({ trialDays: 0 });
+    expect(none).not.toContain("data-trial-timeline");
+    expect(text(none)).not.toMatch(/trial|reminder|Free for|nothing is charged/i);
+    expect(text(none)).toContain(`${price} a month, tax included where it applies.`);
+    expect(none).toMatch(/>Create an account<\/a>/);
   });
 
   it("has no countdown, scarcity, pre-ticked box or blurred teaser", () => {

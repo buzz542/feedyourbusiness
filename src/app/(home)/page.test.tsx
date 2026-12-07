@@ -157,8 +157,22 @@ describe("landing page", () => {
     const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="example"'));
     expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Run the free AI audit<\/a>/);
     expect(hero).toContain("Free, with no account. See which brands an AI assistant names");
-    // The price still sits beside the first action.
-    expect(hero).toContain("$69 a month, tax included where it applies.");
+    // The price still sits beside the first action, and says the audit itself is free: the trial
+    // and the $69 are the product's (docs/DESIGN-V2.md 4.3, 7 Dec 2026).
+    const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    expect(heroText).toContain(
+      "The audit is free. The product has a free 3-day trial, then $69 a month, tax included where it applies.",
+    );
+    expect(heroText).not.toContain("Free for 3 days, then $69");
+    // The pricing block sells the trial, not the audit.
+    const pricing = open.slice(
+      open.indexOf('aria-labelledby="pricing"'),
+      open.indexOf('aria-labelledby="faq"'),
+    );
+    expect(pricing).not.toContain('href="/ai-audit"');
+    expect(pricing).toMatch(
+      /<a[^>]*href="\/login\?next=%2Fapp"[^>]*>(Start your free trial|Sign in with your invitation)<\/a>/,
+    );
     const final = open.slice(open.lastIndexOf('aria-labelledby="start"'));
     expect(final).toContain('href="/ai-audit"');
     expect(unclaimedBlocks(open).missing).toEqual([]);
