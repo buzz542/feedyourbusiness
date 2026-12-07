@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { ReportView } from "@/app/(marketing)/ai-audit/[token]/report-view";
 import { SiteFooter } from "@/app/(marketing)/_components/site-footer";
 import { SiteHeader } from "@/app/(marketing)/_components/site-header";
+import { AppFrame } from "@/components/app/app-frame";
 import { exampleReport } from "../fakes";
+import { ReplyPreview } from "../reply-preview";
 
 /**
  * Design preview (docs/DESIGN-V2.md 7): screens that need a database in real use, rendered from
@@ -36,6 +38,14 @@ const SCREENS: Record<string, () => ReactNode> = {
       </main>
       <SiteFooter />
     </div>
+  ),
+  reply: () => (
+    <AppFrame productName="Ledgerly (example)" email={null} counts={null} threshold={60}>
+      <p className="mb-4 text-xs font-semibold tracking-[0.14em] text-muted uppercase">
+        Example, invented
+      </p>
+      <ReplyPreview now="2026-12-07T10:00:00Z" />
+    </AppFrame>
   ),
 };
 

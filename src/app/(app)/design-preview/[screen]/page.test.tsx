@@ -34,6 +34,19 @@ describe("the design preview", () => {
     expect(html).not.toMatch(/xero|quickbooks|freshbooks/i);
   });
 
+  it("shows an invented Reply list with no handles, and no suggested reply on Hacker News", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const html = await render("reply");
+    expect(html).toContain("Example, invented");
+    expect(html.match(/data-feed-card/g)).toHaveLength(3);
+    // The cards carry no handle (the footer's contact address is ours).
+    const cards = html.slice(html.indexOf("data-feed-card"), html.indexOf("Search it yourself"));
+    expect(cards).not.toMatch(/@\w/);
+    expect(html).toContain("Write this one yourself");
+    expect(html.match(/<textarea/g)).toHaveLength(1);
+    expect(html).not.toMatch(/https?:\/\/(?![\w.-]+\.example\b)[\w.-]+\.[a-z]+\//);
+  });
+
   it("is not found for a screen it does not know", async () => {
     vi.stubEnv("NODE_ENV", "development");
     await expect(render("nope")).rejects.toThrow();

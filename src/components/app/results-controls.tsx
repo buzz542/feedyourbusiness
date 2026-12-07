@@ -45,7 +45,7 @@ const PLATFORMS: readonly [string, string][] = [
   ["other", "Somewhere else"],
 ];
 
-const FIELD = "min-h-9 rounded-xl border border-control bg-surface px-2 text-ink";
+const FIELD = "min-h-11 sm:min-h-9 rounded-xl border border-control bg-surface px-2 text-ink";
 
 export function NewLinkForm({ create }: { create: CreateLink }) {
   const router = useRouter();

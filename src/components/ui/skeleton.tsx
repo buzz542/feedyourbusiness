@@ -10,10 +10,13 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
-/** Skeleton cards for a feed, shaped like a Reply card so nothing jumps when posts arrive. */
+/**
+ * Skeleton cards for a feed, shaped like a Reply card so nothing jumps when posts arrive. They fade
+ * in only after a 200 ms wait (reveal-after-wait in globals.css), so a fast load shows nothing.
+ */
 export function SkeletonCards({ count = 3 }: { count?: number }) {
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-4">
+    <div role="status" aria-live="polite" className="reveal-after-wait flex flex-col gap-4">
       <span className="sr-only">Loading posts</span>
       {Array.from({ length: count }, (_, i) => (
         <div

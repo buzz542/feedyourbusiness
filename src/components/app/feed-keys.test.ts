@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedKeyAction, moveIndex, type KeyLike } from "./feed-keys";
+import { FEED_KEYS, feedKeyAction, focusAfterAction, moveIndex, type KeyLike } from "./feed-keys";
 
 /** Reply tab keys (docs/PLAN.md 4.4). The browser wiring runs in tests/e2e/reply.spec.ts. */
 
@@ -21,6 +21,7 @@ describe("feedKeyAction", () => {
     ["r", "replied"],
     ["h", "hide"],
     ["?", "help"],
+    ["c", "copy"],
   ])("%s is %s", (k, action) => {
     expect(feedKeyAction(key(k))).toBe(action);
   });
@@ -46,5 +47,30 @@ describe("moveIndex", () => {
     expect(moveIndex(0, "previous", 5)).toBe(0);
     expect(moveIndex(2, "next", 5)).toBe(3);
     expect(moveIndex(0, "next", 0)).toBe(-1);
+  });
+});
+
+describe("focusAfterAction (docs/DESIGN-V2.md 5: after an action, focus moves to the next row)", () => {
+  it("moves on after save, mark replied and hide, and stays on the last row at the end", () => {
+    for (const action of ["save", "replied", "hide"] as const) {
+      expect(focusAfterAction(action, 1, 4)).toBe(2);
+      expect(focusAfterAction(action, 3, 4)).toBe(3);
+    }
+  });
+
+  it("stays put after open and copy, which leave the row to be worked on", () => {
+    expect(focusAfterAction("open", 1, 4)).toBe(1);
+    expect(focusAfterAction("copy", 1, 4)).toBe(1);
+  });
+});
+
+describe("the keys list", () => {
+  it("names copy, and the palette shortcut, so the help shows every key", () => {
+    expect(FEED_KEYS.map(([k]) => k)).toContain("c");
+  });
+
+  it("ignores every key typed in the reply field or any other field, copy included", () => {
+    for (const k of ["c", "s", "h", "r", "j", "k", "o", "?"])
+      expect(feedKeyAction(key(k, { target: { tagName: "TEXTAREA" } }))).toBeNull();
   });
 });

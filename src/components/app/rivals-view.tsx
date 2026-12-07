@@ -32,7 +32,7 @@ const Pill = ({ href, on, children }: { href: string; on: boolean; children: Rea
   <Link
     href={href}
     aria-current={on ? "true" : undefined}
-    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium ${
+    className={`inline-flex min-h-11 sm:min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium ${
       on ? "border-ink bg-selected text-ink" : "border-control text-muted hover:text-ink"
     }`}
   >

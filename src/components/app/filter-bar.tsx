@@ -91,7 +91,7 @@ export function FilterBar({
       href={href}
       data-intent={key}
       aria-current={current ? "page" : undefined}
-      className={`inline-flex min-h-9 items-center rounded-full border px-3 text-sm ${
+      className={`inline-flex min-h-11 sm:min-h-9 items-center rounded-full border px-3 text-sm ${
         current
           ? "border-ink bg-ink text-paper"
           : "border-control bg-surface text-ink hover:border-ink"

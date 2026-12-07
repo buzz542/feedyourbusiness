@@ -44,7 +44,7 @@ export function WrongLabel({
           id={field}
           value={choice}
           onChange={(e) => setChoice(e.target.value as Correction | "")}
-          className="min-h-9 rounded-xl border border-control bg-surface px-2 text-ink"
+          className="min-h-11 sm:min-h-9 rounded-xl border border-control bg-surface px-2 text-ink"
         >
           <option value="">Choose one</option>
           {CORRECTIONS.filter((c) => c !== current).map((c) => (

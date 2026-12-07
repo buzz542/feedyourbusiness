@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FEED_KEYS, feedKeyAction, moveIndex } from "./feed-keys";
+import { FEED_KEYS, feedKeyAction, focusAfterAction, moveIndex } from "./feed-keys";
 
 const ACTION_SELECTOR = {
   open: '[data-action="open"]',
+  copy: '[data-action="copy"]',
   save: '[data-action="save"]',
   replied: '[data-action="replied"]',
   hide: '[data-action="hide"]',
@@ -14,7 +15,7 @@ const ACTION_SELECTOR = {
 /**
  * The Reply tab's keys (docs/PLAN.md 4.4). Cards are the elements marked data-feed-card; each
  * key presses the matching control in the current card, so keys and clicks share one code path.
- * Escape closes the list of keys.
+ * After s, r or h the focus moves to the next card. Escape closes the list of keys.
  */
 export function FeedKeyboard() {
   const [help, setHelp] = useState(false);
@@ -52,11 +53,25 @@ export function FeedKeyboard() {
         card?.scrollIntoView({ block: "nearest" });
         return;
       }
-      const card = cards[current.current] ?? cards.find((c) => c.contains(document.activeElement));
+      const focused = cards.findIndex((c) => c.contains(document.activeElement));
+      const index = focused >= 0 ? focused : current.current;
+      const card = cards[index];
       const control = card?.querySelector<HTMLElement>(ACTION_SELECTOR[action]);
-      if (!control || (control as HTMLButtonElement).disabled) return;
+      if (
+        !control ||
+        (control as HTMLButtonElement).disabled ||
+        control.getAttribute("aria-disabled") === "true"
+      )
+        return;
       event.preventDefault();
       control.click();
+      // Done with this card: move on to the next one (docs/DESIGN-V2.md 5).
+      const next = focusAfterAction(action, index, cards.length);
+      current.current = next;
+      if (next !== index) {
+        cards[next]?.focus();
+        cards[next]?.scrollIntoView({ block: "nearest" });
+      }
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);

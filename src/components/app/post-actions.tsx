@@ -8,6 +8,7 @@ import { CheckIcon, CloseIcon } from "@/components/ui/icons";
 import type { FeedItem } from "@/server/store/feed";
 import { ConversationDetail } from "./conversation-detail";
 import { useFeedCounts } from "./feed-counts";
+import { begin, settle, type ToggleModel } from "./optimistic";
 
 type State = "new" | "saved" | "replied" | "hidden";
 type Pressable = Exclude<State, "new">;
@@ -44,11 +45,12 @@ export const nextState = (current: State, pressed: Pressable): State =>
   current === pressed ? "new" : pressed;
 
 const TOGGLE =
-  "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50 sm:px-3";
+  "inline-flex min-h-11 sm:min-h-9 items-center justify-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-50 sm:px-3";
 
 /**
  * View conversation, then Save, Hide and I replied (docs/PLAN.md 4.4), with Undo for the last change.
- * The toggles never leave the card, so the focus stays where it was; the pressed one says so with
+ * Each change shows at once and is rolled back if the server refuses it. The toggles never leave
+ * the card, so the focus stays where it was; the pressed one says so with
  * aria-pressed, a check and its border, never color alone. `open` is the View conversation link. Each
  * change the server accepts is passed to the side panel's counts, with what they are counted by.
  */
@@ -76,21 +78,30 @@ export function PostActions({
   markOpened?: MarkOpened;
 }) {
   const { moved } = useFeedCounts();
-  const [state, setLocal] = useState<State>(initial);
-  const [previous, setPrevious] = useState<State | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [model, setModel] = useState<ToggleModel>({
+    state: initial,
+    previous: null,
+    failed: false,
+  });
   const [pending, start] = useTransition();
+  const { state, previous, failed } = model;
 
-  const change = (next: State, undo = false) =>
+  // Optimistic (docs/DESIGN-V2.md 5): the card and the counts change at once; a refusal puts both
+  // back and says it did not save.
+  const change = (next: State, undo = false) => {
+    const before = model.state;
+    const { model: applied, rollback } = begin(model, next, { undo });
+    setModel(applied);
+    if (counted) moved(counted, before, next);
     start(async () => {
-      const before = state;
-      const { ok } = await setState({ id, state: next });
-      setFailed(!ok);
-      if (!ok) return;
-      setLocal(next);
-      setPrevious(undo ? null : before);
-      if (counted) moved(counted, before, next);
+      const ok = await setState({ id, state: next })
+        .then((r) => r.ok)
+        .catch(() => false);
+      if (ok) return;
+      setModel(settle(applied, rollback, false));
+      if (counted) moved(counted, next, before);
     });
+  };
 
   const toggles = TOGGLES.map((toggle) => {
     const on = state === toggle.state;
@@ -100,8 +111,11 @@ export function PostActions({
         type="button"
         data-action={toggle.action}
         aria-pressed={on}
-        disabled={pending}
-        onClick={() => change(nextState(state, toggle.state))}
+        // Not disabled while saving, so a focused toggle keeps its focus; a press then waits.
+        aria-disabled={pending || undefined}
+        onClick={() => {
+          if (!pending) change(nextState(state, toggle.state));
+        }}
         className={cx(
           TOGGLE,
           on ? "border-accent bg-selected" : "border-control bg-surface hover:border-ink",

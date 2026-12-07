@@ -41,3 +41,73 @@ export function exampleReport() {
     })),
   });
 }
+
+/**
+ * Invented Reply cards for the preview: made-up text, no handles, links on the reserved .example
+ * domain. One Hacker News card, which never gets a suggested reply.
+ */
+export function exampleFeed() {
+  const base = {
+    state: "new" as const,
+    highlightStart: null,
+    highlightEnd: null,
+    competitorId: null,
+    toolMentioned: null,
+    switching: false,
+  };
+  const items = [
+    {
+      ...base,
+      id: "00000000-0000-4000-8000-0000000000a1",
+      relevance: 91,
+      category: "looking_for_tool" as const,
+      reason: "Asks for a tool that sends payment reminders for a small agency.",
+      createdAt: "2026-12-07T08:10:00Z",
+      highlightStart: 42,
+      highlightEnd: 63,
+      source: "reddit" as const,
+      url: "https://forum.example/r/freelance/invented-1",
+      excerpt:
+        "Running a three person studio and we keep chasing late invoices by hand. Is there something that sends polite reminders on its own?",
+      postedAt: "2026-12-07T06:40:00Z",
+      community: "r/freelance",
+    },
+    {
+      ...base,
+      id: "00000000-0000-4000-8000-0000000000a2",
+      relevance: 78,
+      category: "pain_point" as const,
+      reason: "Describes losing hours each month to overdue invoices.",
+      createdAt: "2026-12-07T07:20:00Z",
+      source: "bluesky" as const,
+      url: "https://social.example/post/invented-2",
+      excerpt:
+        "Spent my whole Friday writing the same overdue invoice email to four clients. There has to be a better way.",
+      postedAt: "2026-12-07T05:05:00Z",
+      community: null,
+    },
+    {
+      ...base,
+      id: "00000000-0000-4000-8000-0000000000a3",
+      relevance: 72,
+      category: "wish" as const,
+      reason: "Wishes invoicing tools handled follow-ups automatically.",
+      createdAt: "2026-12-07T06:00:00Z",
+      source: "hackernews" as const,
+      url: "https://news.example/item?id=invented-3",
+      excerpt:
+        "I wish my invoicing tool would just follow up for me after 7 days instead of me setting calendar reminders.",
+      postedAt: "2026-12-07T03:30:00Z",
+      community: null,
+    },
+  ];
+  const drafts = {
+    [items[0]!.id]: {
+      id: "00000000-0000-4000-8000-0000000000d1",
+      text: "We had the same problem, so I built Ledgerly: it sends a friendly reminder a few days after the due date and stops once the client pays. Happy to share what wording worked for us either way.",
+      finalText: null,
+      status: "drafted" as const,
+    },
+  };
+  return { items, drafts };
+}

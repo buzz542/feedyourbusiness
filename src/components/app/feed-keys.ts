@@ -1,15 +1,18 @@
 /**
- * Reply tab keyboard shortcuts (docs/PLAN.md 4.4): j and k move between cards, o opens the post,
- * s saves, r marks replied, h hides, ? shows the keys. s, r and h press the card's toggles, so a
+ * Reply tab keyboard shortcuts (docs/PLAN.md 4.4; docs/DESIGN-V2.md 5): j and k move between
+ * cards, o opens the post, c copies the suggested reply, s saves, r marks replied, h hides, ? shows
+ * the keys. After s, r or h the focus moves to the next card. s, r and h press the card's toggles, so a
  * second press moves the post back. Pure, so the mapping is unit tested.
  */
 
-export type FeedKeyAction = "next" | "previous" | "open" | "save" | "replied" | "hide" | "help";
+export type FeedKeyAction =
+  "next" | "previous" | "open" | "copy" | "save" | "replied" | "hide" | "help";
 
 export const FEED_KEYS: ReadonlyArray<[string, FeedKeyAction, string]> = [
   ["j", "next", "Next post"],
   ["k", "previous", "Previous post"],
   ["o", "open", "Open the post in a new tab"],
+  ["c", "copy", "Copy the suggested reply"],
   ["s", "save", "Save, or unsave"],
   ["r", "replied", "Mark as replied, or unmark"],
   ["h", "hide", "Hide, or unhide"],
@@ -41,4 +44,14 @@ export function moveIndex(current: number, action: "next" | "previous", count: n
   if (count === 0) return -1;
   if (current < 0) return action === "next" ? 0 : count - 1;
   return Math.min(count - 1, Math.max(0, current + (action === "next" ? 1 : -1)));
+}
+
+/**
+ * The card to focus after an action (docs/DESIGN-V2.md 5): save, mark replied and hide are done with
+ * the card, so focus moves to the next one (staying on the last); open and copy leave it where it is.
+ */
+export function focusAfterAction(action: FeedKeyAction, current: number, count: number): number {
+  if (action === "save" || action === "replied" || action === "hide")
+    return Math.min(count - 1, current + 1);
+  return current;
 }

@@ -163,7 +163,7 @@ export function ReplyDraft({
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={copy}>
+        <Button variant="secondary" onClick={copy} data-action="copy">
           {copied ? "Copied" : "Copy"}
         </Button>
         <a

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ViewCounts } from "@/lib/feed-views";
 import { AppFrame } from "./app-frame";
 import { currentNavItem, ViewNavList } from "./view-nav";
@@ -8,6 +8,12 @@ import { currentNavItem, ViewNavList } from "./view-nav";
  * The app frame (docs/PLAN.md 9.5): on wide screens a fixed side panel with Today, All, Saved,
  * Replied, Hidden and Settings; on narrow ones a top bar and a tab bar of the views. Invented data.
  */
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => "/app/reply",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 const COUNTS: ViewCounts = { today: 12, all: 40, saved: 3, replied: 5, hidden: 2 };
 /** The href of each link marked as the current page. */
@@ -143,5 +149,17 @@ describe("AppFrame", () => {
   it("keeps the legal links in reach", () => {
     expect(html).toContain('href="/privacy"');
     expect(html).toContain('href="/remove-my-post"');
+  });
+});
+
+describe("command palette in the frame (docs/DESIGN-V2.md 5)", () => {
+  it("offers a Go to button in the side panel and the top bar, which opens the one palette", () => {
+    const markup = renderToStaticMarkup(
+      <AppFrame productName="Example" email={null} counts={COUNTS} threshold={60}>
+        <p>page</p>
+      </AppFrame>,
+    );
+    expect(markup.match(/aria-keyshortcuts="Control\+K"/g)).toHaveLength(2);
+    expect(markup.match(/<dialog/g)?.length).toBeGreaterThanOrEqual(1);
   });
 });
