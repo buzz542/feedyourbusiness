@@ -7,7 +7,8 @@ import { EXAMPLE_QUESTIONS } from "./fakes";
 /**
  * The audit's forms with invented data and local stand-in actions (docs/DESIGN-V2.md 7, P5).
  * Nothing is stored and nothing leaves the page. The stand-in run never answers, so the running
- * state stays on screen for screenshots; the start and delete stand-ins refuse.
+ * state stays on screen for screenshots, or (refused) refuses after a moment so the error state can
+ * be seen; the start and delete stand-ins refuse.
  */
 const TOKEN = "0".repeat(64);
 const never = () => new Promise<never>(() => {});
@@ -23,7 +24,20 @@ export function StartPreview({ open, min, max }: { open: boolean; min: number; m
   );
 }
 
-export function QuestionsPreview({ min, max }: { min: number; max: number }) {
+const refuse = () =>
+  new Promise<{ ok: false; error: string }>((done) =>
+    setTimeout(() => done({ ok: false, error: "unavailable" }), 300),
+  );
+
+export function QuestionsPreview({
+  min,
+  max,
+  refused = false,
+}: {
+  min: number;
+  max: number;
+  refused?: boolean;
+}) {
   return (
     <AuditQuestions
       token={TOKEN}
@@ -32,7 +46,7 @@ export function QuestionsPreview({ min, max }: { min: number; max: number }) {
       questions={EXAMPLE_QUESTIONS}
       min={min}
       max={max}
-      run={never}
+      run={refused ? refuse : never}
       footer={<FooterPreview />}
     />
   );

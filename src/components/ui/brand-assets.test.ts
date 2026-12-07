@@ -1,7 +1,9 @@
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { walk } from "../../../compliance/lib/finding";
 import { ICON_PATH } from "./brand";
+import { ICON_RASTERS } from "./brand-icon";
 
 /**
  * The brand files (docs/DESIGN-V2.md 3.1, P1): one drawn icon, kept as SVG, with the favicon set,
@@ -28,7 +30,7 @@ describe("the icon files", () => {
     expect(readFileSync("src/components/ui/brand.tsx", "utf8")).not.toMatch(/"M[\d.]/);
   });
 
-  it("keeps every icon concept swappable: one flat path on the 32-unit grid, with a verdict", () => {
+  it("keeps every icon concept swappable: one flat path on the 32-unit grid, with a review", () => {
     const files = readdirSync(CONCEPTS).filter((f) => f.endsWith(".svg"));
     expect(files.length).toBeGreaterThanOrEqual(5);
     for (const f of files) {
@@ -37,14 +39,27 @@ describe("the icon files", () => {
       expect(svg, f).toContain('viewBox="0 0 32 32"');
       const markup = svg.replace(/<(title|desc)>[^<]*<\/\1>/g, "");
       expect(markup, f).not.toMatch(/<rect|<circle|gradient|filter|opacity|<image|stroke/i);
-      expect(svg, f).toMatch(/<desc>(Chosen|Cut): /);
+      expect(svg, f).toMatch(/data-choice="(chosen|cut)"/);
+      expect(svg, f).toMatch(/<desc>Review, /);
     }
+    // render-brand.mjs moves the marker, so a swap with the documented command stays green.
     const chosen = files.filter((f) =>
-      readFileSync(`${CONCEPTS}/${f}`, "utf8").includes("<desc>Chosen"),
+      readFileSync(`${CONCEPTS}/${f}`, "utf8").includes('data-choice="chosen"'),
     );
     expect(chosen).toHaveLength(1);
     expect(pathOf(readFileSync(`${CONCEPTS}/${chosen[0]}`, "utf8"))).toBe(ICON_PATH);
     expect(existsSync(`${CONCEPTS}/contact-sheet.png`)).toBe(true);
+  });
+
+  it("ships the rasters made from this icon, not ones left over from another", () => {
+    expect(Object.keys(ICON_RASTERS).sort()).toEqual([
+      "src/app/apple-icon.png",
+      "src/app/favicon.ico",
+      "src/app/icon.png",
+      "src/app/opengraph-image.png",
+    ]);
+    for (const [file, hash] of Object.entries(ICON_RASTERS))
+      expect(createHash("sha256").update(readFileSync(file)).digest("hex"), file).toBe(hash);
   });
 
   it("keeps the icon as one SVG path, the same one the components draw", () => {

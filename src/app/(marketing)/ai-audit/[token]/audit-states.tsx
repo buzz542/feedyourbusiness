@@ -1,25 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AUDIT_ACTION, RunningNote, SECONDARY_ACTION } from "./audit-ui";
 
 /**
  * The audit's states as plain views, with no data loading (docs/DESIGN-V2.md 7, P5), so the page
  * and the dev-only design preview draw the same screens. One heading and one action per screen.
  * Every fixed sentence is a row in docs/claims.md; the running count is live data.
  */
-
-/**
- * The primary action's look on every audit screen: 48 px, full width on a phone. Kept under a
- * className key so the copy gate reads it as plumbing, not words.
- */
-export const AUDIT_ACTION = {
-  className:
-    "inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-fit",
-} as const;
-
-const SECONDARY_ACTION = {
-  className:
-    "inline-flex min-h-12 w-full items-center justify-center rounded-full border border-control bg-surface px-6 text-base font-medium transition-colors duration-150 hover:border-ink sm:w-fit",
-} as const;
 
 export type AuditStep = "site" | "questions" | "report";
 
@@ -99,18 +86,7 @@ export function AuditMissing() {
   );
 }
 
-/** The audit is switched off: no form, no link that leads to one. */
-export function AuditClosed({ children }: { children?: ReactNode }) {
-  return (
-    <article className="flex flex-col gap-8">
-      <AuditHeader eyebrow="Free AI audit" title="Who does AI recommend?">
-        {children}
-      </AuditHeader>
-      <ClosedNote />
-    </article>
-  );
-}
-
+/** The audit is switched off: no form, and nothing here links to one. */
 export function ClosedNote() {
   return (
     <p role="status" className="rounded-3xl border border-rule bg-panel p-6 text-lg">
@@ -121,40 +97,30 @@ export function ClosedNote() {
 
 /**
  * The run is under way (someone reloaded mid-run, or opened the link from another tab). Honest
- * status only: the real number of questions it is asking and a plain wait. No bar, no percentage,
- * no timer; refreshing is the visitor's choice.
+ * status only: the real number of questions it is asking, a plain wait, and when a run that
+ * stopped will say so (`STALLED_AFTER_MS` in src/server/audit/service.ts). No bar, percentage or
+ * timer; refreshing is the visitor's choice, with a plain link that reloads the page.
  */
-export function AuditRunning({ token, questions }: { token: string; questions: number }) {
+export function AuditRunning({
+  token,
+  questions,
+  stalledAfterMinutes,
+}: {
+  token: string;
+  questions: number;
+  stalledAfterMinutes: number;
+}) {
   return (
     <article className="flex flex-col gap-8">
       <AuditSteps current="report" />
       <AuditHeader title="Your audit is running" />
-      <RunningNote questions={questions} />
-      <Link href={`/ai-audit/${token}`} {...SECONDARY_ACTION}>
+      <div role="status">
+        <RunningNote questions={questions} stalledAfterMinutes={stalledAfterMinutes} />
+      </div>
+      <a href={`/ai-audit/${token}`} {...SECONDARY_ACTION}>
         Refresh this page
-      </Link>
+      </a>
     </article>
-  );
-}
-
-/** The wait, in words. Shared by the running page and the questions form while it runs. */
-export function RunningNote({ questions }: { questions: number }) {
-  return (
-    <div
-      role="status"
-      className="flex flex-col gap-2 rounded-3xl border border-rule bg-panel p-6 sm:p-7"
-    >
-      <p data-live-count="" className="flex items-start gap-3 text-lg font-semibold">
-        <span
-          aria-hidden="true"
-          className="mt-2.5 size-2.5 shrink-0 rounded-full bg-ink motion-safe:animate-pulse"
-        />
-        {`Claude is answering your ${questions} questions.`}
-      </p>
-      <p className="leading-relaxed text-muted">
-        This takes up to a minute. You can leave this page open, and we also email you the report.
-      </p>
-    </div>
   );
 }
 
@@ -166,6 +132,23 @@ export function AuditFailed() {
         <p className="text-lg leading-relaxed text-muted">
           The audit could not get enough answers, so there is no report. Your site address, email
           and questions are deleted after 30 days.
+        </p>
+      </AuditHeader>
+      <StartAgain />
+    </article>
+  );
+}
+
+/**
+ * The audit says done but its report could not be read. Not "too few answers": we do not know why,
+ * so the page says only what is true, and offers a new audit.
+ */
+export function AuditNoResult() {
+  return (
+    <article className="flex flex-col gap-8">
+      <AuditHeader title="This report is not available">
+        <p className="text-lg leading-relaxed text-muted">
+          We could not load the report for this audit. Start a new audit to see a fresh one.
         </p>
       </AuditHeader>
       <StartAgain />

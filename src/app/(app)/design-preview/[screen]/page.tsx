@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   AuditFailed,
   AuditMissing,
+  AuditNoResult,
   AuditRunning,
 } from "@/app/(marketing)/ai-audit/[token]/audit-states";
 import { ReportView } from "@/app/(marketing)/ai-audit/[token]/report-view";
@@ -11,6 +12,7 @@ import { SiteFooter } from "@/app/(marketing)/_components/site-footer";
 import { SiteHeader } from "@/app/(marketing)/_components/site-header";
 import { AppFrame } from "@/components/app/app-frame";
 import { MAX_QUESTIONS, MIN_QUESTIONS } from "@/server/audit/rules";
+import { STALLED_AFTER_MS } from "@/server/audit/service";
 import { FooterPreview, QuestionsPreview, StartPreview } from "../audit-preview";
 import { EXAMPLE_QUESTIONS, exampleReport } from "../fakes";
 import { ReplyPreview } from "../reply-preview";
@@ -65,9 +67,18 @@ const SCREENS: Record<string, () => ReactNode> = {
       <QuestionsPreview min={MIN_QUESTIONS} max={MAX_QUESTIONS} />
     </Site>
   ),
+  "audit-questions-refused": () => (
+    <Site>
+      <QuestionsPreview min={MIN_QUESTIONS} max={MAX_QUESTIONS} refused />
+    </Site>
+  ),
   "audit-running": () => (
     <Site>
-      <AuditRunning token={"0".repeat(64)} questions={EXAMPLE_QUESTIONS.length} />
+      <AuditRunning
+        token={"0".repeat(64)}
+        questions={EXAMPLE_QUESTIONS.length}
+        stalledAfterMinutes={Math.round(STALLED_AFTER_MS / 60_000)}
+      />
       <FooterPreview />
     </Site>
   ),
@@ -80,6 +91,12 @@ const SCREENS: Record<string, () => ReactNode> = {
   "audit-failed": () => (
     <Site>
       <AuditFailed />
+      <FooterPreview />
+    </Site>
+  ),
+  "audit-no-result": () => (
+    <Site>
+      <AuditNoResult />
       <FooterPreview />
     </Site>
   ),

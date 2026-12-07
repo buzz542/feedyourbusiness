@@ -17,11 +17,22 @@ const ofAnswers = (n: number, answered: number) => `${n} of ${answered} answers`
 /** A bar's width as a share of the longest, never zero wide when the count is above zero. */
 const share = (n: number, max: number) => (max > 0 ? Math.max(n > 0 ? 4 : 0, (n / max) * 100) : 0);
 
-/** The path of a cited link, shown under its site's name (the full link stays the href). */
-const pathOf = (url: string) => {
+const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
+
+/**
+ * The path of a cited link, with its query, shown under its site's name (the full link stays the
+ * href). A site's home page reads as its host.
+ */
+export function pathOf(url: string): string {
   const u = new URL(url);
-  return `${u.pathname}` === "/" ? u.hostname.replace(/^www\./, "") : u.pathname;
-};
+  const path = `${u.pathname}${u.search}`;
+  return path === "/" ? hostOf(url) : path;
+}
+
+/** Competition ranking: ties share a rank and the next rank skips (1, 2, 2, 4). No answers, no rank. */
+export function rankOf(answers: number, all: number[]): number | null {
+  return answers > 0 ? 1 + all.filter((n) => n > answers).length : null;
+}
 
 export function ReportView({ report, domain }: { report: AuditReport; domain?: string }) {
   const headline =
@@ -31,6 +42,7 @@ export function ReportView({ report, domain }: { report: AuditReport; domain?: s
   const missed = report.questionCount - report.answered;
   const top = Math.max(0, ...report.brands.map((b) => b.answers));
   const you = report.brands.find((b) => b.isYou);
+  const counts = report.brands.map((b) => b.answers);
 
   return (
     <div className="flex flex-col gap-14">
@@ -66,17 +78,17 @@ export function ReportView({ report, domain }: { report: AuditReport; domain?: s
           Brands the answers named
         </h2>
         <ol data-brand-list="" className="flex flex-col divide-y divide-rule border-y border-rule">
-          {report.brands.map((b, i) => (
+          {report.brands.map((b) => (
             <li
               key={`${b.name}-${b.isYou}`}
               data-you={b.isYou ? "" : undefined}
               className="group grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 data-you:font-semibold sm:grid-cols-[1.75rem_minmax(0,14rem)_minmax(0,1fr)_7.5rem]"
             >
-              <span className="text-sm text-muted tabular-nums">{b.answers > 0 ? i + 1 : ""}</span>
-              <span className="min-w-0 truncate">
-                {b.name}
+              <span className="text-sm text-muted tabular-nums">{rankOf(b.answers, counts)}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 truncate">{b.name}</span>
                 {b.isYou ? (
-                  <span className="ml-2 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-ink">
+                  <span className="shrink-0 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-ink">
                     you
                   </span>
                 ) : null}
@@ -141,8 +153,9 @@ export function ReportView({ report, domain }: { report: AuditReport; domain?: s
                         href={u}
                         target="_blank"
                         rel="noopener noreferrer nofollow"
-                        className="inline-flex min-h-8 max-w-full items-center break-all text-muted underline underline-offset-4 hover:text-ink"
+                        className="inline-flex min-h-11 max-w-full items-center break-all text-muted underline underline-offset-4 hover:text-ink sm:min-h-8"
                       >
+                        <span className="sr-only">{`${hostOf(u)} `}</span>
                         {pathOf(u)}
                       </a>
                     </li>
@@ -186,7 +199,7 @@ export function ReportView({ report, domain }: { report: AuditReport; domain?: s
         </ol>
       </details>
 
-      <PaywallCard brand={report.brand} named={report.brandNamedIn} answered={report.answered} />
+      <PaywallCard />
     </div>
   );
 }

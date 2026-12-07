@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { renderAuditReport } from "../../../../../emails/audit-report";
 import { buildReport } from "@/server/audit/rules";
-import { ReportView } from "./report-view";
+import { pathOf, rankOf, ReportView } from "./report-view";
 
 const questions = Array.from(
   { length: 10 },
@@ -40,7 +40,10 @@ describe("the report page", () => {
   it("leads with the result as the one heading, and marks the user's own brand and site", () => {
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toMatch(/<h1[^>]*>(<[^>]+>)*Ledgerly was named in 5 of 9 answers\./);
-    expect(html).toMatch(/data-you=""[\s\S]*?Ledgerly<span[^>]*>you<\/span>/);
+    // Only the name truncates; the "you" badge sits outside the clipped element.
+    expect(html).toMatch(
+      /data-you=""[\s\S]*?<span class="[^"]*\btruncate\b[^"]*">Ledgerly<\/span><span[^>]*>you<\/span>/,
+    );
     expect(html).toMatch(/ledgerly\.com<span[^>]*>your site<\/span>/);
     expect(html).toContain("1 of your 10 questions got no answer.");
     expect(renderToStaticMarkup(<ReportView report={report} domain="ledgerly.com" />)).toContain(
@@ -77,13 +80,44 @@ describe("the report page", () => {
     expect(html.indexOf("<details")).toBeLessThan(html.indexOf("Question by question"));
   });
 
-  it("ends with the paywall card: the result again, the price and one link to create an account", () => {
+  it("ends with the paywall card: the price and one link to create an account, not the result again", () => {
     const card = html.slice(html.indexOf("data-audit-signup"));
-    expect(card).toContain("Ledgerly was named in 5 of 9 answers.");
+    expect(card).not.toContain("Ledgerly was named in 5 of 9 answers.");
+    expect(card).not.toContain("Your result");
     expect(card).toContain('href="/signup?utm_source=ai-audit&amp;utm_medium=report"');
     expect(card).toContain("tax included where it applies.");
     expect(html.indexOf("Question by question")).toBeLessThan(html.indexOf("data-audit-signup"));
     expect(html).not.toContain("—");
+  });
+
+  it("ranks ties the same (competition ranking) and leaves brands with no answers unranked", () => {
+    const counts = [5, 3, 3, 1, 0];
+    expect(counts.map((n) => rankOf(n, counts))).toEqual([1, 2, 2, 4, null]);
+    const tied = buildReport({
+      engine: "test-engine",
+      brand: "Ledgerly",
+      domain: "ledgerly.com",
+      items: questions.map((question) => ({
+        question,
+        answer: { brands: ["Xero", "Ledgerly"], citations: [], askedAt: new Date() },
+      })),
+    });
+    const out = renderToStaticMarkup(<ReportView report={tied} />);
+    const start = out.indexOf("data-brand-list");
+    const list = out.slice(start, out.indexOf("</ol>", start));
+    const ranks = [...list.matchAll(/<li\b[^>]*><span[^>]*>(\d*)<\/span>/g)].map((m) => m[1]);
+    expect(ranks).toEqual(["1", "1"]);
+  });
+
+  it("shows a cited link's path with its query, the host for screen readers, and 44 px on phones", () => {
+    expect(pathOf("https://www.example.com/compare?plan=pro&x=1")).toBe("/compare?plan=pro&x=1");
+    expect(pathOf("https://www.example.com/")).toBe("example.com");
+    expect(pathOf("https://example.com/?ref=a")).toBe("/?ref=a");
+    expect(pathOf("https://example.com/a/b#part")).toBe("/a/b");
+    const link = /<a\b[^>]*href="https:\/\/ledgerly.com\/pricing"[^>]*>([\s\S]*?)<\/a>/.exec(html)!;
+    expect(link[0]).toMatch(/\bmin-h-11\b/);
+    expect(link[0]).toMatch(/\bsm:min-h-8\b/);
+    expect(link[1]).toMatch(/<span class="sr-only">ledgerly.com <\/span>\/pricing/);
   });
 
   it("marks the user's own brand with a defined token, not an unknown class", () => {

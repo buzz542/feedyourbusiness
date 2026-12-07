@@ -51,3 +51,39 @@ for (const theme of THEMES)
       );
       expect(runs).toEqual([2, 2]);
     });
+
+/**
+ * The 16 px favicon as shipped (scripts/brand/render-brand.mjs draws it on a dark tile with a
+ * 10% inset): a column and a row through the reply still cross the post and the reply as two
+ * separate light shapes. Specific to the chosen concept: a swap re-draws this check.
+ */
+test("the shipped 16 px favicon keeps the gap between post and reply", async ({ page }) => {
+  const ico = readFileSync("src/app/favicon.ico");
+  const count = ico.readUInt16LE(4);
+  const entry = Array.from({ length: count }, (_, i) => 6 + i * 16).find((e) => ico[e] === 16)!;
+  const png = ico.subarray(
+    ico.readUInt32LE(entry + 12),
+    ico.readUInt32LE(entry + 12) + ico.readUInt32LE(entry + 8),
+  );
+  await page.setContent("<!doctype html><title>favicon</title>");
+  const runs = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 16;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(img, 0, 0);
+    // The mark spans 1.6 to 14.4 px; the reply's middle (24 of 32 units) is at 11.2 px.
+    const at = 11;
+    const light = (line: Uint8ClampedArray, i: number) =>
+      line[i * 4 + 3]! > 128 && line[i * 4]! > 130;
+    const count = (line: Uint8ClampedArray) => {
+      let n = 0;
+      for (let i = 0; i < 16; i++) if (light(line, i) && (i === 0 || !light(line, i - 1))) n++;
+      return n;
+    };
+    return [count(ctx.getImageData(at, 0, 1, 16).data), count(ctx.getImageData(0, at, 16, 1).data)];
+  }, png.toString("base64"));
+  expect(runs).toEqual([2, 2]);
+});

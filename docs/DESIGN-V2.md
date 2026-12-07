@@ -139,12 +139,15 @@ proof. The first-party funnel events decide whether it works.
 
 Content, in order, on one screen:
 
-1. The audit result in one line, from the real report ("Ledgerly was named in 2 of 9 answers").
+1. No repeat of the audit result: the report headline right above the card already says it ("Ledgerly was named
+   in 2 of 9 answers"), so the card opens with the note.
 2. The note, signed with the founder's name, short and true. It makes no claim about team size, and says
    feedback decides what is built only if that is the practice. Unsigned until the founder sets the name.
-3. The trial timeline, from the billing constants: today, full access and nothing charged; the reminder email
-   at least 48 hours before the first charge; the day the first charge lands, with the price, unless you cancel.
-   Every date and hour comes from `TRIAL_DAYS` and `REMINDER_HOURS_BEFORE_CHARGE`, never typed by hand.
+3. The trial timeline, from the billing constants: today, when you start the trial, full access and nothing
+   charged; the reminder email at least 48 hours before the first charge; the day the first charge lands, with
+   the price, unless you cancel. Every date and hour comes from `TRIAL_DAYS` and `REMINDER_HOURS_BEFORE_CHARGE`,
+   never typed by hand, and the reminder step shows only when the reminder cron can send it in time (the trial
+   is at least the reminder's hours plus one cron period and the scheduler's slack).
 4. The full price, $69 a month in US dollars, tax included where it applies; a card is required to start.
 5. The 24 hour full refund already in the terms, and cancel in two clicks.
 6. One button: "Create an account". After sign-up, checkout opens with Apple Pay and Link on.

@@ -6,3 +6,11 @@
 /** A reply that fits the post: one flat path on a 32-unit grid. */
 export const ICON_PATH =
   "M8 2h16a6 6 0 0 1 6 6v3.5a2.5 2.5 0 0 1-2.5 2.5H16.5a2.5 2.5 0 0 0-2.5 2.5V27.5a2.5 2.5 0 0 1-2.5 2.5H8a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6zM21.5 18h5a3.5 3.5 0 0 1 3.5 3.5v5a3.5 3.5 0 0 1-3.5 3.5h-5a3.5 3.5 0 0 1-3.5-3.5v-5a3.5 3.5 0 0 1 3.5-3.5z";
+
+/** SHA-256 of each raster made with this path (brand-assets.test.ts fails on a stale one). */
+export const ICON_RASTERS: Record<string, string> = {
+  "src/app/favicon.ico": "56f41cceac30b59f38ad9de84d7ac6692ccee12fcf65af7a7969265b1590e755",
+  "src/app/icon.png": "8daa3a21ffe7a39b3420b3ba76aab18662463527908cfeedda3ef529bf634290",
+  "src/app/apple-icon.png": "eaec2ca410639914d5bf024e0bd38fb23ff80875cb9a91ad9690815ee5495b27",
+  "src/app/opengraph-image.png": "de8cba92919d55abdb94854adbad2415684c35c805c0af172621d06babf9ccd3",
+};

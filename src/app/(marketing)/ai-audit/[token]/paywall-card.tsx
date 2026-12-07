@@ -3,7 +3,9 @@ import { CheckIcon } from "@/components/ui/icons";
 import {
   ADVERTISED_PRICE,
   FULL_REFUND_HOURS,
+  REMINDER_CRON_PERIOD_HOURS,
   REMINDER_HOURS_BEFORE_CHARGE,
+  REMINDER_SCHEDULER_SLACK_HOURS,
   TRIAL_DAYS,
 } from "@/server/billing/constants";
 import { PRICE } from "../../_components/price";
@@ -11,8 +13,8 @@ import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
 
 /**
  * The paywall under the free report is the trial offer (docs/DESIGN-V2.md 4.3), on one screen and
- * in this order: the result in one line, a short note (signed, with the founder's story, only once
- * PAYWALL_NOTE_SIGNATURE is set), the trial as three steps (today, the reminder, the first charge),
+ * in this order: a short note (signed, with the founder's story, only once PAYWALL_NOTE_SIGNATURE
+ * is set; the report headline above already carries the result, so the card does not repeat it), the trial as three steps (today, the reminder, the first charge),
  * the full price with tax, the card requirement, the refund, two-click cancel and one button.
  *
  * Every day, hour and amount comes from the billing constants, so the card follows billing: with
@@ -21,28 +23,27 @@ import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
  * is the whole free part, and nothing locked is shown.
  */
 export function PaywallCard({
-  brand,
-  named,
-  answered,
   trialDays = TRIAL_DAYS,
   reminderHours = REMINDER_HOURS_BEFORE_CHARGE,
+  cronPeriodHours = REMINDER_CRON_PERIOD_HOURS,
+  schedulerSlackHours = REMINDER_SCHEDULER_SLACK_HOURS,
   signature = PAYWALL_NOTE_SIGNATURE,
 }: {
-  brand: string;
-  named: number;
-  answered: number;
   trialDays?: number;
   reminderHours?: number;
+  cronPeriodHours?: number;
+  schedulerSlackHours?: number;
   signature?: string | null;
-}) {
+} = {}) {
   const price = PRICE;
   const every = ADVERTISED_PRICE.interval;
   const trial = trialDays > 0;
-  // A reminder "at least N hours before" only fits a trial longer than N hours; never promise one
-  // that cannot be sent in time.
-  const reminderFits = reminderHours < trialDays * 24;
+  // A reminder "at least N hours before" the charge is promised only when the reminder cron can
+  // send it in time: its first run after the trial starts may come one cron period plus the
+  // scheduler's slack later (src/server/billing/trial-reminders.ts). Never promise one it cannot.
+  const reminderFits = trialDays * 24 >= reminderHours + cronPeriodHours + schedulerSlackHours;
   const steps: [string, string][] = [
-    ["Today", "Full access, and nothing is charged today."],
+    ["Today, when you start the trial", "Full access, and nothing is charged today."],
     ...(reminderFits
       ? [
           [
@@ -64,17 +65,6 @@ export function PaywallCard({
       className="overflow-hidden rounded-3xl border border-control bg-surface"
     >
       <div className="flex flex-col gap-6 p-5 sm:p-10">
-        <div className="flex flex-col gap-2">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
-            Your result
-          </p>
-          <p data-audit-result="" className="text-2xl font-semibold tracking-tight text-balance">
-            {answered === 0
-              ? "The engine gave no usable answers."
-              : `${brand} was named in ${named} of ${answered} answers.`}
-          </p>
-        </div>
-
         <div
           data-paywall-note=""
           className="flex flex-col gap-3 border-l-2 border-ink pl-4 sm:pl-5"

@@ -1,15 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { AUDIT_ACTION } from "./[token]/audit-states";
+import { useEffect, useRef, useState } from "react";
+import { AUDIT_ACTION } from "./[token]/audit-ui";
 import { START_ERRORS } from "./messages";
 
 type Result = { ok: true; token: string } | { ok: false; error: string };
 
 /**
  * The first form: your site and your email. The email carries the per-email limit and the report,
- * so both fields stay. While the site is read, the form locks and the wait is said in words.
+ * so both fields stay. While the site is read, the fields lock and the wait is said in words. The
+ * submit button stays enabled for focus (aria-disabled while busy), and a refusal moves focus to
+ * the message so it is read out.
  */
 export function StartForm({
   start,
@@ -19,9 +21,15 @@ export function StartForm({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (error) statusRef.current?.focus();
+  }, [error]);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const data = new FormData(event.currentTarget);
     setBusy(true);
     setError(null);
@@ -67,10 +75,16 @@ export function StartForm({
         </label>
       </fieldset>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-        <button type="submit" disabled={busy} {...AUDIT_ACTION}>
+        <button type="submit" aria-disabled={busy} {...AUDIT_ACTION}>
           {busy ? "Reading your site..." : "Write my questions"}
         </button>
-        <p role="status" aria-live="polite" className="text-sm text-muted">
+        <p
+          ref={statusRef}
+          tabIndex={-1}
+          role="status"
+          aria-live="polite"
+          className="text-sm text-muted"
+        >
           {busy ? "This takes up to a minute." : error}
         </p>
       </div>

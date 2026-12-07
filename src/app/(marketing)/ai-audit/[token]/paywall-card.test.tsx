@@ -7,7 +7,9 @@ import { checkCopy, claimNumbers } from "../../../../../compliance/lib/scan-copy
 import {
   ADVERTISED_PRICE,
   FULL_REFUND_HOURS,
+  REMINDER_CRON_PERIOD_HOURS,
   REMINDER_HOURS_BEFORE_CHARGE,
+  REMINDER_SCHEDULER_SLACK_HOURS,
   TRIAL_DAYS,
 } from "@/server/billing/constants";
 import { CONSENT_WORDING } from "@/server/billing/consent";
@@ -16,13 +18,13 @@ import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
 import { PaywallCard } from "./paywall-card";
 
 /**
- * The report's paywall card (docs/DESIGN-V2.md 4.3): the result in one line, a short first-person
- * note, the full price, the refund that stands in for a trial, two-click cancel and one button.
+ * The report's paywall card (docs/DESIGN-V2.md 4.3): a short note, the trial as steps, the full
+ * price, the refund, two-click cancel and one button. The report headline above carries the result.
  * Price and terms come from the billing constants, so the card stays true if billing changes.
  */
 const claims = readFileSync("docs/claims.md", "utf8");
 const render = (props: Partial<Parameters<typeof PaywallCard>[0]> = {}) =>
-  renderToStaticMarkup(<PaywallCard brand="Ledgerly" named={2} answered={9} {...props} />);
+  renderToStaticMarkup(<PaywallCard {...props} />);
 const text = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
@@ -38,9 +40,9 @@ describe("the paywall card", () => {
   const html = render();
   const t = text(html);
 
-  it("opens with the audit result in one line, from the real report", () => {
-    expect(html).toMatch(/data-audit-result[^>]*>Ledgerly was named in 2 of 9 answers\.</);
-    expect(html.indexOf("data-audit-result")).toBeLessThan(html.indexOf("data-paywall-note"));
+  it("does not repeat the result: the report headline above already says it", () => {
+    expect(html).not.toContain("data-audit-result");
+    expect(t).not.toMatch(/Your result|was named in/);
   });
 
   it("states the advertised price, tax included, and the trial only while billing has one", () => {
@@ -97,7 +99,9 @@ describe("the paywall card", () => {
     const steps = /<ol[^>]*data-trial-timeline[^>]*>([\s\S]*?)<\/ol>/.exec(html)?.[1] ?? "";
     const items = [...steps.matchAll(/<li\b[\s\S]*?<\/li>/g)].map((m) => text(m[0]).trim());
     expect(items).toHaveLength(3);
-    expect(items[0]).toMatch(/^Today Full access, and nothing is charged today\.$/);
+    expect(items[0]).toMatch(
+      /^Today, when you start the trial Full access, and nothing is charged today\.$/,
+    );
     expect(items[1]).toContain(
       `We email you at least ${REMINDER_HOURS_BEFORE_CHARGE} hours before your first charge.`,
     );
@@ -120,7 +124,23 @@ describe("the paywall card", () => {
     expect(oneDay).toContain("In 1 day ");
     // A 48 hour reminder cannot come before a charge 24 hours away: the card does not promise one.
     expect(oneDay).not.toMatch(/We email you/);
-    expect(REMINDER_HOURS_BEFORE_CHARGE).toBeLessThan(TRIAL_DAYS * 24);
+  });
+
+  it("promises the reminder only when the reminder cron can send it in time", () => {
+    // The first run after the trial starts can come one cron period plus the scheduler's slack
+    // later, and must still be at least the reminder's hours before the charge.
+    const fits =
+      TRIAL_DAYS * 24 >=
+      REMINDER_HOURS_BEFORE_CHARGE + REMINDER_CRON_PERIOD_HOURS + REMINDER_SCHEDULER_SLACK_HOURS;
+    expect(/We email you/.test(t)).toBe(fits);
+    // The shipped cadence fits; if it changes so it does not, the default card drops the step.
+    expect(fits).toBe(true);
+    // A daily cron (Vercel Hobby): 48 + 24 + 1 hours do not fit in a 3 day trial.
+    expect(text(render({ trialDays: 3, cronPeriodHours: 24 }))).not.toMatch(/We email you/);
+    expect(text(render({ trialDays: 3, schedulerSlackHours: 24 }))).not.toMatch(/We email you/);
+    expect(text(render({ trialDays: 3, cronPeriodHours: 23, schedulerSlackHours: 1 }))).toMatch(
+      /We email you/,
+    );
   });
 
   it("stays true with no trial: no timeline, no reminder, no card line, the plan starts today", () => {
@@ -136,8 +156,8 @@ describe("the paywall card", () => {
     expect(html).not.toMatch(/<input|blur|countdown/i);
   });
 
-  it("has a claims row for every sentence but the live result line, and passes the copy gate", () => {
-    const fixed = html.replace(/<p[^>]*data-audit-result[^>]*>[\s\S]*?<\/p>/, "");
+  it("has a claims row for every sentence and passes the copy gate", () => {
+    const fixed = html;
     const { blocks, missing } = unclaimedBlocks(fixed);
     expect(blocks.length).toBeGreaterThanOrEqual(5);
     expect(missing).toEqual([]);

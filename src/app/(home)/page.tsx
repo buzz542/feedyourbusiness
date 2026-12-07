@@ -6,6 +6,8 @@ import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
 import { SITE_NAME_SCHEMA, SOFTWARE_APPLICATION } from "@/lib/seo";
 import { auditLinkOpen } from "@/server/audit/wiring";
+import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
+import { PRICE } from "@/app/(marketing)/_components/price";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
 
 const DESCRIPTION =
@@ -126,12 +128,13 @@ function AuditLine({ audit }: { audit: boolean }) {
  * takes the $69 for the price of the audit (docs/DESIGN-V2.md 4.3, 7 Dec 2026).
  */
 function Terms({ audit }: { audit: boolean }) {
+  const every = ADVERTISED_PRICE.interval;
   return (
     <div className="flex flex-col gap-2 text-sm text-muted">
       <p className="font-medium text-ink">
         {audit
-          ? "The audit is free. The product has a free 3-day trial, then $69 a month, tax included where it applies."
-          : "Free for 3 days, then $69 a month, tax included where it applies."}
+          ? `The audit is free. The product has a free ${TRIAL_DAYS}-day trial, then ${PRICE} a ${every}, tax included where it applies.`
+          : `Free for ${TRIAL_DAYS} days, then ${PRICE} a ${every}, tax included where it applies.`}
       </p>
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>

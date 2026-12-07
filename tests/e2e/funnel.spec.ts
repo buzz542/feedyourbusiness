@@ -12,6 +12,7 @@ const AUDIT_STATES = [
   "audit-running",
   "report",
   "audit-failed",
+  "audit-no-result",
   "audit-deleted",
 ].map((s) => `/design-preview/${s}`);
 const PAGES = ["/", "/pricing", "/ai-audit", "/signup", "/login", ...AUDIT_STATES];
@@ -55,4 +56,57 @@ test("the running state is honest: a real count, no progress bar, no timer", asy
   await expect(status).toContainText("Claude is answering your 10 questions.");
   await expect(status).toContainText("This takes up to a minute.");
   await expect(page.getByRole("progressbar")).toHaveCount(0);
+});
+
+test("running the audit keeps focus on the mounted button and says the wait in one status region", async ({
+  page,
+}) => {
+  await page.goto("/design-preview/audit-questions");
+  const button = page.locator("form button[type=submit]");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(button).toHaveText("Running the audit...");
+  await expect(button).toHaveAttribute("aria-disabled", "true");
+  await expect(button).toBeFocused();
+  await expect(page.locator("form [role=status]")).toHaveCount(1);
+  // A second press does nothing while the run is under way.
+  await page.keyboard.press("Enter");
+  await expect(page.locator("form [role=status]")).toContainText("Claude is answering your");
+});
+
+test("a refused run moves focus to the error, in the same status region", async ({ page }) => {
+  await page.goto("/design-preview/audit-questions-refused");
+  const status = page.locator("form [role=status]");
+  await expect(status).toHaveCount(1);
+  await page.getByRole("button", { name: "Run the audit" }).click();
+  const error = status.getByText("Something went wrong. Please try again in a minute.");
+  await expect(error).toBeVisible();
+  await expect(error).toBeFocused();
+  await expect(page.getByRole("button", { name: "Run the audit" })).not.toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+});
+
+test("a refused start moves focus to the message", async ({ page }) => {
+  await page.goto("/design-preview/audit-start");
+  await page.getByLabel("Your website").fill("ledgerly.example");
+  await page.getByLabel("Your email, so we can send the report").fill("owner@example.com");
+  await page.getByRole("button", { name: "Write my questions" }).click();
+  const status = page.getByRole("status").filter({ hasText: "We could not start the audit" });
+  await expect(status).toBeFocused();
+});
+
+test("the question count is said in words only when it leaves the allowed range", async ({
+  page,
+}) => {
+  await page.goto("/design-preview/audit-questions");
+  const box = page.locator("#audit-questions");
+  await expect(page.locator("#audit-question-count")).not.toHaveAttribute("aria-live", /./);
+  await expect(page.locator("#audit-question-range")).toHaveText("");
+  await box.fill("Which invoicing tool fits a small studio?");
+  await expect(page.locator("#audit-question-range")).toHaveText(
+    "Add more questions. The audit needs at least 10.",
+  );
+  await expect(box).toHaveAttribute("aria-invalid", "true");
 });

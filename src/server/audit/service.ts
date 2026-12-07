@@ -111,7 +111,7 @@ export async function deleteAudit(store: AuditStore, token: string): Promise<boo
   return store.remove(token).catch(() => false);
 }
 
-const STALLED_AFTER_MS = 5 * 60_000;
+export const STALLED_AFTER_MS = 5 * 60_000;
 
 /** A run that never finished (its function was cut off) reads as failed after a few minutes. */
 export async function loadAudit(store: AuditStore, token: string, now: Date) {

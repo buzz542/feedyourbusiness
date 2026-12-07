@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import { unclaimedBlocks } from "../../../compliance/lib/claims-blocks";
 import { loadDenylist } from "../../../compliance/lib/denylist.mjs";
 import { checkCopy, claimNumbers } from "../../../compliance/lib/scan-copy";
+import { PRICE } from "@/app/(marketing)/_components/price";
+import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
 import Home, { metadata } from "./page";
 
 /** The landing page (docs/PLAN.md 9.6, M9). */
@@ -16,6 +18,16 @@ const text = html
 const claims = readFileSync("docs/claims.md", "utf8");
 
 describe("landing page", () => {
+  it("writes the trial and price the billing constants hold", () => {
+    // The terms under each action are built from the constants; the FAQ and pricing lines are
+    // hand-written, so this pins them: change the trial or price and this fails until they match.
+    expect(TRIAL_DAYS).toBe(3);
+    expect(PRICE).toBe("$69");
+    expect(ADVERTISED_PRICE.interval).toBe("month");
+    expect(text).toContain(`Start with a free ${TRIAL_DAYS}-day trial.`);
+    expect(text).toContain(`then ${PRICE} every month until you cancel.`);
+  });
+
   it("has a claims row for every sentence, and for its description", () => {
     const { blocks, missing } = unclaimedBlocks(html);
     expect(blocks.length).toBeGreaterThanOrEqual(15);

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { MAX_QUESTIONS, MIN_QUESTIONS } from "@/server/audit/rules";
-import { loadAudit } from "@/server/audit/service";
+import { loadAudit, STALLED_AFTER_MS } from "@/server/audit/service";
 import { auditOpen, auditStore } from "@/server/audit/wiring";
 import { deleteAuditAction, runAuditAction } from "../actions";
-import { AuditFailed, AuditMissing, AuditRunning } from "./audit-states";
+import { AuditFailed, AuditMissing, AuditNoResult, AuditRunning } from "./audit-states";
 import { AuditQuestions, AuditFooter, AuditQuestionsClosed } from "./audit-views";
 import { ReportView } from "./report-view";
 
@@ -48,7 +48,11 @@ export default async function Page({ params }: { params: Promise<{ token: string
     case "running":
       return (
         <>
-          <AuditRunning token={row.token} questions={row.questions.length} />
+          <AuditRunning
+            token={row.token}
+            questions={row.questions.length}
+            stalledAfterMinutes={Math.round(STALLED_AFTER_MS / 60_000)}
+          />
           {footer}
         </>
       );
@@ -67,9 +71,11 @@ export default async function Page({ params }: { params: Promise<{ token: string
         </>
       ) : (
         <>
-          <AuditFailed />
+          <AuditNoResult />
           {footer}
         </>
       );
+    default:
+      return <AuditMissing />;
   }
 }
