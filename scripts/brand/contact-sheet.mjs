@@ -1,12 +1,26 @@
-// Contact sheet: every concept at 16, 32, 64 and 512 px, light and dark, plus a 16 px raster blown up 4x.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+/**
+ * The icon contact sheet (docs/DESIGN-V2.md 3.1): every concept SVG in a folder at 16, 32, 64 and
+ * 512 px on white and on near-black, its 16 px raster blown up four times, and in a browser tab.
+ *
+ *   node scripts/brand/contact-sheet.mjs docs/design/v2/icon-concepts docs/design/v2/icon-concepts/contact-sheet.png [prefix...]
+ *
+ * Local files only: the page is built here and opened from disk in the Playwright Chromium.
+ */
+import { readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 const [dir, outPng, ...only] = process.argv.slice(2);
-const files = readdirSync(dir).filter((f) => f.endsWith(".svg")).filter((f) => !only.length || only.some((o) => f.startsWith(o))).sort();
-const themes = [{ name: "light", ink: "#101010", paper: "#ffffff" }, { name: "dark", ink: "#f5f5f5", paper: "#0b0b0c" }];
-const svg = (d, ink, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${s}" height="${s}"><path fill="${ink}" d="${d}"/></svg>`;
+const files = readdirSync(dir)
+  .filter((f) => f.endsWith(".svg"))
+  .filter((f) => !only.length || only.some((o) => f.startsWith(o)))
+  .sort();
+const themes = [
+  { name: "light", ink: "#101010", paper: "#ffffff" },
+  { name: "dark", ink: "#f5f5f5", paper: "#0b0b0c" },
+];
+const svg = (d, ink, s) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${s}" height="${s}"><path fill="${ink}" d="${d}"/></svg>`;
 const rows = files.map((f) => {
   const src = readFileSync(path.join(dir, f), "utf8");
   const d = /\sd="([^"]+)"/.exec(src)[1];
@@ -39,4 +53,5 @@ await p.goto(pathToFileURL(file).href);
 await p.waitForTimeout(300);
 await p.screenshot({ path: outPng, fullPage: true });
 await b.close();
+unlinkSync(file);
 console.log("ok", files.length);

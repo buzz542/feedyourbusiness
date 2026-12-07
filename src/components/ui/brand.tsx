@@ -1,15 +1,17 @@
 import { cx } from "./cx";
+import { ICON_PATH } from "./brand-icon";
 
 /**
- * The FeedYourBusiness icon (design v2, docs/DESIGN-V2.md 3.1): a short stream of posts, drawn as
- * two plain bars, with the one in the middle turned into a speech bubble. It is the product's job
- * in one picture: in a feed of posts, the one conversation worth joining. One flat shape on a
- * 32-unit grid; at 16 px every bar is 2.5 px tall and every gap at least 1 px.
+ * The FeedYourBusiness icon (design v2, docs/DESIGN-V2.md 3.1, round two): a post, and a reply
+ * that fits into it. The big shape is the one public post worth joining, with its corner open;
+ * the small one is your reply, sized to fit, with a clear gap so it stays your own voice. One flat
+ * shape on a 32-unit grid, drawn on whole pixels at 16 px with a 2 px gap.
  *
- * The same path is in public/brand/fyb-icon.svg and src/app/icon.svg (brand-assets.test.ts).
+ * The path is generated from the one source, public/brand/fyb-icon.svg, by
+ * scripts/brand/render-brand.mjs (brand-assets.test.ts checks they agree). The other concepts are
+ * in docs/design/v2/icon-concepts/; passing one to the script swaps the icon everywhere.
  */
-export const ICON_PATH =
-  "M4.5 3h7a2.5 2.5 0 0 1 0 5h-7a2.5 2.5 0 0 1 0-5zM8 10h16a6 6 0 0 1 0 12h-1.5l4.5 7-9.5-7H8a6 6 0 0 1 0-12zM4.5 24h7a2.5 2.5 0 0 1 0 5h-7a2.5 2.5 0 0 1 0-5z";
+export { ICON_PATH };
 
 /**
  * The icon alone, inline, painted in the text color of its surface: near-black on the white site,

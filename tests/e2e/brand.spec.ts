@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "./support/test";
 
 /**
- * The icon in a real browser (docs/DESIGN-V2.md 3.1, P1): drawn at 16 and 512 px in the site's
- * light colors and the app's dark ones, a column through the bars must cross three separate
- * shapes (bar, bubble, bar), so it still reads as a stream with one conversation at favicon size.
+ * The icon in a real browser (docs/DESIGN-V2.md 3.1, round two): drawn at 16 and 512 px in the
+ * site's light colors and the app's dark ones, a column and a row through the reply must each cross
+ * two separate shapes (the post, then the reply), so the gap between them survives favicon size.
  * The page is built in the test: no server route and no network.
  */
 
@@ -31,18 +31,23 @@ for (const theme of THEMES)
           ctx.fillStyle = paper;
           ctx.fillRect(0, 0, size, size);
           ctx.drawImage(img, 0, 0, size, size);
-          // A column a third of the way into the bars (x = 6 of 32 units).
-          const x = Math.floor((6 / 32) * size);
-          const column = ctx.getImageData(x, 0, 1, size).data;
+          // A column and a row through the middle of the reply (24 of 32 units).
+          const at = Math.floor((24 / 32) * size);
           const lum = (hex: string) => parseInt(hex.slice(1, 3), 16);
           const mid = (lum(ink) + lum(paper)) / 2;
-          const isInk = (i: number) =>
-            lum(ink) > lum(paper) ? column[i * 4]! > mid : column[i * 4]! < mid;
-          let count = 0;
-          for (let y = 0; y < size; y++) if (isInk(y) && (y === 0 || !isInk(y - 1))) count++;
-          return count;
+          const runs = (line: Uint8ClampedArray) => {
+            const isInk = (i: number) =>
+              lum(ink) > lum(paper) ? line[i * 4]! > mid : line[i * 4]! < mid;
+            let count = 0;
+            for (let i = 0; i < size; i++) if (isInk(i) && (i === 0 || !isInk(i - 1))) count++;
+            return count;
+          };
+          return [
+            runs(ctx.getImageData(at, 0, 1, size).data),
+            runs(ctx.getImageData(0, at, size, 1).data),
+          ];
         },
         { d, size, ink: theme.ink, paper: theme.paper },
       );
-      expect(runs).toBe(3);
+      expect(runs).toEqual([2, 2]);
     });
