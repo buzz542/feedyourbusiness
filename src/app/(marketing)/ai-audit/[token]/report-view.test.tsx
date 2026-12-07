@@ -44,10 +44,17 @@ describe("the report page", () => {
     expect(html).toContain("1 of your 10 questions got no answer.");
   });
 
-  it("ends with a link to create an account, tagged as coming from the audit", () => {
-    expect(html).toContain('href="/signup?utm_source=ai-audit&amp;utm_medium=report"');
-    expect(html).toContain("You edit it and post it yourself.");
+  it("ends with the paywall card: the result again, the price and one link to create an account", () => {
+    const card = html.slice(html.indexOf("data-audit-signup"));
+    expect(card).toContain("Ledgerly was named in 5 of 9 answers.");
+    expect(card).toContain('href="/signup?utm_source=ai-audit&amp;utm_medium=report"');
+    expect(card).toContain("tax included where it applies.");
+    expect(html.indexOf("Question by question")).toBeLessThan(html.indexOf("data-audit-signup"));
     expect(html).not.toContain("—");
+  });
+
+  it("marks the user's own brand with a defined token, not an unknown class", () => {
+    expect(html).not.toContain("bg-wash");
   });
 
   it("links cited pages out safely and says we do not open them", () => {

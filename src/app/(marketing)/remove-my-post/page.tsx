@@ -21,7 +21,9 @@ const FORM_OPTIONS = FORM_SOURCES.map(
 export default function Page() {
   return (
     <article className="space-y-6">
-      <h1 className="font-serif text-3xl tracking-tight">Remove my post</h1>
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
+        Remove my post
+      </h1>
       <p>
         If FeedYourBusiness holds a post you wrote, you can have it removed. We delete the posts we
         hold from you on that platform and add you to our suppression list, so we never store your

@@ -33,8 +33,11 @@ export function StartForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-5 rounded-3xl border border-rule bg-panel p-5 sm:p-7"
+    >
+      <label className="flex flex-col gap-2 text-sm font-medium">
         Your website
         <input
           name="url"
@@ -43,10 +46,10 @@ export function StartForm({
           inputMode="url"
           autoComplete="url"
           placeholder="yourproduct.com"
-          className="rounded-xl border border-control bg-paper px-2 py-1.5"
+          className="min-h-12 rounded-xl border border-control bg-surface px-4 text-base font-normal"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="flex flex-col gap-2 text-sm font-medium">
         Your email, so we can send the report
         <input
           name="email"
@@ -54,13 +57,13 @@ export function StartForm({
           required
           maxLength={254}
           autoComplete="email"
-          className="rounded-xl border border-control bg-paper px-2 py-1.5"
+          className="min-h-12 rounded-xl border border-control bg-surface px-4 text-base font-normal"
         />
       </label>
       <button
         type="submit"
         disabled={busy}
-        className="self-start rounded-full bg-accent-fill px-4 py-1.5 text-sm font-medium text-accent-ink hover:opacity-90 disabled:opacity-50"
+        className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90 disabled:opacity-50 sm:self-start"
       >
         {busy ? "Reading your site..." : "Write my questions"}
       </button>

@@ -55,7 +55,7 @@ export function SourceList({ sources }: { sources: readonly Source[] }) {
   return (
     <>
       <section aria-labelledby="collected" className="mt-8 space-y-4">
-        <h2 id="collected" className="font-serif text-2xl tracking-tight">
+        <h2 id="collected" className="text-2xl tracking-tight">
           Posts we collect
         </h2>
         <ul className="space-y-4">
@@ -75,7 +75,7 @@ export function SourceList({ sources }: { sources: readonly Source[] }) {
         </ul>
       </section>
       <section aria-labelledby="searches" className="mt-8 space-y-3">
-        <h2 id="searches" className="font-serif text-2xl tracking-tight">
+        <h2 id="searches" className="text-2xl tracking-tight">
           Searches you open yourself
         </h2>
         {links.length > 0 ? (

@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/ui/brand";
 import { isLaunchOpen } from "@/lib/launch";
 import { xCollecting } from "@/sources/registry";
 import { SITE_NAME_SCHEMA, SOFTWARE_APPLICATION } from "@/lib/seo";
+import { auditOpen } from "@/server/audit/wiring";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
 
 const DESCRIPTION =
@@ -81,16 +82,40 @@ const faq = (xOn: boolean): Array<[string, ReactNode]> => [
   ],
 ];
 
-/** One primary action everywhere (the brief): start the trial when sign-up is open, else sign in. */
-function PrimaryCta({ placement }: { placement: "hero" | "pricing" | "final" }) {
+/**
+ * One primary action everywhere (the brief; docs/DESIGN-V2.md 4.1): the free AI audit once it is
+ * open, because it is the try-before-you-buy; until then, the trial when sign-up is open, else
+ * sign-in. Never a link to the audit while it says "not open yet".
+ */
+function PrimaryCta({
+  placement,
+  audit,
+}: {
+  placement: "hero" | "pricing" | "final";
+  audit: boolean;
+}) {
   return (
     <CtaLink
       placement={placement}
-      href="/login?next=%2Fapp"
-      className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90"
+      href={audit ? "/ai-audit" : "/login?next=%2Fapp"}
+      className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink transition-opacity duration-150 hover:opacity-90"
     >
-      {isLaunchOpen() ? "Start your free trial" : "Sign in with your invitation"}
+      {audit
+        ? "Run the free AI audit"
+        : isLaunchOpen()
+          ? "Start your free trial"
+          : "Sign in with your invitation"}
     </CtaLink>
+  );
+}
+
+/** What the audit is, in one line under its button. */
+function AuditLine({ audit }: { audit: boolean }) {
+  if (!audit) return null;
+  return (
+    <p className="text-sm text-muted">
+      Free, with no account. See which brands an AI assistant names when your buyers ask.
+    </p>
   );
 }
 
@@ -114,7 +139,10 @@ function Terms() {
 
 function SectionHeading({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="scroll-mt-28 text-3xl tracking-tight text-balance sm:text-4xl">
+    <h2
+      id={id}
+      className="scroll-mt-28 text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl"
+    >
       {children}
     </h2>
   );
@@ -186,8 +214,9 @@ function AppPreview() {
  */
 export default function Home() {
   const xOn = xCollecting();
+  const audit = auditOpen();
   return (
-    <div className="flex flex-col gap-28 pb-8">
+    <div className="flex flex-col gap-24 pb-8 sm:gap-32">
       {/* What the product is, for search engines (src/lib/seo.ts). Our own constant, not user input. */}
       <script
         type="application/ld+json"
@@ -205,19 +234,20 @@ export default function Home() {
           <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
             For founders doing their own marketing
           </p>
-          <h1 id="hero" className="text-5xl leading-[1.04] tracking-tight text-balance sm:text-6xl">
+          <h1 id="hero" className="text-5xl leading-[1.02] tracking-tight text-balance sm:text-7xl">
             Find people already asking for what you built.
           </h1>
           <p className="max-w-[34rem] text-lg leading-relaxed text-muted">{DESCRIPTION}</p>
           <div className="flex flex-wrap gap-3">
-            <PrimaryCta placement="hero" />
+            <PrimaryCta placement="hero" audit={audit} />
             <a
               href="#example"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border border-control bg-surface px-6 text-base font-medium hover:border-ink"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-control bg-surface px-6 text-base font-medium transition-colors duration-150 hover:border-ink"
             >
               See an example
             </a>
           </div>
+          <AuditLine audit={audit} />
           <Terms />
         </div>
         <ExampleViewed id="example" className="scroll-mt-28">
@@ -236,7 +266,7 @@ export default function Home() {
             ["Review relevant conversations", "Read the original question and see why it matches."],
             ["Reply as yourself", "Open the conversation, be helpful, and say you built it."],
           ].map(([title, body]) => (
-            <article key={title} className="flex flex-col gap-3 rounded-3xl bg-panel p-7">
+            <article key={title} className="flex flex-col gap-3 rounded-3xl border border-rule p-7">
               <h3 className="text-xl tracking-tight">{title}</h3>
               <p className="leading-relaxed text-muted">{body}</p>
             </article>
@@ -359,7 +389,7 @@ export default function Home() {
             <li>$69 a month, tax included where it applies. Prices in US dollars.</li>
           </ul>
           <div>
-            <PrimaryCta placement="pricing" />
+            <PrimaryCta placement="pricing" audit={audit} />
           </div>
         </div>
       </section>
@@ -394,7 +424,8 @@ export default function Home() {
         <p className="text-lg text-muted">
           See where people are discussing the problem your product solves.
         </p>
-        <PrimaryCta placement="final" />
+        <PrimaryCta placement="final" audit={audit} />
+        <AuditLine audit={audit} />
         <Terms />
       </section>
     </div>

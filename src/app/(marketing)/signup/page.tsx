@@ -15,7 +15,9 @@ export default async function SignupPage({
 
   return (
     <>
-      <h1 className="font-serif text-3xl tracking-tight">Create an account</h1>
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
+        Create an account
+      </h1>
       <p className="mt-4 max-w-prose text-muted">
         Enter your email and choose a password. We email you a six digit code to verify your
         address. Then we ask you to confirm your age and accept the{" "}

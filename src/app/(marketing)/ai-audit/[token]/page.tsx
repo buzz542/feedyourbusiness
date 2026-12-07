@@ -27,7 +27,9 @@ export default async function Page({ params }: { params: Promise<{ token: string
   if (!row)
     return (
       <article className="space-y-4">
-        <h1 className="font-serif text-3xl tracking-tight">We could not find this audit</h1>
+        <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
+          We could not find this audit
+        </h1>
         <p>It may have been deleted, or the link is wrong. Audits are deleted after 30 days.</p>
         <p>
           <Link href="/ai-audit" className="underline">
@@ -41,7 +43,9 @@ export default async function Page({ params }: { params: Promise<{ token: string
 
   return (
     <article className="space-y-6">
-      <h1 className="font-serif text-3xl tracking-tight">Who does AI recommend?</h1>
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
+        Who does AI recommend?
+      </h1>
       <p className="text-muted">Audit for {row.domain}</p>
 
       {status === "draft" ? (
@@ -62,20 +66,20 @@ export default async function Page({ params }: { params: Promise<{ token: string
             />
           </>
         ) : (
-          <p role="status" className="rounded-xl border border-rule p-4">
+          <p role="status" className="rounded-3xl border border-rule bg-panel p-6">
             The audit is not open yet. Check back soon.
           </p>
         )
       ) : null}
 
       {status === "running" ? (
-        <p role="status" className="rounded-xl border border-rule p-4">
+        <p role="status" className="rounded-3xl border border-rule bg-panel p-6">
           This audit is running. Refresh this page in a minute. We will also email the report.
         </p>
       ) : null}
 
       {status === "failed" ? (
-        <p role="status" className="rounded-xl border border-rule p-4">
+        <p role="status" className="rounded-3xl border border-rule bg-panel p-6">
           The audit could not get enough answers, so there is no report. Your site address, email
           and questions are deleted after 30 days.{" "}
           <Link href="/ai-audit" className="underline">

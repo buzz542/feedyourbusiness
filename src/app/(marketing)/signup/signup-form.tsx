@@ -46,7 +46,7 @@ export function SignupForm({ next }: { next: string | null }) {
           inputMode="email"
           required
           maxLength={320}
-          className="w-full rounded-xl border border-control bg-paper px-3 py-2"
+          className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base"
         />
         <label htmlFor="password" className="block text-sm font-medium">
           Password
@@ -60,7 +60,7 @@ export function SignupForm({ next }: { next: string | null }) {
           minLength={10}
           maxLength={200}
           aria-describedby="password-hint"
-          className="w-full rounded-xl border border-control bg-paper px-3 py-2"
+          className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base"
         />
         <p id="password-hint" className="text-sm text-muted">
           At least ten characters.
@@ -76,9 +76,9 @@ export function SignupForm({ next }: { next: string | null }) {
           required
           minLength={10}
           maxLength={200}
-          className="w-full rounded-xl border border-control bg-paper px-3 py-2"
+          className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base"
         />
-        <Button type="submit" disabled={pending} className="w-full">
+        <Button type="submit" disabled={pending} className="min-h-12 w-full text-base">
           {pending ? "Working" : "Create account"}
         </Button>
         <p className="text-sm text-muted">We email you a six digit code to verify your address.</p>
@@ -118,7 +118,7 @@ export function CodeStep({ email, next }: { email: string; next: string | null }
   return (
     <div className="mt-8 max-w-sm space-y-6">
       <div className="space-y-2">
-        <h2 className="font-serif text-2xl tracking-tight">Check your email</h2>
+        <h2 className="text-2xl tracking-tight">Check your email</h2>
         <p className="text-muted">
           We emailed a six digit code to <span className="text-ink">{email}</span>. Enter it here to
           continue. If nothing arrives, check your spam folder.
@@ -138,7 +138,7 @@ export function CodeStep({ email, next }: { email: string; next: string | null }
           autoComplete="one-time-code"
           required
           maxLength={7}
-          className="w-full rounded-xl border border-control bg-paper px-3 py-2 text-center text-xl tracking-[0.4em] tabular-nums"
+          className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-center text-xl tracking-[0.4em] tabular-nums"
         />
         <Button type="submit" name="intent" value="verify" disabled={pending} className="w-full">
           {pending ? "Working" : "Verify and continue"}

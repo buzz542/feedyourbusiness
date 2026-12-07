@@ -51,7 +51,7 @@ export function LoginForm({
         maxLength={320}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="w-full rounded-xl border border-control bg-paper px-3 py-2"
+        className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base"
       />
     </>
   );
@@ -60,7 +60,7 @@ export function LoginForm({
     return (
       <div className="mt-8 max-w-sm space-y-6">
         <form action={submit} className="space-y-3">
-          <h2 className="font-serif text-xl tracking-tight">Reset your password</h2>
+          <h2 className="text-xl tracking-tight">Reset your password</h2>
           <p className="text-sm text-muted">
             Enter your email and we will send you a link to set a new password.
           </p>
@@ -92,7 +92,7 @@ export function LoginForm({
           type="password"
           autoComplete="current-password"
           maxLength={200}
-          className="w-full rounded-xl border border-control bg-paper px-3 py-2"
+          className="min-h-12 w-full rounded-xl border border-control bg-surface px-4 text-base"
         />
         <Button type="submit" name="intent" value="password" disabled={pending} className="w-full">
           {pending ? "Working" : "Sign in"}

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { walk } from "../../compliance/lib/finding";
 
 /**
  * The type pair (docs/DESIGN-V2.md 3.2): Geist for the product and every line of UI, and Fraunces,
@@ -32,5 +33,12 @@ describe("type", () => {
     ["src/components/app/app-frame.tsx", false],
   ])("%s marks the public site: %s", (file, site) => {
     expect(readFileSync(file, "utf8").includes("data-site")).toBe(site);
+  });
+
+  it("leaves no public heading on the UI face, which would override the display face", () => {
+    const pages = [...walk("src/app/(marketing)"), ...walk("src/app/(home)")].filter(
+      (f) => f.endsWith(".tsx") && !f.includes(".test."),
+    );
+    expect(pages.filter((f) => readFileSync(f, "utf8").includes("font-serif"))).toEqual([]);
   });
 });

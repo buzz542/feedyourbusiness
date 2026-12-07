@@ -1,0 +1,92 @@
+import { readFileSync } from "node:fs";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { unclaimedBlocks } from "../../../../../compliance/lib/claims-blocks";
+import { loadDenylist } from "../../../../../compliance/lib/denylist.mjs";
+import { checkCopy, claimNumbers } from "../../../../../compliance/lib/scan-copy";
+import { ADVERTISED_PRICE, FULL_REFUND_HOURS, TRIAL_DAYS } from "@/server/billing/constants";
+import { CONSENT_WORDING } from "@/server/billing/consent";
+import { formatMoney } from "@/server/billing/terms";
+import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
+import { PaywallCard } from "./paywall-card";
+
+/**
+ * The report's paywall card (docs/DESIGN-V2.md 4.3): the result in one line, a short first-person
+ * note, the full price, the refund that stands in for a trial, two-click cancel and one button.
+ * Price and terms come from the billing constants, so the card stays true if billing changes.
+ */
+const claims = readFileSync("docs/claims.md", "utf8");
+const render = (props: Partial<Parameters<typeof PaywallCard>[0]> = {}) =>
+  renderToStaticMarkup(<PaywallCard brand="Ledgerly" named={2} answered={9} {...props} />);
+const text = (html: string) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ");
+const price = formatMoney(ADVERTISED_PRICE.unitAmount, ADVERTISED_PRICE.currency).replace(
+  /\.00$/,
+  "",
+);
+
+describe("the paywall card", () => {
+  const html = render();
+  const t = text(html);
+
+  it("opens with the audit result in one line, from the real report", () => {
+    expect(html).toMatch(/data-audit-result[^>]*>Ledgerly was named in 2 of 9 answers\.</);
+    expect(html.indexOf("data-audit-result")).toBeLessThan(html.indexOf("data-paywall-note"));
+  });
+
+  it("states the advertised price, tax included, and the trial only while billing has one", () => {
+    expect(price).toBe("$69");
+    expect(t).toContain(`${price} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`);
+    if (TRIAL_DAYS > 0) expect(t).toContain(`Free for ${TRIAL_DAYS} days, then ${price} a month`);
+    const noTrial = text(render({ trialDays: 0 }));
+    expect(noTrial).not.toMatch(/trial|Free for/i);
+    expect(noTrial).toContain(`${price} a month, tax included where it applies.`);
+  });
+
+  it("states the full refund in the same hours as the terms and the checkout consent", () => {
+    expect(CONSENT_WORDING).toContain(`within ${FULL_REFUND_HOURS} hours of my first payment`);
+    expect(t).toContain(
+      `If you ask within ${FULL_REFUND_HOURS} hours of your first ${price} payment, we refund that payment in full.`,
+    );
+    expect(t).toContain("Cancel online in Settings in two clicks.");
+  });
+
+  it("has one action, Create an account, tagged as coming from the audit report", () => {
+    expect(SIGNUP_FROM_REPORT).toBe("/signup?utm_source=ai-audit&utm_medium=report");
+    expect(html.match(/<a\b/g)).toHaveLength(1);
+    expect(html.match(/<button\b/g)).toBeNull();
+    expect(html).toMatch(
+      /<a[^>]*href="\/signup\?utm_source=ai-audit&amp;utm_medium=report"[^>]*>Create an account<\/a>/,
+    );
+  });
+
+  it("signs the note only once the founder sets the name, and never claims a team", () => {
+    expect(PAYWALL_NOTE_SIGNATURE).toBeNull();
+    expect(html).not.toContain("data-paywall-signature");
+    expect(t).not.toMatch(
+      /\b(our team|the team|we are a|small team|solo|one person|indie team)\b/i,
+    );
+    const signed = render({ signature: "Sam Example" });
+    expect(signed).toMatch(/data-paywall-signature[^>]*>Sam Example</);
+  });
+
+  it("has no countdown, scarcity, pre-ticked box or blurred teaser", () => {
+    expect(t).not.toMatch(/only today|hurry|left at this price|limited|expires|ends in/i);
+    expect(html).not.toMatch(/<input|blur|countdown/i);
+  });
+
+  it("has a claims row for every sentence but the live result line, and passes the copy gate", () => {
+    const fixed = html.replace(/<p[^>]*data-audit-result[^>]*>[\s\S]*?<\/p>/, "");
+    const { blocks, missing } = unclaimedBlocks(fixed);
+    expect(blocks.length).toBeGreaterThanOrEqual(5);
+    expect(missing).toEqual([]);
+    expect(
+      checkCopy([{ text: text(fixed), line: 1 }], "paywall", loadDenylist(), claimNumbers(claims)),
+    ).toEqual([]);
+    expect(claims).toMatch(/\| paywall-note .*founder to verify/);
+  });
+});

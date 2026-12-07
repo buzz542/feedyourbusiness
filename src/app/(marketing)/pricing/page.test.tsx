@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   ADVERTISED_PRICE,
+  FULL_REFUND_HOURS,
   REMINDER_HOURS_BEFORE_CHARGE,
   TRIAL_DAYS,
 } from "@/server/billing/constants";
@@ -68,5 +69,19 @@ describe("pricing page", () => {
     const names = sources.filter((s) => s.mode === "link").map((s) => s.displayName);
     const sentence = /One-tap searches on (.+), opened in your browser\./.exec(html)?.[1] ?? "";
     expect(sentence.split(/, | and /).sort()).toEqual([...new Set(names)].sort());
+  });
+
+  it("states the full refund from the billing constants, beside the price (docs/DESIGN-V2.md 4.1)", () => {
+    expect(html).toContain(
+      `If you ask within ${FULL_REFUND_HOURS} hours of your first $69 payment, we refund that payment in full.`,
+    );
+  });
+
+  it("answers cancellation and tax in a short list of questions you can open", () => {
+    const raw = renderToStaticMarkup(<PricingPage />);
+    expect(raw.match(/<details/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html).toContain("How do I cancel?");
+    expect(html).toContain("Is tax included in the price?");
+    expect(html).toContain("Can I get a refund?");
   });
 });

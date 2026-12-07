@@ -16,7 +16,7 @@ export function DataProviderNotice({ source = reddit }: { source?: Source }) {
   const retention = snapshotRetention(source);
   return (
     <section aria-labelledby="data-provider" className="mt-8 space-y-3">
-      <h2 id="data-provider" className="font-serif text-2xl tracking-tight">
+      <h2 id="data-provider" className="text-2xl tracking-tight">
         Reddit posts and our data provider
       </h2>
       <p>

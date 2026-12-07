@@ -16,7 +16,9 @@ export const metadata: Metadata = {
 export default function BotPage({ contactLive = CONTACT_EMAIL_LIVE }: { contactLive?: boolean }) {
   return (
     <article className="space-y-6">
-      <h1 className="font-serif text-3xl tracking-tight">Our site reader</h1>
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
+        Our site reader
+      </h1>
       <p>
         When someone sets up FeedYourBusiness, they paste the address of their own product&apos;s
         website. Our site reader reads that page, or the home page if the pasted page is about
@@ -25,7 +27,7 @@ export default function BotPage({ contactLive = CONTACT_EMAIL_LIVE }: { contactL
         product. We keep the profile, never the pages.
       </p>
       <section aria-labelledby="what" className="space-y-3">
-        <h2 id="what" className="font-serif text-2xl tracking-tight">
+        <h2 id="what" className="text-2xl tracking-tight">
           What it reads
         </h2>
         <ul className="flex list-disc flex-col gap-2 pl-5">
@@ -45,7 +47,7 @@ export default function BotPage({ contactLive = CONTACT_EMAIL_LIVE }: { contactL
         </ul>
       </section>
       <section aria-labelledby="robots" className="space-y-3">
-        <h2 id="robots" className="font-serif text-2xl tracking-tight">
+        <h2 id="robots" className="text-2xl tracking-tight">
           How to stop it
         </h2>
         <p>
@@ -63,7 +65,7 @@ export default function BotPage({ contactLive = CONTACT_EMAIL_LIVE }: { contactL
         </pre>
       </section>
       <section aria-labelledby="contact" className="space-y-3">
-        <h2 id="contact" className="font-serif text-2xl tracking-tight">
+        <h2 id="contact" className="text-2xl tracking-tight">
           Contact
         </h2>
         {contactLive ? (

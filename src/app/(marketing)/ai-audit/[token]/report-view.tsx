@@ -1,17 +1,18 @@
-import Link from "next/link";
 import type { AuditReport } from "@/server/audit/rules";
 import { formatRunDate } from "@/server/audit/rules";
+import { PaywallCard } from "./paywall-card";
 
 /**
  * The finished report. Brands and cited links only, as our own labels: never an answer's text.
- * Cited links are shown, and are never fetched by us. Open them in your own browser.
+ * Cited links are shown, and are never fetched by us. Open them in your own browser. The whole
+ * result is free; the paywall card below it sells the product (docs/DESIGN-V2.md 4.2, 4.3).
  */
 export function ReportView({ report }: { report: AuditReport }) {
   const you = report.brands.find((b) => b.isYou);
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <section className="space-y-2">
-        <h2 className="font-serif text-2xl tracking-tight">Your result</h2>
+        <h2 className="text-2xl tracking-tight">Your result</h2>
         <p>
           {report.answered === 0
             ? "The engine gave no usable answers."
@@ -29,12 +30,12 @@ export function ReportView({ report }: { report: AuditReport }) {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-serif text-2xl tracking-tight">Brands the answers named</h2>
-        <ol className="divide-y divide-rule rounded-xl border border-rule">
+        <h2 className="text-2xl tracking-tight">Brands the answers named</h2>
+        <ol className="divide-y divide-rule rounded-2xl border border-rule">
           {report.brands.map((b) => (
             <li
               key={`${b.name}-${b.isYou}`}
-              className={`flex items-baseline justify-between gap-3 px-3 py-2 ${b.isYou ? "bg-wash font-medium" : ""}`}
+              className={`flex items-baseline justify-between gap-3 px-5 py-3 ${b.isYou ? "bg-selected font-medium" : ""}`}
             >
               <span>
                 {b.name}
@@ -52,7 +53,7 @@ export function ReportView({ report }: { report: AuditReport }) {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-serif text-2xl tracking-tight">Pages the engine cited</h2>
+        <h2 className="text-2xl tracking-tight">Pages the engine cited</h2>
         <p className="text-sm text-muted">
           We do not open these pages ourselves. Open them in your own browser.
         </p>
@@ -61,7 +62,7 @@ export function ReportView({ report }: { report: AuditReport }) {
         ) : (
           <ul className="space-y-3">
             {report.sources.map((s) => (
-              <li key={s.domain} className="rounded-xl border border-rule p-3">
+              <li key={s.domain} className="rounded-2xl border border-rule p-4">
                 <p className="font-medium">
                   {s.domain}
                   {s.isYours ? " (your site)" : ""}{" "}
@@ -90,10 +91,10 @@ export function ReportView({ report }: { report: AuditReport }) {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-serif text-2xl tracking-tight">Question by question</h2>
+        <h2 className="text-2xl tracking-tight">Question by question</h2>
         <ul className="space-y-3">
           {report.perQuestion.map((q) => (
-            <li key={q.question} className="rounded-xl border border-rule p-3 text-sm">
+            <li key={q.question} className="rounded-2xl border border-rule p-4 text-sm">
               <p className="font-medium">{q.question}</p>
               {q.answered ? (
                 <p className="mt-1 text-muted">
@@ -108,21 +109,7 @@ export function ReportView({ report }: { report: AuditReport }) {
         </ul>
       </section>
 
-      <section className="space-y-2 rounded-xl border border-rule p-4" data-audit-signup>
-        <h2 className="font-serif text-2xl tracking-tight">Find the people asking for this</h2>
-        <p className="text-muted">
-          FeedYourBusiness finds public posts from people asking for a product like yours and
-          suggests a reply. You edit it and post it yourself.
-        </p>
-        <p>
-          <Link
-            href="/signup?utm_source=ai-audit&utm_medium=report"
-            className="underline underline-offset-4"
-          >
-            Create an account
-          </Link>
-        </p>
-      </section>
+      <PaywallCard brand={report.brand} named={report.brandNamedIn} answered={report.answered} />
     </div>
   );
 }

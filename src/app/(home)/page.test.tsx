@@ -144,4 +144,27 @@ describe("landing page", () => {
   it("shows no testimonials, counts or badges", () => {
     expect(text).not.toMatch(/testimonial|customers love|trusted by|as seen on|users\b/i);
   });
+
+  it("makes the free audit the one primary action once it is open (docs/DESIGN-V2.md 4.1)", () => {
+    vi.stubEnv("AI_AUDIT_ENABLED", "1");
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-test");
+    let open = "";
+    try {
+      open = renderToStaticMarkup(<Home />);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="example"'));
+    expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Run the free AI audit<\/a>/);
+    expect(hero).toContain("Free, with no account. See which brands an AI assistant names");
+    // The price still sits beside the first action.
+    expect(hero).toContain("$69 a month, tax included where it applies.");
+    const final = open.slice(open.lastIndexOf('aria-labelledby="start"'));
+    expect(final).toContain('href="/ai-audit"');
+    expect(unclaimedBlocks(open).missing).toEqual([]);
+  });
+
+  it("keeps sign-in as the action while the audit is closed, never a link to a closed page", () => {
+    expect(html).not.toContain('href="/ai-audit"');
+  });
 });

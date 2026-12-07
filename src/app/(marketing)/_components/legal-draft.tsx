@@ -10,7 +10,7 @@ export const LEGAL_LAST_UPDATED = "2 December 2026";
 export function LegalDraft({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article className="space-y-6">
-      <h1 className="font-serif text-3xl tracking-tight">{title}</h1>
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">{title}</h1>
       <p className="text-sm text-muted">Last updated {LEGAL_LAST_UPDATED}.</p>
       {children}
     </article>
@@ -28,7 +28,7 @@ export function Section({
 }) {
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="font-serif text-2xl tracking-tight">
+      <h2 id={id} className="text-2xl tracking-tight">
         {title}
       </h2>
       {children}

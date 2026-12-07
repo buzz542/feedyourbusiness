@@ -21,7 +21,7 @@ export default async function LoginPage({
 
   return (
     <>
-      <h1 className="font-serif text-3xl tracking-tight">Sign in</h1>
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">Sign in</h1>
       <p className="mt-4 max-w-prose text-muted">
         Sign in with your email and password. New here? Create an account: you choose a password and
         we email you a six digit code to verify your address.

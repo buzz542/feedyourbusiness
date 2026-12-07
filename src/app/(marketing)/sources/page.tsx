@@ -15,7 +15,9 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <article>
-      <h1 className="font-serif text-3xl tracking-tight">Where posts come from</h1>
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
+        Where posts come from
+      </h1>
       <p className="mt-4">
         FeedYourBusiness reads public posts about the problem your product solves and shows you the
         ones worth replying to. This page lists every place those posts come from and how we get
@@ -24,7 +26,7 @@ export default function Page() {
       <SourceList sources={sources} />
       <DataProviderNotice />
       <section aria-labelledby="own-site" className="mt-8 space-y-3">
-        <h2 id="own-site" className="font-serif text-2xl tracking-tight">
+        <h2 id="own-site" className="text-2xl tracking-tight">
           Your own website
         </h2>
         <p>

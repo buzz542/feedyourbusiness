@@ -19,9 +19,11 @@ export const metadata: Metadata = {
 export default function Page() {
   const open = auditOpen();
   return (
-    <article className="space-y-6">
-      <h1 className="font-serif text-3xl tracking-tight">Who does AI recommend?</h1>
-      <p>
+    <article className="flex flex-col gap-8">
+      <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">
+        Who does AI recommend?
+      </h1>
+      <p className="text-lg leading-relaxed text-muted">
         Buyers ask AI assistants which product to pick. This free audit asks Claude,
         Anthropic&apos;s AI assistant, with web search on, the questions your buyers might ask. It
         then lists the brands it names and the pages it cites, so you can see whether yours is among
@@ -29,7 +31,7 @@ export default function Page() {
       </p>
       {open ? (
         <>
-          <p>
+          <p className="leading-relaxed">
             Enter your website. We read it and write 10 to 15 questions. You change them, then we
             run them and email you the report. It is one run on one day: AI answers vary, so it is
             not a ranking.
@@ -37,7 +39,7 @@ export default function Page() {
           <StartForm start={startAuditAction} />
         </>
       ) : (
-        <p role="status" className="rounded-xl border border-rule p-4">
+        <p role="status" className="rounded-3xl border border-rule bg-panel p-6">
           The audit is not open yet. Check back soon.
         </p>
       )}

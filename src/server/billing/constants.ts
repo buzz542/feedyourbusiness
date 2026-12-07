@@ -13,6 +13,13 @@ export const TRIAL_DAYS = 3;
  */
 export const ADVERTISED_PRICE = { unitAmount: 6900, currency: "usd", interval: "month" } as const;
 
+/**
+ * The full refund window on the first payment, in hours (the founder's own policy, 1 Dec 2026; the
+ * terms and CONSENT_WORDING in consent.ts state it). Shown on public pages, never used to decide a
+ * refund: the founder makes refunds in Stripe. Change it together with the terms and the consent.
+ */
+export const FULL_REFUND_HOURS = 24;
+
 /** Reminder email goes out at least this long before the first charge (DMCC subscription rules). */
 export const REMINDER_HOURS_BEFORE_CHARGE = 48;
 

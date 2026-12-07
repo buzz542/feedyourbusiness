@@ -26,6 +26,18 @@ describe("the site navigation", () => {
     expect(nav.replace(home, "")).not.toContain(">FeedYourBusiness<");
   });
 
+  it("links the free AI audit only while it is open", async () => {
+    const { default: Layout } = await import("./layout");
+    const nav = () =>
+      /<nav aria-label="Site"[\s\S]*?<\/nav>/.exec(
+        renderToStaticMarkup(<Layout>{null}</Layout>),
+      )![0];
+    expect(nav()).not.toContain('href="/ai-audit"');
+    vi.stubEnv("AI_AUDIT_ENABLED", "1");
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-test");
+    expect(nav()).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Free AI audit<\/a>/);
+  });
+
   it("shows no trial button while sign-up is closed", async () => {
     vi.stubEnv("LAUNCH_OPEN", "");
     const { default: Layout } = await import("./layout");
