@@ -77,7 +77,7 @@ describe("structured data on the homepage", () => {
       url: "https://feedyourbusiness.app",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      offers: { "@type": "Offer", price: "29", priceCurrency: "GBP" },
+      offers: { "@type": "Offer", price: "69", priceCurrency: "USD" },
     });
     // No ratings, reviews or user counts: we have none to show.
     const json = JSON.stringify(SOFTWARE_APPLICATION);

@@ -79,18 +79,17 @@ export function ViewNavList({
   counts: ViewCounts | null;
   className?: string;
 }) {
-  const items: Array<{ id: NavItem; href: string; label: string; count?: number }> = FEED_VIEWS.map(
-    (view) => ({
+  const items: Array<{ id: NavItem; href: string; label: string; count?: number; note?: string }> =
+    FEED_VIEWS.map((view) => ({
       id: view,
       href: viewHref(view),
       label: VIEW_LABELS[view],
       count: counts?.[view],
-    }),
-  );
+    }));
   // The lower nav (the founder's brief): Product, then Settings.
   if (variant === "panel")
     items.push(
-      { id: "rivals", href: "/app/rivals", label: "Rivals" },
+      { id: "rivals", href: "/app/rivals", label: "Rivals", note: "Free extra" },
       { id: "results", href: "/app/results", label: "Results" },
       { id: "product", href: "/app/product", label: "Product" },
       { id: "settings", href: "/app/settings", label: "Settings" },
@@ -139,6 +138,11 @@ export function ViewNavList({
                   <>
                     <Icon />
                     <span className="flex-1">{item.label}</span>
+                    {item.note ? (
+                      <span className="rounded-full border border-rule px-2 py-0.5 text-[10px] leading-none text-muted">
+                        {item.note}
+                      </span>
+                    ) : null}
                     {item.count !== undefined ? <Count value={item.count} /> : null}
                   </>
                 ) : (

@@ -44,7 +44,7 @@ const faq = (xOn: boolean): Array<[string, ReactNode]> => [
   ],
   [
     "How does the trial work?",
-    "Start with a free 3-day trial. A card is required to start it, and nothing is charged today. When the trial ends, your card is charged £29, then £29 every month until you cancel.",
+    "Start with a free 3-day trial. A card is required to start it, and nothing is charged today. When the trial ends, your card is charged $69, then $69 every month until you cancel.",
   ],
   [
     "How do I cancel?",
@@ -103,7 +103,7 @@ function Terms() {
   return (
     <div className="flex flex-col gap-2 text-sm text-muted">
       <p className="font-medium text-ink">
-        Free for 3 days, then £29 a month, tax included where it applies.
+        Free for 3 days, then $69 a month, tax included where it applies.
       </p>
       {isLaunchOpen() ? null : (
         <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
@@ -339,7 +339,7 @@ export default function Home() {
         <SectionHeading id="pricing">Clear pricing. No surprises.</SectionHeading>
         <div className="grid max-w-3xl gap-6 rounded-3xl border border-rule p-7 sm:p-10">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-5xl font-semibold tracking-tight">£29</span>
+            <span className="text-5xl font-semibold tracking-tight">$69</span>
             <span className="text-muted">a month</span>
             <span className="w-fit rounded-full bg-selected px-3 py-1 text-sm font-semibold text-ink">
               Free for 3 days
@@ -351,12 +351,12 @@ export default function Home() {
               today.
             </li>
             <li>
-              When the trial ends, your card is charged £29, then £29 every month until you cancel.
+              When the trial ends, your card is charged $69, then $69 every month until you cancel.
             </li>
-            <li>We email you at least 48 hours before the first £29 charge.</li>
-            <li>Prefer to skip the trial? Start the plan now and pay £29 today.</li>
+            <li>We email you at least 48 hours before the first $69 charge.</li>
+            <li>Prefer to skip the trial? Start the plan now and pay $69 today.</li>
             <li>Cancel in Settings in two clicks.</li>
-            <li>£29 a month, tax included where it applies. Prices in pounds sterling.</li>
+            <li>$69 a month, tax included where it applies. Prices in US dollars.</li>
           </ul>
           <div>
             <PrimaryCta placement="pricing" />

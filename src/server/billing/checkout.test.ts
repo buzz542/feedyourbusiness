@@ -50,7 +50,7 @@ describe("createCheckoutSession", () => {
     const submit = stripe.checkoutCalls[0]!.custom_text?.submit;
     const message = submit && typeof submit === "object" ? (submit.message ?? "") : "";
 
-    expect(message).toContain("£29.00");
+    expect(message).toContain("$69.00");
     expect(message).toContain("Your 3-day trial is free");
     expect(message).not.toContain("£1.00");
     expect(message).toContain("every month until you cancel");
@@ -101,7 +101,7 @@ describe("createCheckoutSession", () => {
       return submit && typeof submit === "object" ? (submit.message ?? "") : "";
     };
     expect(text(0)).toContain("Your 3-day trial is free");
-    expect(text(1)).toContain("£29.00 is charged today");
+    expect(text(1)).toContain("$69.00 is charged today");
     expect(text(1)).not.toContain("trial");
   });
 

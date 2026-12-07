@@ -13,10 +13,13 @@ const whole = (raw: string | undefined, fallback: number, max: number) => {
 
 export const auditEnabled = (env: Env = process.env): boolean => env.AI_AUDIT_ENABLED === "1";
 
-/** The most the audit may spend in a UTC day (AI_AUDIT_DAILY_USD, default $8), apart from the shared cap. */
-export function auditDailyUsd(env: Env = process.env): number {
+/**
+ * The audit's own daily dollar limit (AI_AUDIT_DAILY_USD). Unset means none, the founder's call on
+ * 7 Dec 2026: only the site-wide audit count and the shared LLM_DAILY_USD_CAP still apply.
+ */
+export function auditDailyUsd(env: Env = process.env): number | null {
   const n = Number(env.AI_AUDIT_DAILY_USD);
-  return env.AI_AUDIT_DAILY_USD && Number.isFinite(n) && n > 0 && n <= 1_000 ? n : 8;
+  return env.AI_AUDIT_DAILY_USD && Number.isFinite(n) && n > 0 && n <= 1_000 ? n : null;
 }
 
 export function auditLimits(env: Env = process.env) {

@@ -62,7 +62,7 @@ export function BillingOffer({
           trial: {
             title: `Free ${TRIAL_DAYS}-day trial`,
             badge: "Recommended",
-            price: "£0 today",
+            price: "$0 today",
             action: `Start my free ${TRIAL_DAYS}-day trial`,
             body: (
               <ul className="flex list-disc flex-col gap-1 pl-5">

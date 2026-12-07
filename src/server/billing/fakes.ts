@@ -130,8 +130,8 @@ export class FakeProfileStore implements ProfileStore {
 
 export const TEST_PRICE: PriceInfo = {
   active: true,
-  unitAmount: 2900,
-  currency: "gbp",
+  unitAmount: 6900,
+  currency: "usd",
   interval: "month",
   intervalCount: 1,
   taxBehavior: "inclusive",

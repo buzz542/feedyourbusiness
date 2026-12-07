@@ -107,7 +107,7 @@ test.describe("homepage", () => {
     });
     await expect(cta).toHaveAttribute("href", "/login?next=%2Fapp");
     await expect(hero).toContainText(
-      "Free for 3 days, then £29 a month, tax included where it applies.",
+      "Free for 3 days, then $69 a month, tax included where it applies.",
     );
     await page.getByRole("link", { name: "See an example" }).click();
     await expect(page.locator("#example")).toBeInViewport();
@@ -125,7 +125,7 @@ test.describe("homepage", () => {
     for (const href of await ctas.evaluateAll((els) => els.map((e) => e.getAttribute("href"))))
       expect(href).toBe("/login?next=%2Fapp");
     await page.goto("/pricing");
-    await expect(page.getByRole("main")).toContainText("£29");
+    await expect(page.getByRole("main")).toContainText("$69");
     await expect(page.getByRole("main")).toContainText("free 3-day trial");
     await expect(page.getByRole("main")).toContainText(/cancel/i);
   });

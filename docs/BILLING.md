@@ -28,12 +28,12 @@ Access follows `profiles.plan`, which only the webhook can change. `trialing` an
 2. **Confirm Managed Payments.** In the Stripe Dashboard check that your account is eligible for Managed
    Payments (https://docs.stripe.com/payments/managed-payments). Note its fees, the countries it supports, how it
    shows tax, and whether it supports free trials. If it does not fit, the brief's fallback is Paddle.
-3. **Create the price** (test mode first, tax-inclusive, in GBP). The product "FeedYourBusiness" gets one
-   recurring monthly price of £29 (`STRIPE_PRICE_ID`; it was £39 until 2 Dec 2026). The trial is free, so
+3. **Create the price** (test mode first, tax-inclusive, in US dollars). The product "FeedYourBusiness" gets one
+   recurring monthly price of $69 USD (`STRIPE_PRICE_ID`; it was £29 until 7 Dec 2026, and £39 before 2 Dec 2026). The trial is free, so
    there is no trial price, and `STRIPE_TRIAL_PRICE_ID` is no longer read. Checkout and `/api/health`
    refuse any other amount or currency. Then run a test checkout and confirm nothing is charged at
-   checkout and £29 is charged after the 3-day trial. Confirm
-   Managed Payments supports GBP first; if it does not, tell the session before anything is built on it.
+   checkout and $69 is charged after the 3-day trial. Confirm
+   Managed Payments supports USD first; if it does not, tell the session before anything is built on it.
 4. **Customer portal:** enable it in test mode and allow payment method updates. Cancellation happens in our
    own Settings page, so the portal is only for cards.
 5. **Webhook endpoint:** add `https://<your-domain>/api/billing/webhook` for exactly these events:
@@ -48,7 +48,7 @@ Access follows `profiles.plan`, which only the webhook can change. `trialing` an
    | -------------------------------------- | -------------------------------------------------------- |
    | `STRIPE_SECRET_KEY`                    | `sk_test_...`                                            |
    | `STRIPE_WEBHOOK_SECRET`                | `whsec_...`                                              |
-   | `STRIPE_PRICE_ID`                      | `price_...` (£29 a month)                                |
+   | `STRIPE_PRICE_ID`                      | `price_...` ($69 a month, USD)                           |
    | `STRIPE_MANAGED_PAYMENTS`              | `true` (the default)                                     |
    | `NEXT_PUBLIC_SITE_URL`                 | your deployed URL, or `http://localhost:3000`            |
    | `NEXT_PUBLIC_SUPABASE_URL`             | `https://hoqbflkszzoojdswbrgy.supabase.co`               |

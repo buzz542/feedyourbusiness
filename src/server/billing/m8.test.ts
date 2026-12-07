@@ -82,7 +82,7 @@ describe("consent before checkout", () => {
 
   it.each([
     ["another amount", { unitAmount: 2500 }],
-    ["another currency", { currency: "usd" }],
+    ["another currency", { currency: "gbp" }],
     ["another interval", { interval: "year" as const }],
   ])("refuses a price that is not the advertised one (%s)", async (_, change) => {
     stripe.price = { ...stripe.price, ...change };

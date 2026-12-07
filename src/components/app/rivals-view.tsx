@@ -66,7 +66,12 @@ export function RivalsView({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-ink">Rivals</h1>
+        <h1 className="text-2xl font-semibold text-ink">
+          Rivals{" "}
+          <span className="align-middle rounded-full border border-rule px-2 py-0.5 text-xs font-normal text-muted">
+            Free extra
+          </span>
+        </h1>
         <p className="max-w-prose text-muted">
           Posts about your competitors, sorted by what the writer seems to want. The labels are our
           best reading, so tell us when one is wrong.

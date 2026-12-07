@@ -31,7 +31,7 @@ export const SOFTWARE_APPLICATION = {
   description: SITE_DESCRIPTION,
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web",
-  offers: { "@type": "Offer", price: "29", priceCurrency: "GBP" },
+  offers: { "@type": "Offer", price: "69", priceCurrency: "USD" },
 } as const;
 
 /**

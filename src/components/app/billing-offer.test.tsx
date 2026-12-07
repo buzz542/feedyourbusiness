@@ -15,10 +15,10 @@ describe("BillingOffer", () => {
     const html = renderToStaticMarkup(
       <BillingOffer price={TEST_PRICE} now={NOW} startCheckout={start} />,
     );
-    expect(html).toContain("£29.00 a month<span");
+    expect(html).toContain("$69.00 a month<span");
     expect(html).toContain(", tax included where it applies");
     expect(html).toContain("November 5, 2026 at 12:00 PM UTC");
-    expect(html).toContain("at least 48 hours before the first £29.00 charge");
+    expect(html).toContain("at least 48 hours before the first $69.00 charge");
     expect(html).toContain("Cancel any time in Settings, in two clicks.");
     expect(html).toContain('type="checkbox"');
     expect(html).toContain(CONSENT_WORDING);
@@ -33,12 +33,12 @@ describe("BillingOffer", () => {
     const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(text).toContain("Free 3-day trial");
     expect(text).toContain("Recommended");
-    expect(text).toContain("£0 today");
-    expect(text).toContain("Your 3-day trial is free. When it ends, your card is charged £29.00");
+    expect(text).toContain("$0 today");
+    expect(text).toContain("Your 3-day trial is free. When it ends, your card is charged $69.00");
     expect(text).toContain("Start the plan now");
-    expect(text).toContain("£29.00 is charged today, then every month until you cancel");
+    expect(text).toContain("$69.00 is charged today, then every month until you cancel");
     expect(html).toContain("Start my free 3-day trial");
-    expect(html).toContain("Start the plan now, £29.00 today");
+    expect(html).toContain("Start the plan now, $69.00 today");
     // One consent box covers both.
     expect(html.match(/type="checkbox"/g)).toHaveLength(1);
   });
@@ -52,7 +52,7 @@ describe("BillingOffer", () => {
       return html.slice(from, html.indexOf("</section>", from));
     };
     expect(card("trial")).toContain("Start my free 3-day trial");
-    expect(card("now")).toContain("Start the plan now, £29.00 today");
+    expect(card("now")).toContain("Start the plan now, $69.00 today");
     // The trial is chosen to begin with, and only the chosen card has the strong outline.
     expect(card("trial")).toContain('data-selected="true"');
     expect(card("now")).toContain('data-selected="false"');

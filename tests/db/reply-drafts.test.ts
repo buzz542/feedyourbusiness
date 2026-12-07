@@ -162,7 +162,9 @@ describe("reply_drafts access", () => {
   });
 
   it("lets the owner mark a draft sent with their final text, and nothing else", async () => {
-    const { id } = await draft(cards.reddit!);
+    // Made on the real clock's day: the delete policy reads now(), so a draft dated in the past
+    // would (correctly) be deletable once its UTC day is over.
+    const { id } = await draft(cards.reddit!, 10, new Date().toISOString());
     const updated = await asAlice(() =>
       db.query(
         "update public.reply_drafts set status = 'sent', final_text = 'My own words', sent_at = $2 where id = $1 returning id",

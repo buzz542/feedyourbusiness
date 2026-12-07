@@ -23,15 +23,17 @@ export function answerEngine(): AnswerEngine | null {
   return createClaudeEngine(createAuditLlmFromEnv());
 }
 
-/** False once the audit has spent its own daily dollars, so it cannot eat the shared cap. */
+/** False once the audit has spent its own daily dollars, when AI_AUDIT_DAILY_USD sets any. */
 async function auditMaySpend(): Promise<boolean> {
+  const limit = auditDailyUsd();
+  if (limit === null) return true;
   const now = new Date();
   const spent = await createSupabaseUsageStore(createSupabaseAdminClient()).usageSince(
     null,
     startOfUtcDay(now),
     "audit",
   );
-  return spent.costUsd < auditDailyUsd();
+  return spent.costUsd < limit;
 }
 
 /** True only when the switch is on and an engine exists. */

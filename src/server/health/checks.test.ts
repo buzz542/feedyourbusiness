@@ -289,9 +289,9 @@ describe("runHealthChecks", () => {
         // Checkout refuses a price that is not the full price (10.1), so health says so too.
         { ...TEST_PRICE, taxBehavior: "exclusive" as const },
         { ...TEST_PRICE, taxBehavior: "unspecified" as const },
-        // The pricing page states £29 a month: any other amount, currency or interval is wrong.
+        // The pricing page states $69 a month: any other amount, currency or interval is wrong.
         { ...TEST_PRICE, unitAmount: 2500 },
-        { ...TEST_PRICE, currency: "usd" },
+        { ...TEST_PRICE, currency: "gbp" },
         { ...TEST_PRICE, interval: "year" as const },
         { ...TEST_PRICE, intervalCount: 2 },
       ]) {
@@ -302,7 +302,7 @@ describe("runHealthChecks", () => {
 
     it("describes a good price without exposing ids", async () => {
       const report = await runHealthChecks(deps());
-      expect(report.checks.stripe_price?.detail).toBe("2900 gbp every 1 month");
+      expect(report.checks.stripe_price?.detail).toBe("6900 usd every 1 month");
     });
 
     it("reports a real Stripe SDK error by class and code, never its message", async () => {

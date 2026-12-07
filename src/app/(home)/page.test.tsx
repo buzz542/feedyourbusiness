@@ -79,7 +79,7 @@ describe("landing page", () => {
 
   it("ends with the price and a way to start, and folds the questions into a list you can open", () => {
     const closing = html.slice(html.lastIndexOf('aria-labelledby="start"'));
-    expect(closing).toContain("£29 a month, tax included where it applies");
+    expect(closing).toContain("$69 a month, tax included where it applies");
     expect(closing).toMatch(/href="\/login\?next=%2Fapp"/);
     expect(html.match(/<details/g)?.length).toBeGreaterThanOrEqual(6);
   });
@@ -87,13 +87,13 @@ describe("landing page", () => {
   it("says where posts come from, with the provider on the sources page, and shows the full price", () => {
     expect(text).toContain("Reddit through a web data company");
     expect(html).toContain('href="/sources"');
-    expect(text).toContain("£29 a month, tax included where it applies");
+    expect(text).toContain("$69 a month, tax included where it applies");
   });
 
   it("says the free 3-day trial up front, in the first screen and in the pricing, with the way to skip it", () => {
     // The founder, 2 Dec 2026: make the trial unmissable.
     expect(text).toContain("Free for 3 days");
-    expect(text).toContain("Prefer to skip the trial? Start the plan now and pay £29 today.");
+    expect(text).toContain("Prefer to skip the trial? Start the plan now and pay $69 today.");
   });
 
   it("puts the trial in the main button and the risk-free reasons right under it (3 Dec 2026)", () => {
@@ -110,9 +110,9 @@ describe("landing page", () => {
     const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(heroText).toContain("Start your free trial");
     // One line under the button, not five (a Reddit reader, 5 Dec 2026): the price stays beside it.
-    expect(heroText).toContain("Free for 3 days, then £29 a month, tax included where it applies.");
+    expect(heroText).toContain("Free for 3 days, then $69 a month, tax included where it applies.");
     expect(heroText).not.toContain("Reminder 48 hours before you pay");
-    expect(heroText).not.toContain("£0 today");
+    expect(heroText).not.toContain("$0 today");
   });
 
   it("labels the hero mockup as an example inside it, with no caption line above (3 Dec 2026)", () => {

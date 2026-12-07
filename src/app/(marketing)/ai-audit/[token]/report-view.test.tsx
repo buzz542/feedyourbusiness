@@ -44,6 +44,12 @@ describe("the report page", () => {
     expect(html).toContain("1 of your 10 questions got no answer.");
   });
 
+  it("ends with a link to create an account, tagged as coming from the audit", () => {
+    expect(html).toContain('href="/signup?utm_source=ai-audit&amp;utm_medium=report"');
+    expect(html).toContain("You edit it and post it yourself.");
+    expect(html).not.toContain("—");
+  });
+
   it("links cited pages out safely and says we do not open them", () => {
     expect(html).toContain('href="https://www.reddit.com/r/freelance/comments/abc/x"');
     expect(html).toContain('rel="noopener noreferrer nofollow"');

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { AuditReport } from "@/server/audit/rules";
 import { formatRunDate } from "@/server/audit/rules";
 
@@ -105,6 +106,22 @@ export function ReportView({ report }: { report: AuditReport }) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="space-y-2 rounded-xl border border-rule p-4" data-audit-signup>
+        <h2 className="font-serif text-2xl tracking-tight">Find the people asking for this</h2>
+        <p className="text-muted">
+          FeedYourBusiness finds public posts from people asking for a product like yours and
+          suggests a reply. You edit it and post it yourself.
+        </p>
+        <p>
+          <Link
+            href="/signup?utm_source=ai-audit&utm_medium=report"
+            className="underline underline-offset-4"
+          >
+            Create an account
+          </Link>
+        </p>
       </section>
     </div>
   );

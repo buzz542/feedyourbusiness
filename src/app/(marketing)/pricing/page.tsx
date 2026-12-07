@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "One plan, £29 a month, tax included where it applies, with a free 3-day trial.",
+  description: "One plan, $69 a month, tax included where it applies, with a free 3-day trial.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -23,10 +23,8 @@ export default function PricingPage() {
           One plan, two ways to start
         </h2>
         <p>
-          <span className="text-3xl">£29 a month</span>
-          <span className="text-muted">
-            , tax included where it applies. Prices in pounds sterling.
-          </span>
+          <span className="text-3xl">$69 a month</span>
+          <span className="text-muted">, tax included where it applies. Prices in US dollars.</span>
         </p>
         {/* Two ways in (the founder, 2 Dec 2026): the free trial first, as the way most people
             start, or straight into the plan. Both go to sign-in; /app/billing asks again. */}
@@ -36,12 +34,12 @@ export default function PricingPage() {
               Recommended
             </p>
             <h3 className="text-xl font-semibold">Free 3-day trial</h3>
-            <p className="text-4xl font-semibold tracking-tight">£0 today</p>
+            <p className="text-4xl font-semibold tracking-tight">$0 today</p>
             <ul className="flex list-disc flex-col gap-2 pl-5">
               <li>A card is required to start it, and nothing is charged today.</li>
-              <li>We email you at least 48 hours before the first £29 charge.</li>
+              <li>We email you at least 48 hours before the first $69 charge.</li>
               <li>
-                When the trial ends, your card is charged £29, then £29 every month until you
+                When the trial ends, your card is charged $69, then $69 every month until you
                 cancel.
               </li>
             </ul>
@@ -54,9 +52,9 @@ export default function PricingPage() {
           </div>
           <div className="flex flex-col gap-3 rounded-xl border border-rule p-6">
             <h3 className="text-xl font-semibold">Start the plan now</h3>
-            <p className="text-4xl font-semibold tracking-tight">£29 today</p>
+            <p className="text-4xl font-semibold tracking-tight">$69 today</p>
             <ul className="flex list-disc flex-col gap-2 pl-5">
-              <li>£29 is charged today, then £29 every month until you cancel.</li>
+              <li>$69 is charged today, then $69 every month until you cancel.</li>
               <li>No trial: your first month starts today.</li>
             </ul>
             <Link

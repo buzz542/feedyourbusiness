@@ -31,10 +31,10 @@ describe("audit config", () => {
 });
 
 describe("the audit's own daily dollars", () => {
-  it("defaults to 8 and takes a sensible override only", () => {
-    expect(auditDailyUsd({})).toBe(8);
+  it("is off unless set, and takes a sensible override only", () => {
+    expect(auditDailyUsd({})).toBeNull();
     expect(auditDailyUsd({ AI_AUDIT_DAILY_USD: "3.5" })).toBe(3.5);
     for (const bad of ["0", "-1", "abc", "5000", ""])
-      expect(auditDailyUsd({ AI_AUDIT_DAILY_USD: bad })).toBe(8);
+      expect(auditDailyUsd({ AI_AUDIT_DAILY_USD: bad })).toBeNull();
   });
 });

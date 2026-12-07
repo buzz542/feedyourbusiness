@@ -7,11 +7,11 @@
 export const TRIAL_DAYS = 3;
 
 /**
- * The one plan as the public pages state it (docs/claims.md "plan-price"): £29 a month, tax
- * included (the founder, 2 Dec 2026, down from £39). /api/health reports the Stripe price invalid unless it is exactly this, so the pricing
+ * The one plan as the public pages state it (docs/claims.md "plan-price"): $69 a month, tax
+ * included (the founder, 7 Dec 2026: US dollars, up from £29, which was down from £39 on 2 Dec). /api/health reports the Stripe price invalid unless it is exactly this, so the pricing
  * page can never show a number Checkout does not charge.
  */
-export const ADVERTISED_PRICE = { unitAmount: 2900, currency: "gbp", interval: "month" } as const;
+export const ADVERTISED_PRICE = { unitAmount: 6900, currency: "usd", interval: "month" } as const;
 
 /** Reminder email goes out at least this long before the first charge (DMCC subscription rules). */
 export const REMINDER_HOURS_BEFORE_CHARGE = 48;
