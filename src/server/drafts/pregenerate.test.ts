@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { FakeJobStore } from "@/server/pipeline/fakes";
 import type { Job, JobContext } from "@/server/pipeline/ports";
 import type { DraftResult } from "./drafter";
-import { createDraftJobHandler, enqueueCardDrafts, MIN_DRAFT_MS } from "./pregenerate";
+import {
+  createDraftJobHandler,
+  createDraftQueue,
+  enqueueCardDrafts,
+  MIN_DRAFT_MS,
+} from "./pregenerate";
 
 /** Pre-generated suggested replies (the founder, 8 Dec 2026): one small job per new card. */
 
@@ -117,5 +122,28 @@ describe("createDraftJobHandler", () => {
       payload: { result: "invalid" },
     });
     expect(draft).not.toHaveBeenCalled();
+  });
+});
+
+describe("createDraftQueue", () => {
+  it("queues nothing and reads nothing while no model key is set", async () => {
+    const store = new FakeJobStore();
+    const cards = vi.fn(async () => [{ id: "card-1", source: "reddit" }]);
+    const queue = createDraftQueue({ store, enabled: () => false, cards });
+    expect(await queue("p1", NOW)).toBe(0);
+    expect(cards).not.toHaveBeenCalled();
+    expect(store.jobs).toHaveLength(0);
+  });
+
+  it("queues the cards stored in the last day, for the product", async () => {
+    const store = new FakeJobStore();
+    const cards = vi.fn(async (_productId: string, _since: Date) => [
+      { id: "card-1", source: "reddit" },
+      { id: "card-2", source: "hackernews" },
+    ]);
+    const queue = createDraftQueue({ store, enabled: () => true, cards });
+    expect(await queue("p1", NOW)).toBe(1);
+    expect(cards).toHaveBeenCalledWith("p1", new Date(NOW.getTime() - 24 * 3_600_000));
+    expect(store.jobs.map((j) => j.dedupeKey)).toEqual(["draft_replies:card-1"]);
   });
 });

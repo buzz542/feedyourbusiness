@@ -59,3 +59,22 @@ export function createDraftJobHandler(deps: {
     };
   };
 }
+
+const DAY_MS = 24 * 3_600_000;
+
+/**
+ * The collect job's hook: queue drafts for the cards a product stored in the last day. Nothing is
+ * read or queued while `enabled` is false (no model key), so a missing key never piles up jobs
+ * that would only fail.
+ */
+export function createDraftQueue(deps: {
+  store: JobStore;
+  enabled: () => boolean;
+  cards: (productId: string, since: Date) => Promise<DraftCardRef[]>;
+}) {
+  return async (productId: string, now: Date): Promise<number> => {
+    if (!deps.enabled()) return 0;
+    const cards = await deps.cards(productId, new Date(now.getTime() - DAY_MS));
+    return enqueueCardDrafts({ store: deps.store, productId, cards, now });
+  };
+}

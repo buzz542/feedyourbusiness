@@ -18,6 +18,11 @@ import { loadSpendCaps } from "@/server/llm/config";
 import { createSupabaseUsageStore } from "@/server/llm/supabase-usage";
 import { authorHasher, type AuthorHasher } from "@/server/privacy/author-hash";
 import { createSourceFetch } from "@/server/net/source-fetch";
+import { createDraftJobHandler, createDraftQueue } from "@/server/drafts/pregenerate";
+import { createReplyDrafter } from "@/server/drafts/drafter";
+import { createSupabaseDrafterStore } from "@/server/drafts/supabase-drafts";
+import { newDraftableCards } from "@/server/drafts/supabase-pregen";
+import { draftCap, replyBudgetUsd } from "@/server/drafts/rules";
 import { allowlistedProducts } from "./collectable";
 import { createCollectHandler } from "./collect";
 import { createCollectStep } from "./collect-step";
@@ -101,6 +106,23 @@ export function createServerCronDeps(): CronDeps {
         .filter((source) => costPerUnitFor(source) === 0)
         .map((source) => source.id),
     ),
+    // Suggested replies for the new cards, so they are ready when the Reply tab opens.
+    drafts: createDraftQueue({
+      store: createSupabaseJobStore(admin),
+      enabled: () => Boolean(process.env.ANTHROPIC_API_KEY),
+      cards: (productId, since) => newDraftableCards(admin, productId, since),
+    }),
+  });
+  // One job per card, run one at a time by the runner (src/server/drafts/pregenerate.ts).
+  const draftHandler = createDraftJobHandler({
+    draft: (productPostId) =>
+      createReplyDrafter({
+        llm: (llm ??= createLlmFromEnv()),
+        store: createSupabaseDrafterStore(admin, admin),
+        clock: { now: () => new Date() },
+        cap: draftCap(),
+        monthlyBudgetUsd: replyBudgetUsd(),
+      })(productPostId),
   });
 
   return {
@@ -110,6 +132,7 @@ export function createServerCronDeps(): CronDeps {
       audit_recheck: createAuditRecheckHandler({ store: recheckStore, enabled: recheckEnabled }),
       purge: createPurgeHandler((now) => purgeExpired(admin, now)),
       collect: collectHandler,
+      draft_replies: draftHandler,
       // The first run after checkout: twice the budget; its window and the feed minimum follow how
       // niche the product is (src/server/pipeline/breadth.ts).
       first_run: collectHandler,

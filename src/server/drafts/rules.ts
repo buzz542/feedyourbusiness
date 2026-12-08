@@ -149,7 +149,7 @@ export const openingOf = (text: string): string => text.trim().split(/\s+/).slic
 
 type Env = Readonly<Record<string, string | undefined>>;
 
-export const DEFAULT_DRAFT_CAP = 10;
+export const DEFAULT_DRAFT_CAP = 50;
 
 /** A product's monthly dollar share for suggestions, so they never starve the feed's labeling. */
 export const DEFAULT_REPLY_BUDGET_USD = 1.5;
@@ -160,7 +160,7 @@ export function replyBudgetUsd(env: Env = process.env): number {
   return Number.isFinite(value) && value >= 0.1 && value <= 50 ? value : DEFAULT_REPLY_BUDGET_USD;
 }
 
-/** REPLY_DRAFTS_DAILY_CAP: drafts per product per platform per UTC day, 1 to 100, default 10. */
+/** REPLY_DRAFTS_DAILY_CAP: drafts per product per platform per UTC day, 1 to 100, default 50. */
 export function draftCap(env: Env = process.env): number {
   const value = Number(env.REPLY_DRAFTS_DAILY_CAP);
   return Number.isInteger(value) && value >= 1 && value <= 100 ? value : DEFAULT_DRAFT_CAP;

@@ -186,11 +186,12 @@ describe("similarity", () => {
 });
 
 describe("draftCap", () => {
-  it("defaults to 10 per platform per day and reads a sane override", () => {
-    expect(draftCap({})).toBe(10);
+  it("defaults to 50 per platform per day, enough for a first run's cards, and reads a sane override", () => {
+    expect(draftCap({})).toBe(50);
     expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "25" })).toBe(25);
-    expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "0" })).toBe(10);
-    expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "abc" })).toBe(10);
-    expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "500" })).toBe(10);
+    expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "100" })).toBe(100);
+    expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "0" })).toBe(50);
+    expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "abc" })).toBe(50);
+    expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "500" })).toBe(50);
   });
 });
