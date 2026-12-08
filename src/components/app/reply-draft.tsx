@@ -181,7 +181,7 @@ export function ReplyDraft({
           </Button>
         ) : null}
         <Button variant="quiet" onClick={ask} disabled={pending}>
-          {pending ? "Suggesting..." : "Suggest another"}
+          {pending ? "Writing..." : "Write another"}
         </Button>
       </div>
     </div>

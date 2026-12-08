@@ -51,6 +51,32 @@ describe("ReplyDraft", () => {
     expect(html).not.toMatch(/>\s*(Post|Send|Publish|Reply now)\s*</);
   });
 
+  it("has the stored draft in the text box on first paint, with a small Write another and no Suggest button", () => {
+    const html = renderToStaticMarkup(
+      <ReplyDraft
+        productPostId="pp"
+        source="bluesky"
+        url={URL}
+        suggest={suggest}
+        markSent={markSent}
+        existing={{ id: "d1", text: "Try a deposit first.", finalText: null, status: "drafted" }}
+      />,
+    );
+    expect(html).toMatch(/<textarea[^>]*>Try a deposit first\.<\/textarea>/);
+    expect(html).toContain("Write another");
+    expect(html).not.toContain("Suggest a reply");
+    expect(html).not.toContain("Suggest another");
+  });
+
+  it("shows only Suggest a reply when a card has no draft yet", () => {
+    const html = renderToStaticMarkup(
+      <ReplyDraft productPostId="pp" source="reddit" url={URL} suggest={suggest} />,
+    );
+    expect(html).toContain("Suggest a reply");
+    expect(html).not.toContain("Write another");
+    expect(html).not.toContain("<textarea");
+  });
+
   it("shows what the user posted once it is marked sent", () => {
     const html = renderToStaticMarkup(
       <ReplyDraft
