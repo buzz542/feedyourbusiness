@@ -13,6 +13,7 @@ import {
   type StartDeps,
 } from "./service";
 import type { RunDeps } from "./run";
+import { buildReport } from "./rules";
 
 const NOW = new Date("2026-12-06T10:00:00Z");
 const reply = (parts: unknown): LlmReply => ({
@@ -326,6 +327,35 @@ describe("claiming an audit into an account (PAID-FIX F1)", () => {
     expect(row?.email).toBeNull();
     expect(row?.claimedAt).toEqual(NOW);
     expect(row?.ownerId).toBe(USER);
+  });
+
+  it("keeps only the cited domains once claimed: no page paths (founder, 8 Dec 2026)", async () => {
+    const { store, token } = await finished();
+    const built = buildReport({
+      engine: "e",
+      brand: "A",
+      domain: "a.test",
+      items: [
+        {
+          question: QUESTIONS[0]!,
+          answer: {
+            brands: ["Xero"],
+            citations: ["https://g2.com/reviews/x", "https://zapier.com/blog/best/"],
+            askedAt: NOW,
+          },
+        },
+      ],
+    });
+    await store.finish(token, built, NOW);
+    expect(JSON.stringify((await store.load(token))?.result)).toContain("https://g2.com/reviews/x");
+    expect(await claimAudit(store, token, USER, NOW)).toBe("claimed");
+    const kept = (await store.load(token))!.result!;
+    expect(JSON.stringify(kept)).not.toMatch(/https?:|\/reviews|\/blog/);
+    expect(kept.sources.map((s) => [s.domain, s.urls])).toEqual([
+      ["g2.com", []],
+      ["zapier.com", []],
+    ]);
+    expect(kept.perQuestion).toEqual(built.perQuestion);
   });
 
   it("never deletes a claimed audit through the report link, and deletes an unclaimed one", async () => {

@@ -8,7 +8,7 @@ import type {
   EngineAnswer,
 } from "./ports";
 import { CLAIMED_AUDITS_PER_ACCOUNT } from "./claim-flow";
-import type { AuditReport } from "./rules";
+import { type AuditReport, domainsOnly } from "./rules";
 
 /** An engine that answers from a function, recording every question it was asked. */
 export class FakeEngine implements AnswerEngine {
@@ -92,7 +92,9 @@ export class MemoryAuditStore implements AuditStore {
     if ([...this.owners.values()].filter((o) => o === userId).length >= CLAIMED_AUDITS_PER_ACCOUNT)
       return "limit";
     this.owners.set(token, userId);
-    this.rows.set(token, { ...row, email: null, claimedAt: now, ownerId: userId });
+    // As claim_ai_audit: cited domains only, no page paths.
+    const result = row.result ? domainsOnly(row.result) : row.result;
+    this.rows.set(token, { ...row, email: null, result, claimedAt: now, ownerId: userId });
     return "claimed";
   }
   async remove(token: string) {

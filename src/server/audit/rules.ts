@@ -222,6 +222,16 @@ export interface AuditReport {
   sources: { domain: string; answers: number; urls: string[]; isYours: boolean }[];
 }
 
+/**
+ * The report as a claimed audit keeps it (founder, 8 Dec 2026): cited domains only, no page paths.
+ * claim_ai_audit does the same in the database; MemoryAuditStore uses this.
+ */
+export function domainsOnly(report: AuditReport): AuditReport {
+  // An older or partial report without the list is left as it is, as in the SQL.
+  if (!Array.isArray(report.sources)) return report;
+  return { ...report, sources: report.sources.map((s) => ({ ...s, urls: [] })) };
+}
+
 const MONTHS = [
   "January",
   "February",

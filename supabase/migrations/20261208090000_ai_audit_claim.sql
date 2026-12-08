@@ -4,23 +4,23 @@
 --   (a) linking a finished audit to the account of the user who signs up from its report;
 --   (b) storing, per question, the cited sites and their page type.
 --
--- PROPOSED, NEEDS THE FOUNDER'S YES BEFORE THIS MIGRATION IS APPLIED (docs/PLAN.md 6.9):
+-- Retention of a claimed audit, approved by the founder 8 Dec 2026 (docs/PLAN.md 6.9):
 --   P1. A claimed audit has no expiry: it lives until its owner deletes it or the account
 --       (on delete cascade from auth.users).
 --   P2. At most 20 claimed audits per account.
 --   P3. The visitor's email and IP hash are cleared at claim.
---   P4. The report's global `sources` list keeps full cited links (paths, no query) for as long as
---       the claimed audit lives, as it does today for 30 days.
--- Reasons for P1 to P4: the claimed audit is the account's own record of its site and questions,
--- which the weekly check (F2) compares against, so a fixed expiry would erase that baseline; the
--- email typed into the audit may not be the account holder's, so it is not kept; the report keeps
--- no answer text; the cap bounds what one account keeps. If the founder says no to any of them,
--- change this file before it is applied (the tests in tests/db/ai-audit-claim.test.ts pin each).
+--   P4. Domains only: claim_ai_audit empties each `urls` list in the report's global `sources`,
+--       so a claimed audit keeps cited domains and no page path; the retention check holds it.
+-- Reasons: the claimed audit is the account's own record of its site and questions, which the
+-- weekly check (F2) compares against, so a fixed expiry would erase that baseline; the email typed
+-- into the audit may not be the account holder's, so it is not kept; the report keeps no answer
+-- text and, once claimed, no cited page; the cap bounds what one account keeps. Full cited links
+-- for F3's action list would be a later decision and a new migration. Not applied anywhere yet.
 --
 --   1. ai_audits.owner_id and claimed_at. The server calls claim_ai_audit for the signed-in user
 --      after sign-up, with the report token that user holds. One audit, one owner, claimed once.
 --      The email the audit was run with need not be the account's.
---   2. Retention: an unclaimed audit keeps its 30 days (unchanged); a claimed one as P1 to P3.
+--   2. Retention: an unclaimed audit keeps its 30 days (unchanged); a claimed one as P1 to P4.
 --   3. ai_audit_report_ok: each per-question entry holds only known, typed and bounded keys, and its
 --      cited sites only a host name and a page type from a fixed list (roundup, review, community,
 --      company, other), set in the app by fixed domain and path rules, never by a model and never by
@@ -41,7 +41,7 @@ alter table public.ai_audits alter column ip_hash drop not null;
 alter table public.ai_audits alter column delete_after drop not null;
 
 -- Unclaimed: the visitor's email and IP hash, and deletion within 30 days. Claimed: a finished
--- audit with an owner and a claim time, and none of those three.
+-- audit with an owner and a claim time, none of those three, and no cited page path in its report.
 alter table public.ai_audits drop constraint ai_audits_retention;
 alter table public.ai_audits
   add constraint ai_audits_retention check (
@@ -57,7 +57,8 @@ alter table public.ai_audits
       and status = 'done'
       and email is null
       and ip_hash is null
-      and delete_after is null)
+      and delete_after is null
+      and not coalesce(jsonb_path_exists(result, '$.sources[*].urls[*]'), false))
   );
 create index ai_audits_owner_idx on public.ai_audits (owner_id, claimed_at desc)
   where owner_id is not null;
@@ -163,7 +164,19 @@ begin
          claimed_at = p_now,
          delete_after = null,
          email = null,
-         ip_hash = null
+         ip_hash = null,
+         -- Cited domains only (founder, 8 Dec 2026): each global source keeps its domain, count
+         -- and whether it is the user's site, and loses its page links.
+         result = case
+           when jsonb_typeof(result -> 'sources') = 'array' then jsonb_set(
+             result, '{sources}',
+             coalesce((select jsonb_agg(case when jsonb_typeof(s) = 'object'
+                                             then s || '{"urls": []}'::jsonb else s end
+                                        order by i)
+                         from jsonb_array_elements(result -> 'sources') with ordinality as e(s, i)),
+                      '[]'::jsonb))
+           else result
+         end
    where id = v_audit.id;
   return 'claimed';
 end;

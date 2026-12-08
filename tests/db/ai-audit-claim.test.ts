@@ -7,8 +7,9 @@ import { createDb, withRole } from "./harness";
  * Migration `ai_audit_claim` (docs/PAID-FIX.md F1, approved by the founder 7 Dec 2026):
  * - claim_ai_audit carries a finished audit into one account: once, with the report token, by the
  *   server for the signed-in user. The email on the audit need not match the account.
- * - A claimed audit has no visitor email and no IP hash left, no 30 day deletion date, and lives
- *   until its owner deletes it or deletes the account. An unclaimed audit keeps the 30 days.
+ * - A claimed audit has no visitor email and no IP hash left, no 30 day deletion date, no cited
+ *   page path (domains only), and lives until its owner deletes it or deletes the account
+ *   (founder, 8 Dec 2026). An unclaimed audit keeps the 30 days.
  * - The owner reads (named columns only) and deletes their own claimed audits; nobody writes.
  * - A report's per-question entries hold only known keys, and their cited sites only a domain and
  *   a page type, so no answer text and no path has a place to go.
@@ -119,6 +120,43 @@ describe("claim_ai_audit", () => {
     expect(r.delete_after).toBeNull();
     expect(r.email).toBeNull();
     expect(r.ip_hash).toBeNull();
+  });
+
+  it("keeps only the cited domains: a claimed report holds no page paths (founder, 8 Dec 2026)", async () => {
+    const token = await audit();
+    const before = await one<{ result: { sources: { urls: string[] }[] } }>(
+      "select result from public.ai_audits where token = $1",
+      [token],
+    );
+    expect(before.result.sources[0]!.urls).toEqual(["https://g2.com/x"]);
+    expect(await claim(token, ALICE)).toBe("claimed");
+    const after = await one<{ result: Record<string, unknown> & { sources: unknown[] } }>(
+      "select result from public.ai_audits where token = $1",
+      [token],
+    );
+    expect(after.result.sources).toEqual([
+      { domain: "g2.com", answers: 1, urls: [], isYours: false },
+    ]);
+    expect(JSON.stringify(after.result)).not.toMatch(/https?:|\/x/);
+    expect(after.result.perQuestion).toEqual([QUESTION]);
+    expect(after.result.brand).toBe("Ledgerly");
+  });
+
+  it("claims a report that has no sources list, leaving it as it was", async () => {
+    const token = await audit();
+    const bare = { ...report([QUESTION]), sources: undefined };
+    await asService(() =>
+      db.query("update public.ai_audits set result = $2 where token = $1", [
+        token,
+        JSON.stringify(bare),
+      ]),
+    );
+    expect(await claim(token, ALICE)).toBe("claimed");
+    const after = await one<{ result: Record<string, unknown> }>(
+      "select result from public.ai_audits where token = $1",
+      [token],
+    );
+    expect(after.result).toEqual(JSON.parse(JSON.stringify(bare)));
   });
 
   it("claims once: the same user is told it is already theirs, another user is refused", async () => {
@@ -309,7 +347,7 @@ describe("retention", () => {
     expect((await row(bobs)).owner_id).toBe(BOB);
   });
 
-  it("the database holds the rules: no unclaimed audit without its 30 days, no claimed one with an email", async () => {
+  it("the database holds the rules: no unclaimed audit without its 30 days, no claimed one with an email or a page path", async () => {
     const plain = await audit();
     const owned = await audit();
     await claim(owned, ALICE);
@@ -322,6 +360,7 @@ describe("retention", () => {
       [owned, "ip_hash = 'x'"],
       [owned, "claimed_at = null"],
       [owned, "status = 'failed'"],
+      [owned, `result = jsonb_set(result, '{sources,0,urls}', '["https://g2.com/x"]')`],
     ];
     for (const [token, set] of bad)
       await expect(

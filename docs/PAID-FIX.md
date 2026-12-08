@@ -1,7 +1,9 @@
 # The paid fix: what the market pays for and what we should build
 
 Status: recommendation for the founder, 7 Dec 2026. Approved in principle 8 Dec 2026: linking and per-question
-sites; the retention details below are proposed (docs/PLAN.md 6.9). Nothing else here is approved. It follows three research
+sites; the retention details below are proposed (docs/PLAN.md 6.9). The founder approved the claimed audit's
+retention later on 8 Dec 2026 (kept until deleted, at most 20 an account, email and IP hash cleared, cited
+domains only), as recorded in docs/PLAN.md 6.9. Nothing else here is approved. It follows three research
 passes (free audits, paying demand, what moves AI answers). The sandbox blocked nearly every vendor site, so
 the evidence is search summaries, labeled below. No figure here may go into public copy or `docs/claims.md`
 until someone opens its primary page. "Rank Hog" could not be found under any spelling; send the URL if you

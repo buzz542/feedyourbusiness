@@ -37,7 +37,7 @@ export default async function ClaimAuditPage({ params }: { params: Promise<{ tok
       {view === "ready" ? (
         <>
           <p className="mt-4 max-w-prose text-muted">
-            {`The AI audit for ${row?.domain ?? "your site"} will stay in your account until you delete it or delete your account. We remove the email address and connection details the audit was run with.`}
+            {`The AI audit for ${row?.domain ?? "your site"} will stay in your account until you delete it or delete your account. We remove the email address and connection details the audit was run with, and keep only the names of the sites the answers cited, not the page links.`}
           </p>
           <ClaimForm claim={claimAuditAction.bind(null, token)} />
         </>
