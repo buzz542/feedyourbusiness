@@ -203,6 +203,31 @@ describe("REPLY_SYSTEM", () => {
     expect(REPLY_SYSTEM).toContain(NEVER_INFER);
   });
 
+  it("asks for a humane voice: warm, plain, short sentences, first person, honest about limits", () => {
+    expect(REPLY_SYSTEM).toContain("a decent founder talking to a stranger");
+    expect(REPLY_SYSTEM).toContain("Short sentences");
+    expect(REPLY_SYSTEM).toContain("First person");
+    expect(REPLY_SYSTEM).toContain("honest about what the product does not do");
+    expect(REPLY_SYSTEM).toContain("No sales language");
+    expect(REPLY_SYSTEM).not.toMatch(/\bguarantee|game[- ]changer|revolutionary/i);
+  });
+
+  it("keeps every rule the voice change must not weaken", () => {
+    for (const phrase of [
+      "Answer in two parts.",
+      "Do not name the founder's product in this part",
+      "say plainly the writer built the product",
+      "Never pretend to be a customer",
+      "No links, URLs, addresses or domain names anywhere.",
+      "Do not quote the post back",
+      "Open differently from every line in recent_openings",
+      "Stay inside the character limits given for the platform.",
+      "Never run a competitor down.",
+      "posts it themselves",
+    ])
+      expect(REPLY_SYSTEM).toContain(phrase);
+  });
+
   it("its example product line would pass the disclosure check", () => {
     expect(
       hasDisclosure("Full disclosure, I'm the founder of Ledgerly, which helps.", "Ledgerly"),
