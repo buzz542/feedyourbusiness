@@ -218,6 +218,12 @@ export function ReplyView({
         </div>
       ) : null}
       <SearchLinksPanel terms={terms} subreddits={subreddits} sources={links} />
+      <Link
+        href="/app/get-found"
+        className="inline-flex min-h-11 w-fit items-center text-sm text-muted underline underline-offset-4"
+      >
+        How AI answers name your product
+      </Link>
     </div>
   );
 }

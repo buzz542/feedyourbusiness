@@ -6,6 +6,7 @@ import {
   ENGINE_ID,
   ENGINE_MODEL,
   ENGINE_SYSTEM,
+  engineRequest,
   MAX_SEARCHES,
 } from "./claude-engine";
 
@@ -24,6 +25,29 @@ function setup(replies: ConstructorParameters<typeof FakeSearchClient>[0]) {
   });
   return { engine: createClaudeEngine(llm), search, store };
 }
+
+describe("the engine request, shared by the first audit and the batched re-runs", () => {
+  it("is the same model, system text and limits for both, so the points are comparable", async () => {
+    const request = engineRequest("Which invoicing tool fits freelancers?");
+    expect(request.model).toBe(ENGINE_MODEL);
+    expect(request.model).toBe("claude-haiku-5-5");
+    expect(request.system).toEqual([{ text: ENGINE_SYSTEM, cache: true }]);
+    expect(request.maxSearches).toBe(MAX_SEARCHES);
+    expect(request.input).toBe("Which invoicing tool fits freelancers?");
+    const { engine, search } = setup([
+      { stopReason: "end_turn", text: "Try Xero.", citations: [], searches: 1, usage },
+    ]);
+    await engine.ask("Which invoicing tool fits freelancers?");
+    const sent = search.requests[0]!;
+    expect({
+      model: sent.model,
+      system: sent.system,
+      input: sent.input,
+      maxTokens: sent.maxTokens,
+      maxSearches: sent.maxSearches,
+    }).toEqual(request);
+  });
+});
 
 describe("the Claude web search engine", () => {
   it("asks the question as written, with the cap, and returns the text and cited links", async () => {

@@ -11,4 +11,11 @@ export const PRICES = {
 /** Anthropic's web search tool, per search, on top of tokens (list price, to be checked on the invoice). */
 export const WEB_SEARCH_USD = 0.01;
 
+/**
+ * Message Batches bill tokens at half the standard price (Anthropic's batch pricing, checked
+ * 8 Dec 2026). Only tokens: the per-search fee is not assumed to be halved, so a batch result's
+ * searches are still priced at WEB_SEARCH_USD. Used for the scheduled audit re-runs alone.
+ */
+export const BATCH_TOKEN_FACTOR = 0.5;
+
 export type LlmModel = keyof typeof PRICES;

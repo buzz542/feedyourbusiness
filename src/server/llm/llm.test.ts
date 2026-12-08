@@ -10,8 +10,9 @@ import {
   LlmUnavailableError,
   NEVER_INFER,
   LlmPromptError,
+  searchCostUsd,
 } from "./llm";
-import { PRICES } from "./prices";
+import { BATCH_TOKEN_FACTOR, PRICES, WEB_SEARCH_USD } from "./prices";
 
 /** The model wrapper (docs/PLAN.md 8.1). No test here calls the API. */
 
@@ -189,6 +190,30 @@ describe("costUsd", () => {
         cacheWriteTokens: 0,
       }),
     ).toBeCloseTo(0.2, 6);
+  });
+
+  it("halves tokens only when the call is a batch, and never the per-search fee", () => {
+    const usage = {
+      inputTokens: 1_000_000,
+      outputTokens: 1_000_000,
+      cacheReadTokens: 1_000_000,
+      cacheWriteTokens: 1_000_000,
+    };
+    expect(BATCH_TOKEN_FACTOR).toBe(0.5);
+    expect(costUsd("claude-sonnet-5-5", usage, true)).toBeCloseTo((2 + 10 + 0.2 + 2.5) / 2, 6);
+    expect(costUsd("claude-sonnet-5-5", usage, false)).toBeCloseTo(2 + 10 + 0.2 + 2.5, 6);
+    expect(costUsd("claude-sonnet-5-5", usage)).toBe(costUsd("claude-sonnet-5-5", usage, false));
+    // A batch result with 2 searches: tokens at the batch price, the 2 searches at list price.
+    const tokens = {
+      inputTokens: 50_000,
+      outputTokens: 900,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+    };
+    expect(searchCostUsd("claude-haiku-5-5", tokens, 2, true)).toBeCloseTo(
+      costUsd("claude-haiku-5-5", tokens) / 2 + 2 * WEB_SEARCH_USD,
+      6,
+    );
   });
 
   it("has a price for every model the wrapper accepts", () => {

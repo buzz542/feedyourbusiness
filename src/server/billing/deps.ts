@@ -1,6 +1,9 @@
 import "server-only";
 import { loadAccount } from "@/server/auth/account";
 import { loadAllowlist } from "@/server/auth/allowlist";
+import { enqueueFirstPaidRecheck, type RecheckTriggerDeps } from "@/server/audit/recheck-trigger";
+import { recheckEnabled } from "@/server/audit/recheck-config";
+import { createSupabaseJobStore } from "@/server/pipeline/supabase-jobs";
 import { ensureFirstRun } from "@/server/pipeline/first-run-server";
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
 import { createSupabaseServerClient } from "@/server/supabase/server";
@@ -53,18 +56,36 @@ async function firstProductOf(userId: string): Promise<{ id: string; status: str
   return data;
 }
 
+function recheckTrigger(store: Pick<RecheckTriggerDeps, "store">["store"]): RecheckTriggerDeps {
+  const jobs = createSupabaseJobStore(createSupabaseAdminClient());
+  return {
+    store,
+    enqueueJob: (job) => jobs.enqueue([job]),
+    enabled: recheckEnabled,
+    now: () => new Date(),
+  };
+}
+
 export function getWebhookDeps(): Parameters<typeof createWebhookHandler>[0] {
   const { stripe, store } = core();
   return {
     stripe,
     store,
     // The first run starts the moment the owner is entitled (the founder, 26 Nov 2026).
-    afterEvent: (event) =>
-      startFirstRunAfterEvent(event, {
-        store,
-        productFor: firstProductOf,
-        startFirstRun: ensureFirstRun,
-      }),
+    afterEvent: async (event) => {
+      // Both run, and neither hides the other's failure: the first run and the first paid audit.
+      const results = await Promise.allSettled([
+        startFirstRunAfterEvent(event, {
+          store,
+          productFor: firstProductOf,
+          startFirstRun: ensureFirstRun,
+        }),
+        // Only enqueues a job; the audit itself runs in the daily batch, never in the webhook.
+        enqueueFirstPaidRecheck(event, recheckTrigger(store)),
+      ]);
+      const failed = results.find((r) => r.status === "rejected");
+      if (failed?.status === "rejected") throw failed.reason;
+    },
   };
 }
 

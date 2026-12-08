@@ -64,6 +64,87 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_audit_run_queue: {
+        Row: {
+          audit_id: string
+          batch_id: string | null
+          created_at: string
+          due_day: string
+          finished_at: string | null
+          id: string
+          owner_id: string
+          reservation_id: string | null
+          status: string
+          submitted_at: string | null
+          trigger: string
+        }
+        Insert: {
+          audit_id: string
+          batch_id?: string | null
+          created_at?: string
+          due_day: string
+          finished_at?: string | null
+          id?: string
+          owner_id: string
+          reservation_id?: string | null
+          status?: string
+          submitted_at?: string | null
+          trigger: string
+        }
+        Update: {
+          audit_id?: string
+          batch_id?: string | null
+          created_at?: string
+          due_day?: string
+          finished_at?: string | null
+          id?: string
+          owner_id?: string
+          reservation_id?: string | null
+          status?: string
+          submitted_at?: string | null
+          trigger?: string
+        }
+        Relationships: []
+      }
+      ai_audit_runs: {
+        Row: {
+          audit_id: string
+          brand_counts: Json
+          created_at: string
+          id: string
+          owner_id: string
+          queue_id: string | null
+          questions_asked: number
+          questions_where_named: number
+          run_at: string
+          trigger: string
+        }
+        Insert: {
+          audit_id: string
+          brand_counts: Json
+          created_at?: string
+          id?: string
+          owner_id: string
+          queue_id?: string | null
+          questions_asked: number
+          questions_where_named: number
+          run_at: string
+          trigger: string
+        }
+        Update: {
+          audit_id?: string
+          brand_counts?: Json
+          created_at?: string
+          id?: string
+          owner_id?: string
+          queue_id?: string | null
+          questions_asked?: number
+          questions_where_named?: number
+          run_at?: string
+          trigger?: string
+        }
+        Relationships: []
+      }
       ai_audits: {
         Row: {
           brand: string | null
@@ -1233,6 +1314,36 @@ export type Database = {
         }
         Returns: string
       }
+      ai_audit_queue_ready: {
+        Args: { p_limit: number; p_now: string }
+        Returns: {
+          audit_id: string
+          brand: string
+          domain: string
+          owner_id: string
+          queue_id: string
+          questions: Json
+          trigger: string
+        }[]
+      }
+      ai_audit_queue_tidy: { Args: { p_now: string }; Returns: number }
+      ai_audit_recheck_candidates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          audit_id: string
+          failed_streak: number
+          last_attempt_at: string | null
+          last_run_at: string | null
+          open_item: boolean
+          owner_id: string
+        }[]
+      }
+      ai_audit_runs_purge: { Args: { p_now: string }; Returns: number }
+      enqueue_ai_audit_recheck: {
+        Args: { p_day: string; p_owner: string; p_trigger: string }
+        Returns: string
+      }
+      record_claim_run: { Args: { p_audit_id: string }; Returns: undefined }
       claim_ai_audit: {
         Args: { p_now: string; p_token: string; p_user_id: string }
         Returns: string

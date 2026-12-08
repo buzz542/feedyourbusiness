@@ -117,19 +117,26 @@ const asCounts = (value: unknown): Record<string, number> =>
     ? (value as Record<string, number>)
     : {};
 
-/** The daily purge: purge_expired, then the free audit's own retention (audits 30 days, cache 7). */
+/**
+ * The daily purge: purge_expired, then the free audit's own retention (audits 30 days, cache 7) and
+ * the Get found history's 52 weeks.
+ */
 export async function purgeExpired(db: AdminClient, now: Date): Promise<Record<string, number>> {
   const at = now.toISOString();
-  // Independent: one failing must not stop the other from deleting what it should.
-  const [expired, audited] = await Promise.allSettled([
+  // Independent: one failing must not stop the others from deleting what they should.
+  const settled = await Promise.allSettled([
     db.rpc("purge_expired", { p_now: at }),
     db.rpc("purge_ai_audits", { p_now: at }),
+    db.rpc("ai_audit_runs_purge", { p_now: at }),
   ]);
+  const [expired, audited, history] = settled;
   const counts = expired.status === "fulfilled" ? asCounts(must(expired.value)) : null;
   const audits = audited.status === "fulfilled" ? asCounts(must(audited.value)) : null;
-  if (!counts || !audits) {
-    const failed = !counts ? expired : audited;
-    throw failed.status === "rejected" ? failed.reason : new Error("purge failed");
+  const runs =
+    history.status === "fulfilled" ? { ai_audit_runs_expired: Number(must(history.value)) } : null;
+  if (!counts || !audits || !runs) {
+    const failed = settled.find((r) => r.status === "rejected");
+    throw failed?.status === "rejected" ? failed.reason : new Error("purge failed");
   }
-  return { ...counts, ...audits };
+  return { ...counts, ...audits, ...runs };
 }

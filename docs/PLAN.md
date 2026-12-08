@@ -853,6 +853,30 @@ claim page send no referrer and are not indexed). No cookie, no analytics.
 **Deploy order.** `20261206170000_ai_audit.sql` and this migration are applied before the app that uses them
 deploys: the audit store selects `claimed_at` and `owner_id`.
 
+**Weekly runs and the Get found chart (G5, 8 Dec 2026; the founder's brief; migration
+`20261208170252_ai_audit_runs.sql`, tested in `tests/db/ai-audit-runs.test.ts`, applied to the development
+project only until the founder says yes to production).**
+
+- `ai_audit_runs`: one row per run of a claimed audit (`trigger` is `claim`, `first_paid` or `weekly`): when,
+  questions answered, questions whose answer named the brand, and per brand a count of answers (brand names and
+  whole counts only, `ai_audit_run_brands_ok`; same report-shape discipline, no answer text). Kept 52 weeks
+  (`ai_audit_runs_purge`, called by the daily purge), deleted with the audit and the account. The owner reads
+  their own; the service role can only insert, so a failed run never deletes history. `claim_ai_audit` records
+  the first run (`claim`) and a backfill does the same for audits already claimed.
+- `ai_audit_run_queue`: server-only bookkeeping, one item per user per UTC day, with the batch id and the held
+  spend. Triggers: a subscription moving from trialing to active enqueues an `audit_recheck` job from the
+  Stripe webhook (nothing runs inside it), and the existing daily cron queues an owner whose last run is 7 or
+  more days old. Active paid subscriptions only, never canceled or past_due. `AUDIT_RECHECK_ENABLED`, default off.
+- Cost: re-runs use the same engine and model (`claude-haiku-5-5`) through the Message Batches API from the
+  daily cron (one batch of the day's due runs, collected on a later tick), tokens priced at half
+  (`BATCH_TOKEN_FACTOR`), the search fee not. The batch holds at most `AUDIT_RECHECK_DAILY_SHARE` (0.4) of
+  `LLM_DAILY_USD_CAP`, so it cannot starve paying users, and bypasses the 7-day audit cache. A failed or
+  expired item leaves history as it was and is retried once the next week. The first free audit and the
+  claim stay synchronous.
+- The Get found chart is one bar chart of the latest run (top 8 brands, your own always shown), with the
+  run date and the line that answers vary and this is not a ranking. Each gap links to the Find clients feed
+  searched by the question's topic word (a link, no matching model), and Find clients links back.
+
 ---
 
 ## 7. Sources and the collection pipeline
@@ -1626,6 +1650,9 @@ git-ignored.
 | `X_DAILY_READS_PER_PRODUCT`                  | `0`                                                                                                                                                                                       | yes      | no                      | M3        |
 | `REPLY_DRAFTS_DAILY_CAP`                     | `10` (suggested replies per product per platform per UTC day, 1 to 100)                                                                                                                   | optional | no                      | now       |
 | `REPLY_DRAFTS_MONTHLY_USD`                   | `1.50` (dollars a product may spend on suggested replies a month, 0.1 to 50)                                                                                                              | optional | no                      | now       |
+| `AUDIT_RECHECK_ENABLED`                      | `0` (the weekly and first-paid re-run of a claimed audit for active paid subscriptions, through the Message Batches API; needs ANTHROPIC_API_KEY)                                         | optional | no                      |
+| `AUDIT_RECHECK_MAX_PER_DAY`                  | `50` (runs submitted in a day's batch, 1 to 500)                                                                                                                                          | optional | no                      |
+| `AUDIT_RECHECK_DAILY_SHARE`                  | `0.4` (the share of `LLM_DAILY_USD_CAP` the day's batch may hold, 0.05 to 1)                                                                                                              | optional | no                      |
 | `AI_AUDIT_ENABLED`                           | `0` (the free AI audit; also needs ANTHROPIC_API_KEY, its engine is Claude with web search)                                                                                               | optional | no                      | now       |
 | `AI_AUDIT_PER_IP_DAILY`                      | `3` (audits per IP hash per UTC day, 1 to 20)                                                                                                                                             | optional | no                      | now       |
 | `AI_AUDIT_PER_EMAIL_DAILY`                   | `2` (audits per email per UTC day, 1 to 20)                                                                                                                                               | optional | no                      | now       |

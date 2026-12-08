@@ -22,7 +22,9 @@ export const BLOCKED_DOMAINS = [
   "producthunt.com",
 ];
 
-export function toSearchParams(request: SearchRequest): Anthropic.MessageCreateParamsNonStreaming {
+export function toSearchParams(
+  request: Pick<SearchRequest, "model" | "system" | "input" | "maxTokens" | "maxSearches">,
+): Anthropic.MessageCreateParamsNonStreaming {
   return {
     model: request.model,
     max_tokens: request.maxTokens,

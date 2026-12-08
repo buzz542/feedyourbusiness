@@ -65,8 +65,27 @@ describe("GetFoundView", () => {
     expect(html).not.toContain("/r/freelance");
   });
 
-  it("links each gap to the Find clients feed", () => {
-    expect(html).toMatch(/data-gap=""[\s\S]*?href="\/app\/reply[^"]*"/);
+  it("links each gap to the Find clients feed filtered to the same topic, and only links", () => {
+    expect(html).toMatch(/data-gap=""[\s\S]*?href="\/app\/reply\?view=all&(?:amp;)?q=invoicing"/);
+  });
+
+  it("draws the latest run as one chart, or an empty state before any run", () => {
+    expect(html).toContain("data-found-chart");
+    expect(text(html)).toContain("No check has run yet.");
+    const run = {
+      runAt: new Date("2026-12-08T06:00:00Z"),
+      trigger: "weekly" as const,
+      asked: 2,
+      named: 1,
+      brands: [
+        { name: "Paybook", answers: 2, isYou: false },
+        { name: "Ledgerly", answers: 1, isYou: true },
+      ],
+    };
+    const withRuns = renderToStaticMarkup(<GetFoundView plan={plan} runs={[run]} />);
+    expect(withRuns.match(/data-found-chart/g)).toHaveLength(1);
+    expect(text(withRuns)).toContain("named in 2 of 2 answers");
+    expect(text(withRuns)).not.toContain("No check has run yet.");
   });
 
   it("says plainly that nothing here promises a change in what AI assistants say", () => {

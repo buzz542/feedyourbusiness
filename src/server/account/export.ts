@@ -21,6 +21,8 @@ export interface ExportSource {
   customerMarks?: Array<Record<string, unknown>>;
   /** Free AI audits the user claimed into the account (docs/PAID-FIX.md F1). */
   aiAudits?: Array<Record<string, unknown>>;
+  /** The weekly check history of those audits (G5): counts and brand names only. */
+  aiAuditRuns?: Array<Record<string, unknown>>;
 }
 
 export const EVENT_FIELDS = ["name", "props", "at"] as const;
@@ -57,6 +59,15 @@ export const AI_AUDIT_FIELDS = [
   "result",
   "run_at",
   "claimed_at",
+] as const;
+
+/** One run of a claimed audit: when, why, and the counts. No ids and no queue bookkeeping. */
+export const AI_AUDIT_RUN_FIELDS = [
+  "run_at",
+  "trigger",
+  "questions_asked",
+  "questions_where_named",
+  "brand_counts",
 ] as const;
 
 export const PROFILE_FIELDS = [
@@ -124,6 +135,7 @@ export interface AccountExport {
   tracked_links: Array<Record<string, unknown>>;
   customer_marks: Array<Record<string, unknown>>;
   ai_audits: Array<Record<string, unknown>>;
+  ai_audit_runs: Array<Record<string, unknown>>;
 }
 
 export function buildAccountExport(source: ExportSource, now: Date): AccountExport {
@@ -142,5 +154,6 @@ export function buildAccountExport(source: ExportSource, now: Date): AccountExpo
     tracked_links: (source.trackedLinks ?? []).map((r) => pick(r, TRACKED_LINK_FIELDS)!),
     customer_marks: (source.customerMarks ?? []).map((r) => pick(r, CUSTOMER_MARK_FIELDS)!),
     ai_audits: (source.aiAudits ?? []).map((r) => pick(r, AI_AUDIT_FIELDS)!),
+    ai_audit_runs: (source.aiAuditRuns ?? []).map((r) => pick(r, AI_AUDIT_RUN_FIELDS)!),
   };
 }

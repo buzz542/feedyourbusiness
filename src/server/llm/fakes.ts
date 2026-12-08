@@ -1,4 +1,7 @@
 import type {
+  BatchClient,
+  BatchItem,
+  BatchItemResult,
   BeginCall,
   BeginResult,
   LlmClient,
@@ -115,5 +118,53 @@ export class FakeSearchClient implements SearchClient {
     if (!next) throw new Error("FakeSearchClient: no reply left");
     if (next instanceof Error) throw next;
     return next;
+  }
+}
+
+/**
+ * A batch client in memory. Every submitted batch is remembered with its items; `states` says
+ * whether a batch has ended (it has, unless set otherwise), and `answer` gives each item's result
+ * (a plain search answer by default).
+ */
+export class FakeBatchClient implements BatchClient {
+  readonly submitted: { id: string; items: BatchItem[] }[] = [];
+  readonly states = new Map<string, "in_progress" | "ended">();
+  submitError: Error | null = null;
+  private seq = 0;
+
+  constructor(
+    private readonly answer: (
+      item: BatchItem,
+      index: number,
+    ) => Omit<BatchItemResult, "customId"> = () => ({
+      kind: "succeeded",
+      reply: {
+        stopReason: "end_turn",
+        text: "Xero and Ledgerly",
+        citations: [],
+        searches: 2,
+        usage: { inputTokens: 40_000, outputTokens: 400, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      },
+    }),
+  ) {}
+
+  async submit(items: readonly BatchItem[]): Promise<{ id: string }> {
+    if (this.submitError) throw this.submitError;
+    this.seq += 1;
+    const id = `msgbatch_fake${this.seq}`;
+    this.submitted.push({ id, items: [...items] });
+    return { id };
+  }
+
+  async state(batchId: string): Promise<"in_progress" | "ended"> {
+    return this.states.get(batchId) ?? "ended";
+  }
+
+  async results(batchId: string): Promise<BatchItemResult[]> {
+    const batch = this.submitted.find((b) => b.id === batchId);
+    if (!batch) throw new Error("FakeBatchClient: no such batch");
+    return batch.items.map(
+      (item, i) => ({ customId: item.customId, ...this.answer(item, i) }) as BatchItemResult,
+    );
   }
 }

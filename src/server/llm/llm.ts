@@ -9,7 +9,7 @@ import type {
   TokenUsage,
   UsageStore,
 } from "./ports";
-import { PRICES, WEB_SEARCH_USD, type LlmModel } from "./prices";
+import { BATCH_TOKEN_FACTOR, PRICES, WEB_SEARCH_USD, type LlmModel } from "./prices";
 
 /**
  * The model wrapper (docs/PLAN.md 8.1). Every model call in FeedYourBusiness goes through
@@ -147,8 +147,11 @@ const LEASE_SECONDS = 600;
 /** A cautious token count for text we send (about 3 characters a token). */
 const tokensFor = (chars: number) => Math.ceil(chars / 3);
 
-/** Dollars for one call at the recorded prices, rounded to the column's 6 decimals. */
-export function costUsd(model: LlmModel, usage: TokenUsage): number {
+/**
+ * Dollars for one call at the recorded prices, rounded to the column's 6 decimals. `batch` marks a
+ * Message Batches call, whose tokens cost BATCH_TOKEN_FACTOR of the standard price.
+ */
+export function costUsd(model: LlmModel, usage: TokenUsage, batch = false): number {
   const p = PRICES[model];
   const dollars =
     (usage.inputTokens * p.input +
@@ -156,7 +159,19 @@ export function costUsd(model: LlmModel, usage: TokenUsage): number {
       usage.cacheReadTokens * p.cacheRead +
       usage.cacheWriteTokens * p.cacheWrite) /
     1_000_000;
-  return Math.round(dollars * 1_000_000) / 1_000_000;
+  return Math.round(dollars * (batch ? BATCH_TOKEN_FACTOR : 1) * 1_000_000) / 1_000_000;
+}
+
+/** A web search answer: its tokens (halved in a batch) plus each search at the list fee. */
+export function searchCostUsd(
+  model: LlmModel,
+  usage: TokenUsage,
+  searches: number,
+  batch = false,
+): number {
+  return (
+    Math.round((costUsd(model, usage, batch) + searches * WEB_SEARCH_USD) * 1_000_000) / 1_000_000
+  );
 }
 
 export const startOfUtcMonth = (d: Date) =>

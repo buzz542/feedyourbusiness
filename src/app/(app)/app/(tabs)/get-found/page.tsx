@@ -5,7 +5,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { requireEntitledUser } from "@/server/auth/entitled";
 import { getFoundPlan, type GetFoundPlan } from "@/server/audit/get-found";
 import { loadOwnedAudits } from "@/server/audit/owned";
-import { checkSite, SITE_CHECK_COPY, type SiteCheckOutcome } from "@/server/audit/site-check";
+import { loadAuditRuns } from "@/server/audit/owned-runs";
+import type { AuditRun } from "@/server/audit/runs";
+import { checkSite } from "@/server/audit/site-check";
 import { fetchOwnSite } from "@/server/net/own-site";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
@@ -18,12 +20,20 @@ export const maxDuration = 60;
  * The own-site checks, streamed in after the rest of the page. They read only the user's own site
  * through fetchOwnSite(): no model, no stored result, run on every open and on "Check my site".
  */
-async function WithSiteChecks({ plan, siteUrl }: { plan: GetFoundPlan; siteUrl: string }) {
+async function WithSiteChecks({
+  plan,
+  siteUrl,
+  runs,
+}: {
+  plan: GetFoundPlan;
+  siteUrl: string;
+  runs: AuditRun[];
+}) {
   const site = await checkSite(siteUrl, { fetchPage: fetchOwnSite }).catch((error: unknown) => {
     console.error(`[get-found] ${error instanceof Error ? error.name : "UnknownError"}`);
     return null;
   });
-  return <GetFoundView plan={plan} site={site} />;
+  return <GetFoundView plan={plan} site={site} runs={runs} />;
 }
 
 /**
@@ -46,9 +56,14 @@ export default async function GetFoundPage() {
   const latest = audits[0];
   if (!latest) return <GetFoundView plan={null} />;
   const plan = getFoundPlan(latest.report, latest.domain);
+  // The chart is a convenience: if the history cannot be read, the tab shows without it.
+  const runs = await loadAuditRuns(supabase, latest.id).catch((error: unknown) => {
+    console.error(`[get-found] ${error instanceof Error ? error.name : "UnknownError"}`);
+    return [];
+  });
   return (
-    <Suspense fallback={<GetFoundView plan={plan} site="pending" />}>
-      <WithSiteChecks plan={plan} siteUrl={latest.url} />
+    <Suspense fallback={<GetFoundView plan={plan} site="pending" runs={runs} />}>
+      <WithSiteChecks plan={plan} siteUrl={latest.url} runs={runs} />
     </Suspense>
   );
 }

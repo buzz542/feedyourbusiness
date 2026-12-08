@@ -7,7 +7,9 @@ export type JobKind =
   | "synthesize"
   | "digest_daily"
   | "digest_weekly"
-  | "first_run";
+  | "first_run"
+  | "audit_recheck"
+  | "draft_replies";
 
 export type JobStatus = "queued" | "running" | "waiting" | "done" | "failed";
 

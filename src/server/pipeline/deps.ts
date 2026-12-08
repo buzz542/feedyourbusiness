@@ -1,5 +1,10 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
+import { recheckTick } from "@/server/audit/recheck";
+import { loadRecheckConfig, recheckEnabled } from "@/server/audit/recheck-config";
+import { createAuditRecheckHandler } from "@/server/audit/recheck-trigger";
+import { createSupabaseRecheckStore } from "@/server/audit/supabase-recheck";
+import { createAnthropicBatchClientFromEnv } from "@/server/llm/anthropic-batch";
 import { loadAllowlist } from "@/server/auth/allowlist";
 import { collectSources } from "@/sources/registry";
 import { createClassifier } from "@/server/classify/classifier";
@@ -72,6 +77,7 @@ export function createServerCronDeps(): CronDeps {
     return null;
   };
   const budget = createSupabaseBudgetStore(admin);
+  const recheckStore = createSupabaseRecheckStore(admin);
 
   const collectHandler = createCollectHandler({
     sourceFor,
@@ -100,6 +106,8 @@ export function createServerCronDeps(): CronDeps {
   return {
     store: createSupabaseJobStore(admin),
     handlers: {
+      // The first paid run of Get found: asks for the owner's run; the daily batch submits it.
+      audit_recheck: createAuditRecheckHandler({ store: recheckStore, enabled: recheckEnabled }),
       purge: createPurgeHandler((now) => purgeExpired(admin, now)),
       collect: collectHandler,
       // The first run after checkout: twice the budget; its window and the feed minimum follow how
@@ -129,6 +137,17 @@ export function createServerCronDeps(): CronDeps {
         userAgent: SOURCE_USER_AGENT,
       }),
     },
+    // Read when the re-run starts, so a missing key or a bad cap never stops the jobs before it.
+    recheck: () =>
+      recheckTick({
+        store: recheckStore,
+        batch: createAnthropicBatchClientFromEnv(),
+        usage,
+        llm: (llm ??= createLlmFromEnv()),
+        caps: loadSpendCaps(),
+        config: loadRecheckConfig(),
+        clock: { now: () => new Date() },
+      }),
     recheckProducts: (from, to) => recheckProducts(admin, from, to),
     // Before launch, only accounts on SIGNUP_ALLOWLIST (12.10).
     products: async () =>

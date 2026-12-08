@@ -3,6 +3,9 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { GetFoundPlan } from "@/server/audit/get-found";
 import { answersVaryNote } from "@/server/audit/rules";
+import { topicQuery, type AuditRun } from "@/server/audit/runs";
+import { feedHref, parseFeedParams } from "@/server/store/feed";
+import { FoundChart } from "./found-chart";
 import { fixCount, SiteChecksView, type SiteState } from "./site-check-view";
 
 /**
@@ -37,12 +40,24 @@ export function onSiteLine(site: SiteState): string {
     : `${n} basic checks of your own site below need a fix.`;
 }
 
+/**
+ * The Find clients feed for the same topic as a question: its topic word as a search, over every
+ * view. A link only: there is no matching model, the feed's own search does the work.
+ */
+export function topicFeedHref(question: string): string {
+  const q = topicQuery(question);
+  return feedHref(parseFeedParams({}), { view: "all", ...(q ? { q } : {}) });
+}
+
 export function GetFoundView({
   plan,
   site = null,
+  runs = [],
 }: {
   plan: GetFoundPlan | null;
   site?: SiteState;
+  /** The claimed audit's stored runs, newest first. */
+  runs?: readonly AuditRun[];
 }) {
   if (!plan) {
     return (
@@ -77,6 +92,8 @@ export function GetFoundView({
           <p>{GET_FOUND_COPY.honest}</p>
         </div>
       </section>
+
+      <FoundChart runs={runs} brand={plan.brand} />
 
       {plan.gaps.length === 0 ? (
         <p className="text-muted">{GET_FOUND_COPY.allNamed}</p>
@@ -126,7 +143,7 @@ export function GetFoundView({
                 </p>
               </div>
               <Link
-                href="/app/reply"
+                href={topicFeedHref(gap.question)}
                 className="inline-flex min-h-11 w-fit items-center text-sm underline underline-offset-4"
               >
                 Find people asking about this

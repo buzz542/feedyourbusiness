@@ -59,6 +59,31 @@ export interface SearchClient {
   search(request: SearchRequest): Promise<SearchReply>;
 }
 
+/** One question of a batch: the same request as a single search, under a custom id. */
+export interface BatchItem {
+  /** 1 to 64 letters, digits, hyphens and underscores; matches a result to its request. */
+  customId: string;
+  request: Pick<SearchRequest, "model" | "system" | "input" | "maxTokens" | "maxSearches">;
+}
+
+export type BatchItemResult =
+  | { customId: string; kind: "succeeded"; reply: SearchReply }
+  /** No answer: the request errored, was canceled or expired. Never carries the API's message. */
+  | { customId: string; kind: "errored" | "canceled" | "expired" };
+
+/**
+ * Anthropic's Message Batches (docs/PLAN.md 8.1, G5): many web-search questions submitted at once,
+ * answered within 24 hours at half the token price. Used for the scheduled audit re-runs alone.
+ */
+export interface BatchClient {
+  /** Submit the items as one batch; the batch id. */
+  submit(items: readonly BatchItem[]): Promise<{ id: string }>;
+  /** "ended" once every request has a result; a batch being canceled is still in progress. */
+  state(batchId: string): Promise<"in_progress" | "ended">;
+  /** Every request's result, in any order, for an ended batch. */
+  results(batchId: string): Promise<BatchItemResult[]>;
+}
+
 export interface TokenUsage {
   inputTokens: number;
   outputTokens: number;

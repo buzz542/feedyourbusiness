@@ -200,6 +200,39 @@ describe("buildAccountExport", () => {
     expect(buildAccountExport(source, NOW).ai_audits).toEqual([]);
   });
 
+  it("includes the weekly check history as counts and brand names, without ids (G5)", () => {
+    const out = buildAccountExport(
+      {
+        ...source,
+        aiAuditRuns: [
+          {
+            id: "run-1",
+            audit_id: "audit-1",
+            owner_id: "user-1",
+            queue_id: "queue-1",
+            run_at: "2026-12-08T06:00:00Z",
+            trigger: "weekly",
+            questions_asked: 12,
+            questions_where_named: 3,
+            brand_counts: [{ name: "Acme", answers: 3, isYou: true }],
+          },
+        ],
+      },
+      NOW,
+    );
+    expect(out.ai_audit_runs).toEqual([
+      {
+        run_at: "2026-12-08T06:00:00Z",
+        trigger: "weekly",
+        questions_asked: 12,
+        questions_where_named: 3,
+        brand_counts: [{ name: "Acme", answers: 3, isYou: true }],
+      },
+    ]);
+    expect(JSON.stringify(out.ai_audit_runs)).not.toMatch(/run-1|audit-1|user-1|queue-1/);
+    expect(buildAccountExport(source, NOW).ai_audit_runs).toEqual([]);
+  });
+
   it("leaves out internal ids and Stripe ids", () => {
     for (const secret of ["cus_secret", "sub_secret", "is_admin", "owner_id", "name_key", "pp1"])
       expect(text).not.toContain(secret);

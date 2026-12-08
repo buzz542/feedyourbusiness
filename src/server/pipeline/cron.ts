@@ -1,6 +1,7 @@
 import type { CollectSource } from "@/sources/types";
 import { enqueueDaily } from "./enqueue";
 import type { JobHandler, JobKind, JobStore } from "./ports";
+import type { RecheckSummary } from "@/server/audit/recheck";
 import { runJobs, type RunSummary } from "./runner";
 
 /**
@@ -15,6 +16,12 @@ export interface CronDeps {
   /** Products with vendor posts due for their deletion re-check (reddit_recheck_products). */
   recheckProducts?: (from: Date, to: Date) => Promise<string[]>;
   sources: readonly CollectSource[];
+  /**
+   * The weekly Get found re-run (docs/TASKS.md G5): collect finished batches, queue the owners who
+   * are due, submit the day's batch. Runs from the daily cron only, after the day's jobs, and is
+   * off unless AUDIT_RECHECK_ENABLED is on.
+   */
+  recheck?: () => Promise<RecheckSummary>;
   clock: () => Date;
 }
 
@@ -39,7 +46,27 @@ export async function runDailyCron(deps: CronDeps): Promise<CronResult> {
     now: deps.clock(),
   });
   const summary = await runJobs({ store: deps.store, handlers: deps.handlers, clock: deps.clock });
-  return { status: statusFor(summary), body: { enqueued, ...summary } };
+  const recheck = deps.recheck ? await runRecheck(deps.recheck) : undefined;
+  const failed = statusFor(summary) === 500 || (recheck?.failed ?? false);
+  return {
+    status: failed ? 500 : 200,
+    body: { enqueued, ...summary, ...(recheck ? { recheck: recheck.body } : {}) },
+  };
+}
+
+/** A failing re-run never stops the day's jobs: it is reported, and the route answers 500. */
+async function runRecheck(
+  recheck: () => Promise<RecheckSummary>,
+): Promise<{ failed: boolean; body: RecheckSummary | { errors: string[] } }> {
+  try {
+    const body = await recheck();
+    return { failed: body.errors.length > 0, body };
+  } catch (error) {
+    return {
+      failed: true,
+      body: { errors: [error instanceof Error ? error.name : "UnknownError"] },
+    };
+  }
 }
 
 /**
