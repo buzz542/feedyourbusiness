@@ -1,0 +1,172 @@
+import { PAGE_TYPES, type AuditReport, type PageType } from "./rules";
+import type { AuditRun } from "./runs";
+
+/**
+ * What the Get found tab can read out of data it already stores (docs/research/peec-gap.md, G6 to
+ * G9): a trend over the weekly runs, a ranking of the cited sites, where the brand sits in the
+ * answers that name it, and the questions where rivals were named and you were not. Pure functions
+ * over a report or stored runs. No model, no network, no migration, domains and brand names only.
+ */
+
+// ---------------------------------------------------------------------------------------- trend
+
+export interface TrendPoint {
+  runAt: Date;
+  asked: number;
+  named: number;
+  /** Share of answers that named you, whole percent. */
+  namedPercent: number;
+  /** Your answers over every listed brand's answers, whole percent. Null when none was named. */
+  shareOfVoice: number | null;
+}
+
+/** Runs oldest first. Counts as stored, never a score. */
+export function trendPoints(runs: readonly AuditRun[]): TrendPoint[] {
+  return [...runs]
+    .sort((a, b) => a.runAt.getTime() - b.runAt.getTime())
+    .map((r) => {
+      const total = r.brands.reduce((n, b) => n + b.answers, 0);
+      const you = r.brands.filter((b) => b.isYou).reduce((n, b) => n + b.answers, 0);
+      return {
+        runAt: r.runAt,
+        asked: r.asked,
+        named: r.named,
+        namedPercent: Math.round((r.named / r.asked) * 100),
+        shareOfVoice: total === 0 ? null : Math.round((you / total) * 100),
+      };
+    });
+}
+
+// ------------------------------------------------------------------------------------ sources
+
+export const MAX_SOURCE_ROWS = 10;
+
+export interface SourceRow {
+  domain: string;
+  type: PageType;
+  /** Answered questions whose answer cited this site. */
+  questions: number;
+  whenNamed: number;
+  whenNotNamed: number;
+  isYours: boolean;
+}
+
+export interface SourceBreakdown {
+  rows: SourceRow[];
+  /** Other people's sites cited where you were not named: where to get mentioned. */
+  targets: SourceRow[];
+  /** How many other sites of each page type were cited. */
+  typeMix: { type: PageType; sites: number }[];
+}
+
+export function sourceBreakdown(report: AuditReport, ownDomain: string): SourceBreakdown {
+  const own = ownDomain.replace(/^www\./, "").toLowerCase();
+  const yours = new Set(report.sources.filter((s) => s.isYours).map((s) => s.domain));
+  const isOwn = (d: string) => yours.has(d) || d === own || d.endsWith(`.${own}`);
+  const by = new Map<string, SourceRow>();
+  for (const q of report.perQuestion) {
+    if (!q.answered) continue;
+    for (const s of q.sources ?? []) {
+      const row = by.get(s.domain) ?? {
+        domain: s.domain,
+        type: s.type,
+        questions: 0,
+        whenNamed: 0,
+        whenNotNamed: 0,
+        isYours: isOwn(s.domain),
+      };
+      row.questions += 1;
+      if (q.youNamed) row.whenNamed += 1;
+      else row.whenNotNamed += 1;
+      if (PAGE_TYPES.indexOf(s.type) < PAGE_TYPES.indexOf(row.type)) row.type = s.type;
+      by.set(s.domain, row);
+    }
+  }
+  const all = [...by.values()].sort(
+    (a, b) => b.questions - a.questions || a.domain.localeCompare(b.domain),
+  );
+  const others = all.filter((r) => !r.isYours);
+  const mix = new Map<PageType, number>();
+  for (const r of others) mix.set(r.type, (mix.get(r.type) ?? 0) + 1);
+  return {
+    rows: all.slice(0, MAX_SOURCE_ROWS),
+    targets: others
+      .filter((r) => r.whenNotNamed > 0)
+      .sort((a, b) => b.whenNotNamed - a.whenNotNamed || a.domain.localeCompare(b.domain))
+      .slice(0, MAX_SOURCE_ROWS),
+    typeMix: PAGE_TYPES.filter((t) => mix.has(t)).map((t) => ({ type: t, sites: mix.get(t)! })),
+  };
+}
+
+// ---------------------------------------------------------------------------------- position
+
+export interface PositionSummary {
+  /** Mean place among the brands an answer named, 1 is first. Null when you are never named. */
+  average: number | null;
+  best: number | null;
+  questionsNamed: number;
+  perQuestion: { question: string; position: number; of: number }[];
+}
+
+/** Answers list brands in the order they first name them, so the index is the place. */
+export function positionSummary(report: AuditReport): PositionSummary {
+  const perQuestion: PositionSummary["perQuestion"] = [];
+  for (const q of report.perQuestion) {
+    if (!q.answered || !q.youNamed) continue;
+    const i = q.brands.indexOf(report.brand);
+    if (i < 0) continue;
+    perQuestion.push({ question: q.question, position: i + 1, of: q.brands.length });
+  }
+  if (perQuestion.length === 0)
+    return { average: null, best: null, questionsNamed: 0, perQuestion };
+  const sum = perQuestion.reduce((n, p) => n + p.position, 0);
+  return {
+    average: Math.round((sum / perQuestion.length) * 10) / 10,
+    best: Math.min(...perQuestion.map((p) => p.position)),
+    questionsNamed: perQuestion.length,
+    perQuestion,
+  };
+}
+
+// ------------------------------------------------------------------------------ competitor gap
+
+export interface CompetitorGaps {
+  questions: { question: string; rivals: string[] }[];
+  rivals: { name: string; questions: number }[];
+}
+
+export function competitorGaps(report: AuditReport): CompetitorGaps {
+  const questions = report.perQuestion
+    .filter((q) => q.answered && !q.youNamed && q.brands.length > 0)
+    .map((q) => ({ question: q.question, rivals: [...q.brands] }));
+  const tally = new Map<string, number>();
+  for (const q of questions) for (const r of q.rivals) tally.set(r, (tally.get(r) ?? 0) + 1);
+  return {
+    questions,
+    rivals: [...tally.entries()]
+      .map(([name, n]) => ({ name, questions: n }))
+      .sort((a, b) => b.questions - a.questions || a.name.localeCompare(b.name)),
+  };
+}
+
+// ------------------------------------------------------------------------------------- bundle
+
+export interface Insights {
+  trend: TrendPoint[];
+  sources: SourceBreakdown;
+  position: PositionSummary;
+  gaps: CompetitorGaps;
+}
+
+export function buildInsights(
+  report: AuditReport,
+  ownDomain: string,
+  runs: readonly AuditRun[],
+): Insights {
+  return {
+    trend: trendPoints(runs),
+    sources: sourceBreakdown(report, ownDomain),
+    position: positionSummary(report),
+    gaps: competitorGaps(report),
+  };
+}

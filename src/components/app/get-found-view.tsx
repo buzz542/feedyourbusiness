@@ -5,7 +5,9 @@ import type { GetFoundPlan } from "@/server/audit/get-found";
 import { answersVaryNote } from "@/server/audit/rules";
 import { topicQuery, type AuditRun } from "@/server/audit/runs";
 import { feedHref, parseFeedParams } from "@/server/store/feed";
+import type { Insights } from "@/server/audit/insights";
 import { FoundChart } from "./found-chart";
+import { FoundInsights } from "./found-insights";
 import { fixCount, SiteChecksView, type SiteState } from "./site-check-view";
 
 /**
@@ -53,11 +55,14 @@ export function GetFoundView({
   plan,
   site = null,
   runs = [],
+  insights,
 }: {
   plan: GetFoundPlan | null;
   site?: SiteState;
   /** The claimed audit's stored runs, newest first. */
   runs?: readonly AuditRun[];
+  /** Trend, sources, position and rival gaps, from stored data. */
+  insights?: Insights;
 }) {
   if (!plan) {
     return (
@@ -94,6 +99,8 @@ export function GetFoundView({
       </section>
 
       <FoundChart runs={runs} brand={plan.brand} />
+
+      {insights && <FoundInsights insights={insights} />}
 
       {plan.gaps.length === 0 ? (
         <p className="text-muted">{GET_FOUND_COPY.allNamed}</p>

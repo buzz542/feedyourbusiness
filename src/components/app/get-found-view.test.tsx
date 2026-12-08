@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { unclaimedBlocks } from "../../../compliance/lib/claims-blocks";
 import { getFoundPlan } from "@/server/audit/get-found";
 import { buildReport } from "@/server/audit/rules";
+import { buildInsights } from "@/server/audit/insights";
 import { GET_FOUND_COPY, GetFoundView } from "./get-found-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -86,6 +87,15 @@ describe("GetFoundView", () => {
     expect(withRuns.match(/data-found-chart/g)).toHaveLength(1);
     expect(text(withRuns)).toContain("named in 2 of 2 answers");
     expect(text(withRuns)).not.toContain("No check has run yet.");
+  });
+
+  it("shows the insights below the chart when given, and not otherwise", () => {
+    const withIns = renderToStaticMarkup(
+      <GetFoundView plan={plan} insights={buildInsights(report, "ledgerly.example", [])} />,
+    );
+    expect(withIns).toContain("data-found-sources");
+    expect(withIns.indexOf("data-found-chart")).toBeLessThan(withIns.indexOf("data-found-sources"));
+    expect(html).not.toContain("data-found-sources");
   });
 
   it("says plainly that nothing here promises a change in what AI assistants say", () => {
