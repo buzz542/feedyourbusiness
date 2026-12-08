@@ -1,0 +1,121 @@
+import { describe, expect, it, vi } from "vitest";
+import { FakeJobStore } from "@/server/pipeline/fakes";
+import type { Job, JobContext } from "@/server/pipeline/ports";
+import type { DraftResult } from "./drafter";
+import { createDraftJobHandler, enqueueCardDrafts, MIN_DRAFT_MS } from "./pregenerate";
+
+/** Pre-generated suggested replies (the founder, 8 Dec 2026): one small job per new card. */
+
+const NOW = new Date("2026-12-08T09:00:00Z");
+const TEXT = "A suggestion with a sentence nobody else would write";
+
+const job = (over: Partial<Job> = {}): Job => ({
+  id: "job-1",
+  kind: "draft_replies",
+  productId: "p1",
+  source: "reddit",
+  status: "running",
+  payload: { productPostId: "card-1" },
+  attempts: 0,
+  runAfter: NOW,
+  ...over,
+});
+
+const ctx = (over: Partial<JobContext> = {}): JobContext => ({
+  now: () => NOW,
+  deadline: NOW.getTime() + 200_000,
+  ...over,
+});
+
+describe("enqueueCardDrafts", () => {
+  it("queues one job per draftable card, keyed by the card, and never for Hacker News", async () => {
+    const store = new FakeJobStore();
+    const queued = await enqueueCardDrafts({
+      store,
+      now: NOW,
+      productId: "p1",
+      cards: [
+        { id: "card-1", source: "reddit" },
+        { id: "card-2", source: "hackernews" },
+        { id: "card-3", source: "x" },
+        { id: "card-4", source: "bluesky" },
+      ],
+    });
+    expect(queued).toBe(3);
+    expect(store.jobs.map((j) => j.dedupeKey)).toEqual([
+      "draft_replies:card-1",
+      "draft_replies:card-3",
+      "draft_replies:card-4",
+    ]);
+    expect(store.jobs[0]).toMatchObject({
+      kind: "draft_replies",
+      productId: "p1",
+      payload: { productPostId: "card-1" },
+    });
+  });
+
+  it("queues nothing twice for the same card", async () => {
+    const store = new FakeJobStore();
+    const cards = [{ id: "card-1", source: "reddit" }];
+    await enqueueCardDrafts({ store, now: NOW, productId: "p1", cards });
+    expect(await enqueueCardDrafts({ store, now: NOW, productId: "p1", cards })).toBe(0);
+    expect(store.jobs).toHaveLength(1);
+  });
+});
+
+describe("createDraftJobHandler", () => {
+  it("drafts the card and stores no text in the job payload", async () => {
+    const draft = vi.fn(async (): Promise<DraftResult> => ({
+      kind: "drafted",
+      id: "d1",
+      text: TEXT,
+      similar: false,
+    }));
+    const result = await createDraftJobHandler({ draft })(job(), ctx());
+    expect(draft).toHaveBeenCalledWith("card-1");
+    expect(result).toEqual({ status: "done", payload: { result: "drafted" } });
+    expect(JSON.stringify(result)).not.toContain(TEXT);
+  });
+
+  it("stops cleanly at the daily cap: done, not retried", async () => {
+    const draft = async (): Promise<DraftResult> => ({ kind: "cap", cap: 50 });
+    expect(await createDraftJobHandler({ draft })(job(), ctx())).toEqual({
+      status: "done",
+      payload: { result: "cap" },
+    });
+  });
+
+  it("finishes a refused or budget-stopped draft without retrying it", async () => {
+    const draft = async (): Promise<DraftResult> => ({ kind: "failed", reason: "budget" });
+    expect(await createDraftJobHandler({ draft })(job(), ctx())).toEqual({
+      status: "done",
+      payload: { result: "budget" },
+    });
+  });
+
+  it("lets a thrown error reach the runner, which retries it", async () => {
+    const draft = async (): Promise<DraftResult> => {
+      throw Object.assign(new Error("boom"), { name: "DraftInsertError" });
+    };
+    await expect(createDraftJobHandler({ draft })(job(), ctx())).rejects.toThrow("boom");
+  });
+
+  it("waits for a later run when too little of the run budget is left, and drafts nothing", async () => {
+    const draft = vi.fn(async (): Promise<DraftResult> => ({ kind: "cap", cap: 50 }));
+    const result = await createDraftJobHandler({ draft })(
+      job(),
+      ctx({ deadline: NOW.getTime() + MIN_DRAFT_MS - 1 }),
+    );
+    expect(result).toEqual({ status: "waiting", runAfter: NOW });
+    expect(draft).not.toHaveBeenCalled();
+  });
+
+  it("finishes a job with no card id without calling the drafter", async () => {
+    const draft = vi.fn(async (): Promise<DraftResult> => ({ kind: "not_found" }));
+    expect(await createDraftJobHandler({ draft })(job({ payload: {} }), ctx())).toEqual({
+      status: "done",
+      payload: { result: "invalid" },
+    });
+    expect(draft).not.toHaveBeenCalled();
+  });
+});

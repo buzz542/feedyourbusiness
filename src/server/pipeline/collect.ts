@@ -83,6 +83,11 @@ export interface CollectHandlerDeps {
   userAgent: string;
   /** Unset, every first run reads the week and the feed minimum is never changed. */
   firstRun?: FirstRunDeps;
+  /**
+   * Queues suggested-reply drafts for the cards a batch stored (src/server/drafts/pregenerate.ts).
+   * Best effort: a failure here never fails the collect job.
+   */
+  drafts?: (productId: string, now: Date) => Promise<number>;
   sleep?: (ms: number) => Promise<void>;
   /** Defaults to the server's environment. */
   credential?: (name: string) => string | undefined;
@@ -342,6 +347,13 @@ export function createCollectHandler(deps: CollectHandlerDeps): JobHandler {
 
   const handler: JobHandler = async (job, context) => {
     const result = await run(job, context);
+    if (job.productId && deps.drafts && Number(result.payload?.stored ?? 0) > 0) {
+      try {
+        await deps.drafts(job.productId, context.now());
+      } catch (error) {
+        console.error(`[jobs] drafts queue failed: ${errorName(error)}`);
+      }
+    }
     if (job.kind === "first_run" && result.status === "done" && job.productId) {
       try {
         await judge(job.productId, job.id, context.now());

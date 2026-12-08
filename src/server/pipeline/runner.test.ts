@@ -969,3 +969,47 @@ describe("the vendor's monthly cap (docs/PLAN.md 7.3 step 3, 7.7)", () => {
     expect(store.jobs[0]).toMatchObject({ status: "done", payload: { result: "monthly_cap" } });
   });
 });
+
+describe("the collect job hands stored cards to the drafts queue (8 Dec 2026)", () => {
+  async function runOnce(stored: number, drafts: CollectHandlerDeps["drafts"]) {
+    const src = source();
+    const store = new FakeJobStore();
+    const handler = createCollectHandler({
+      sourceFor: (id) => (id === src.id ? src : null),
+      fetchFor: () => vi.fn(),
+      budget: new FakeBudget(store),
+      terms: async () => [{ id: "t1", term: "invoice tool" }],
+      process: async () => ({ stored }),
+      monthlyCap: () => null,
+      userAgent: "FeedYourBusiness/test",
+      sleep: async () => {},
+      drafts,
+    });
+    await store.enqueue([
+      { kind: "collect", productId: "p1", source: "hackernews", dedupeKey: "collect:p1:hn" },
+    ]);
+    return runJobs({ store, handlers: { collect: handler }, clock: () => T0 });
+  }
+
+  it("calls the hook for the product when a batch stored posts, and not when none were stored", async () => {
+    const drafts = vi.fn(async (_productId: string, _now: Date) => 2);
+    await runOnce(2, drafts);
+    expect(drafts).toHaveBeenCalledTimes(1);
+    expect(drafts.mock.calls[0]?.[0]).toBe("p1");
+
+    const none = vi.fn(async () => 0);
+    await runOnce(0, none);
+    expect(none).not.toHaveBeenCalled();
+  });
+
+  it("finishes the collect job even when the drafts hook fails", async () => {
+    const summary = await runOnce(
+      2,
+      vi.fn(async () => {
+        throw new Error("queue down");
+      }),
+    );
+    expect(summary.done).toBe(1);
+    expect(summary.failed).toBe(0);
+  });
+});
