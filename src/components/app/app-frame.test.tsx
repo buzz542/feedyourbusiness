@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { ViewCounts } from "@/lib/feed-views";
 import { AppFrame } from "./app-frame";
-import { currentNavItem, ViewNavList } from "./view-nav";
+import { AccountNav, currentNavItem, sectionOf, ViewNavList } from "./view-nav";
 
 /**
  * The app frame (docs/PLAN.md 9.5): on wide screens a fixed side panel with Today, All, Saved,
@@ -41,8 +41,18 @@ describe("currentNavItem", () => {
     expect(currentNavItem("/app/settings", null)).toBe("settings");
     expect(currentNavItem("/app/product", null)).toBe("product");
     expect(currentNavItem("/app/rivals", null)).toBe("rivals");
+    expect(currentNavItem("/app/get-found", null)).toBe("get-found");
     expect(currentNavItem("/app/elsewhere", null)).toBeNull();
     expect(currentNavItem(null, null)).toBeNull();
+  });
+
+  it("puts the views, Rivals and Results in Find clients, and Get found on its own", () => {
+    for (const item of ["today", "all", "saved", "replied", "hidden", "rivals", "results"] as const)
+      expect(sectionOf(item)).toBe("find");
+    expect(sectionOf("get-found")).toBe("get-found");
+    expect(sectionOf("product")).toBeNull();
+    expect(sectionOf("settings")).toBeNull();
+    expect(sectionOf(null)).toBeNull();
   });
 });
 
@@ -51,8 +61,9 @@ describe("ViewNavList", () => {
     <ViewNavList variant="panel" current="saved" counts={COUNTS} />,
   );
 
-  it("lists the views with their counts, then Product and Settings, each to its own address", () => {
+  it("has two tabs, Find clients with its views, Rivals and Results inside, and Get found", () => {
     expect(links(panel)).toEqual([
+      ["/app/reply", "Find clients"],
       ["/app/reply", "Today 12 conversations"],
       ["/app/reply?view=all", "All conversations 40 conversations"],
       ["/app/reply?view=saved", "Saved 3 conversations"],
@@ -60,9 +71,11 @@ describe("ViewNavList", () => {
       ["/app/reply?view=hidden", "Hidden 2 conversations"],
       ["/app/rivals", "Rivals Included"],
       ["/app/results", "Results"],
-      ["/app/product", "Product"],
-      ["/app/settings", "Settings"],
+      ["/app/get-found", "Get found"],
     ]);
+    // Only two top-level tabs: everything else is inside Find clients.
+    const top = /<ul[^>]*data-tabs=""[^>]*>([\s\S]*)<\/ul>/.exec(panel)?.[1] ?? "";
+    expect(top.match(/data-tab="/g)).toHaveLength(2);
   });
 
   it("marks only the current item, with aria-current and a bar, not color alone", () => {
@@ -77,34 +90,44 @@ describe("ViewNavList", () => {
     expect(links(out)).toContainEqual(["/app/reply?view=hidden", "Hidden 1 conversation"]);
   });
 
-  it("marks Product on the product page", () => {
+  it("marks Get found on its page", () => {
     const out = renderToStaticMarkup(
-      <ViewNavList variant="panel" current="product" counts={COUNTS} />,
+      <ViewNavList variant="panel" current="get-found" counts={COUNTS} />,
     );
-    expect(currentHrefs(out)).toEqual(["/app/product"]);
+    expect(currentHrefs(out)).toEqual(["/app/get-found"]);
   });
 
-  it("marks Settings on the settings page", () => {
-    const out = renderToStaticMarkup(
-      <ViewNavList variant="panel" current="settings" counts={COUNTS} />,
+  it("shows the same two tabs in the narrow tab bar, Find clients current on any of its pages", () => {
+    const bar = renderToStaticMarkup(<ViewNavList variant="bar" current="rivals" counts={COUNTS} />);
+    expect(links(bar)).toEqual([
+      ["/app/reply", "Find clients"],
+      ["/app/get-found", "Get found"],
+    ]);
+    expect(currentHrefs(bar)).toEqual(["/app/reply"]);
+    const found = renderToStaticMarkup(
+      <ViewNavList variant="bar" current="get-found" counts={COUNTS} />,
     );
-    expect(currentHrefs(out)).toEqual(["/app/settings"]);
+    expect(currentHrefs(found)).toEqual(["/app/get-found"]);
   });
 
-  it("shows the five views in the tab bar, without Settings, which sits in the top bar", () => {
-    const bar = renderToStaticMarkup(<ViewNavList variant="bar" current="today" counts={COUNTS} />);
-    expect(links(bar).map(([href]) => href)).toEqual([
+  it("puts the views, Rivals and Results one tap away on narrow screens inside Find clients", () => {
+    const sub = renderToStaticMarkup(<ViewNavList variant="sub" current="today" counts={COUNTS} />);
+    expect(links(sub).map(([href]) => href)).toEqual([
       "/app/reply",
       "/app/reply?view=all",
       "/app/reply?view=saved",
       "/app/reply?view=replied",
       "/app/reply?view=hidden",
+      "/app/rivals",
+      "/app/results",
     ]);
+    expect(currentHrefs(sub)).toEqual(["/app/reply"]);
   });
 
   it("shows no numbers before there is a product to count", () => {
     const out = renderToStaticMarkup(<ViewNavList variant="panel" current={null} counts={null} />);
     expect(links(out).map(([, text]) => text)).toEqual([
+      "Find clients",
       "Today",
       "All conversations",
       "Saved",
@@ -112,10 +135,21 @@ describe("ViewNavList", () => {
       "Hidden",
       "Rivals Included",
       "Results",
-      "Product",
-      "Settings",
+      "Get found",
     ]);
     expect(out).not.toContain("aria-current");
+  });
+});
+
+describe("AccountNav", () => {
+  it("keeps Product and Settings in a small account area, apart from the two tabs", () => {
+    const out = renderToStaticMarkup(<AccountNav current="settings" />);
+    expect(out).toMatch(/<nav[^>]*aria-label="Account"/);
+    expect(links(out)).toEqual([
+      ["/app/product", "Product"],
+      ["/app/settings", "Settings"],
+    ]);
+    expect(currentHrefs(out)).toEqual(["/app/settings"]);
   });
 });
 
@@ -133,10 +167,20 @@ describe("AppFrame", () => {
   it("has a side panel for wide screens and a top bar and tab bar for narrow ones", () => {
     expect(html).toMatch(/<aside[^>]*class="[^"]*hidden[^"]*lg:flex/);
     expect(html).toMatch(/<header[^>]*class="[^"]*lg:hidden/);
-    expect(html.match(/<nav[^>]*aria-label="Main"/g)).toHaveLength(2);
+    // The side panel, the drawer and the tab bar each carry the two tabs.
+    expect(html.match(/<nav[^>]*aria-label="Main"/g)).toHaveLength(3);
+    expect(html.match(/<nav[^>]*aria-label="Account"/g)).toHaveLength(2);
     expect(html).toContain("Invoicer");
     expect(html).toContain("Settings");
     expect(html).toContain('href="/app/product"');
+    expect(html).toContain('href="/app/get-found"');
+  });
+
+  it("on a Find clients page, shows its views, Rivals and Results in a row on narrow screens", () => {
+    const row = /<nav[^>]*aria-label="Find clients"[^>]*>[\s\S]*?<\/nav>/.exec(html)?.[0] ?? "";
+    expect(row).toContain('href="/app/rivals"');
+    expect(row).toContain('href="/app/results"');
+    expect(html).toMatch(/<div[^>]*data-section-row=""[^>]*class="[^"]*lg:hidden/);
   });
 
   it("opens a navigation drawer from the narrow top bar, beside the tab bar of views", () => {
