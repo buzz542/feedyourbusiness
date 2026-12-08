@@ -88,9 +88,10 @@ describe("the paywall card", () => {
     expect(signupFromReport("../../admin")).toBe(SIGNUP_FROM_REPORT);
   });
 
-  it("signs the note only once the founder sets the name, and never claims a team", () => {
-    expect(PAYWALL_NOTE_SIGNATURE).toBeNull();
-    expect(html).not.toContain("data-paywall-signature");
+  it("signs the note with the founder's name, and never claims a team", () => {
+    expect(PAYWALL_NOTE_SIGNATURE).toBe("Toby Burrows");
+    expect(html).toMatch(/data-paywall-signature[^>]*>Toby Burrows</);
+    expect(render({ signature: null })).not.toContain("data-paywall-signature");
     expect(t).not.toMatch(
       /\b(our team|the team|we are a|small team|solo|one person|indie team)\b/i,
     );
@@ -98,8 +99,10 @@ describe("the paywall card", () => {
     expect(signed).toMatch(/data-paywall-signature[^>]*>Sam Example</);
   });
 
-  it("tells the founder's story only once the founder has signed it", () => {
-    expect(t).not.toMatch(/Every time I started|I built FeedYourBusiness/);
+  it("tells the founder's story only when the note is signed", () => {
+    expect(text(render({ signature: null }))).not.toMatch(
+      /Every time I started|I built FeedYourBusiness/,
+    );
     const signed = text(render({ signature: "Sam Example" }));
     expect(signed).toContain("Every time I started a business of my own");
     expect(signed).toContain("I built FeedYourBusiness to find the people");
