@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CLAIM_MESSAGES, claimPathFor, claimView } from "@/server/audit/claim-flow";
+import { claimPathFor, claimView, VIEW_MESSAGES } from "@/server/audit/claim-flow";
 import { loadAudit } from "@/server/audit/service";
 import { auditStore } from "@/server/audit/wiring";
 import { termsPathFor } from "@/server/auth/gate";
@@ -29,23 +29,21 @@ export default async function ClaimAuditPage({ params }: { params: Promise<{ tok
   if (!(await hasAcceptedTerms(user.id))) redirect(termsPathFor(path));
 
   const row = await loadAudit(auditStore(), token, new Date());
-  const view = claimView(row);
+  const view = claimView(row, user.id);
 
   return (
     <>
       <h1 className="font-serif text-3xl tracking-tight">Add your audit to your account</h1>
-      {view === "ready" && row ? (
+      {view === "ready" ? (
         <>
           <p className="mt-4 max-w-prose text-muted">
-            {`The AI audit for ${row.domain} will stay in your account until you delete it or delete your account. We remove the email address and connection details the audit was run with.`}
+            {`The AI audit for ${row?.domain ?? "your site"} will stay in your account until you delete it or delete your account. We remove the email address and connection details the audit was run with.`}
           </p>
           <ClaimForm claim={claimAuditAction.bind(null, token)} />
         </>
       ) : (
         <>
-          <p className="mt-4 max-w-prose text-muted">
-            {view === "not_ready" ? CLAIM_MESSAGES.not_ready : CLAIM_MESSAGES.not_found}
-          </p>
+          <p className="mt-4 max-w-prose text-muted">{VIEW_MESSAGES[view]}</p>
           <Link
             href="/app"
             className="mt-8 inline-flex min-h-11 items-center underline underline-offset-4"

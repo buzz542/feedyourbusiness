@@ -59,7 +59,7 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
         await db
           .from("ai_audits")
           .select(
-            "token, url, domain, email, brand, status, questions, result, run_at, created_at, claimed_at",
+            "id, token, url, domain, email, brand, status, questions, result, run_at, created_at, claimed_at, owner_id",
           )
           .eq("token", token)
           // A claimed audit has no deletion date: it lives as long as the account (PAID-FIX F1).
@@ -68,6 +68,7 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
       );
       if (!data || !STATUSES.includes(data.status)) return null;
       const row: AuditRow = {
+        id: data.id,
         token: data.token,
         url: data.url,
         domain: data.domain,
@@ -81,6 +82,7 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
         runAt: data.run_at ? new Date(data.run_at) : null,
         createdAt: new Date(data.created_at),
         claimedAt: data.claimed_at ? new Date(data.claimed_at) : null,
+        ownerId: data.owner_id ?? null,
       };
       return row;
     },
@@ -149,7 +151,10 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
     },
 
     async remove(token) {
-      const rows = must(await db.from("ai_audits").delete().eq("token", token).select("id"));
+      // Only an unclaimed audit: the link holder never deletes one that is in an account.
+      const rows = must(
+        await db.from("ai_audits").delete().eq("token", token).is("owner_id", null).select("id"),
+      );
       return (rows?.length ?? 0) > 0;
     },
 

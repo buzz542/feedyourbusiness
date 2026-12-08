@@ -1,28 +1,36 @@
--- Migration `ai_audit_claim` (docs/PAID-FIX.md F1, approved by the founder 7 Dec 2026).
+-- Migration `ai_audit_claim` (docs/PAID-FIX.md F1).
 --
---   1. ai_audits.owner_id and claimed_at: a finished audit can be carried into one account. The
---      server calls claim_ai_audit for the signed-in user after sign-up, with the report token
---      that user holds. One audit, one owner, claimed once. The email the audit was run with need
---      not be the account's: holding the token is what proves the report is yours to keep.
---   2. Retention. An unclaimed audit keeps its 30 days (unchanged). A claimed audit has no
---      deletion date: it lives as long as the account, is deleted with it (on delete cascade from
---      auth.users), and the owner can delete it at any time. Why that is proportionate:
---        - it is the account's own record of its site and the questions its buyers ask, and the
---          weekly check (F2) compares later runs against it, so a fixed expiry would erase the
---          baseline the user is paying to track;
---        - on claim the visitor's email and IP hash are cleared, so the row keeps nothing about
---          the visitor that the account does not already hold, and nothing about any third person
---          (the email typed into the audit may not be the account holder's);
---        - the report keeps no answer text: brands, counts, the report's cited links (as today)
---          and, per question, only the cited sites and their page type (3 below);
---        - at most 20 claimed audits per account bound what one account keeps.
---   3. ai_audit_report_ok: each per-question entry holds only known keys, and its cited sites
---      only a domain and a page type from a fixed list (roundup, review, community, company,
---      other), set in the app by fixed domain and path rules, never by a model and never by
+-- What the founder approved (in principle, 8 Dec 2026; docs/PAID-FIX.md section 4):
+--   (a) linking a finished audit to the account of the user who signs up from its report;
+--   (b) storing, per question, the cited sites and their page type.
+--
+-- PROPOSED, NEEDS THE FOUNDER'S YES BEFORE THIS MIGRATION IS APPLIED (docs/PLAN.md 6.9):
+--   P1. A claimed audit has no expiry: it lives until its owner deletes it or the account
+--       (on delete cascade from auth.users).
+--   P2. At most 20 claimed audits per account.
+--   P3. The visitor's email and IP hash are cleared at claim.
+--   P4. The report's global `sources` list keeps full cited links (paths, no query) for as long as
+--       the claimed audit lives, as it does today for 30 days.
+-- Reasons for P1 to P4: the claimed audit is the account's own record of its site and questions,
+-- which the weekly check (F2) compares against, so a fixed expiry would erase that baseline; the
+-- email typed into the audit may not be the account holder's, so it is not kept; the report keeps
+-- no answer text; the cap bounds what one account keeps. If the founder says no to any of them,
+-- change this file before it is applied (the tests in tests/db/ai-audit-claim.test.ts pin each).
+--
+--   1. ai_audits.owner_id and claimed_at. The server calls claim_ai_audit for the signed-in user
+--      after sign-up, with the report token that user holds. One audit, one owner, claimed once.
+--      The email the audit was run with need not be the account's.
+--   2. Retention: an unclaimed audit keeps its 30 days (unchanged); a claimed one as P1 to P3.
+--   3. ai_audit_report_ok: each per-question entry holds only known, typed and bounded keys, and its
+--      cited sites only a host name and a page type from a fixed list (roundup, review, community,
+--      company, other), set in the app by fixed domain and path rules, never by a model and never by
 --      opening the page. A report saved before this migration has no per-question sites, and
 --      still passes.
 --   4. The owner reads their claimed audits (named columns only: never the token, the email, the
---      IP hash or the deletion date) and deletes them. Nobody but the service role writes.
+--      IP hash or the deletion date) and deletes them. Nobody but the service role writes. The report
+--      link (the token) still opens a claimed report for whoever holds it, through the server; the
+--      server deletes by token only an unclaimed audit (`owner_id is null`), so only the owner can
+--      delete a claimed one.
 
 alter table public.ai_audits
   add column owner_id uuid references auth.users (id) on delete cascade,
@@ -54,7 +62,11 @@ alter table public.ai_audits
 create index ai_audits_owner_idx on public.ai_audits (owner_id, claimed_at desc)
   where owner_id is not null;
 
--- The per-question shape of a report. Immutable, so a check constraint can call it.
+-- The per-question shape of a report, as src/server/audit/rules.ts buildReport writes it: at most
+-- 15 entries (MAX_QUESTIONS); each a question of at most 200 characters (MAX_QUESTION_CHARS), two
+-- booleans, at most 6 brand names (BRANDS_PER_QUESTION) of at most 80 characters, a citation count
+-- of 0 to 20 (MAX_CITATIONS_PER_ANSWER) and, from this migration on, at most 20 cited sites, each a
+-- host name and a page type. Immutable, so a check constraint can call it.
 create function public.ai_audit_report_ok(p_result jsonb)
 returns boolean
 language sql
@@ -64,12 +76,25 @@ as $$
   select case
     when not (p_result ? 'perQuestion') then true
     when jsonb_typeof(p_result -> 'perQuestion') <> 'array' then false
+    when jsonb_array_length(p_result -> 'perQuestion') > 15 then false
     else coalesce((
       select bool_and(
         case
           when jsonb_typeof(q) <> 'object' then false
           when (q - 'question' - 'answered' - 'brands' - 'youNamed' - 'citations' - 'sources')
                <> '{}'::jsonb then false
+          when jsonb_typeof(q -> 'question') is distinct from 'string' then false
+          when char_length(q ->> 'question') > 200 then false
+          when jsonb_typeof(q -> 'answered') is distinct from 'boolean' then false
+          when jsonb_typeof(q -> 'youNamed') is distinct from 'boolean' then false
+          when jsonb_typeof(q -> 'citations') is distinct from 'number' then false
+          when (q ->> 'citations') !~ '^[0-9]+$' then false
+          when (q ->> 'citations')::numeric > 20 then false
+          when jsonb_typeof(q -> 'brands') is distinct from 'array' then false
+          when jsonb_array_length(q -> 'brands') > 6 then false
+          when not coalesce((
+            select bool_and(jsonb_typeof(b) = 'string' and char_length(b #>> '{}') between 1 and 80)
+            from jsonb_array_elements(q -> 'brands') as b), true) then false
           when not (q ? 'sources') then true
           when jsonb_typeof(q -> 'sources') <> 'array' then false
           when jsonb_array_length(q -> 'sources') > 20 then false
@@ -78,8 +103,10 @@ as $$
               case
                 when jsonb_typeof(s) <> 'object' then false
                 when (s - 'domain' - 'type') <> '{}'::jsonb then false
-                when jsonb_typeof(s -> 'domain') <> 'string' then false
-                when char_length(s ->> 'domain') not between 1 and 253 then false
+                when jsonb_typeof(s -> 'domain') is distinct from 'string' then false
+                when char_length(s ->> 'domain') > 253 then false
+                when (s ->> 'domain') !~ '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
+                  then false
                 else coalesce(s ->> 'type', '') in ('roundup', 'review', 'community', 'company', 'other')
               end)
             from jsonb_array_elements(q -> 'sources') as s), true)

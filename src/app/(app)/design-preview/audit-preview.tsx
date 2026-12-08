@@ -53,5 +53,5 @@ export function QuestionsPreview({
 }
 
 export function FooterPreview() {
-  return <AuditFooter token={TOKEN} remove={async () => ({ ok: false })} />;
+  return <AuditFooter target={TOKEN} remove={async () => ({ ok: false })} />;
 }

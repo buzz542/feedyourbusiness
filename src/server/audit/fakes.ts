@@ -39,6 +39,7 @@ export class MemoryAuditStore implements AuditStore {
     this.seq += 1;
     const token = String(this.seq).padStart(64, "0");
     this.rows.set(token, {
+      id: `id-${this.seq}`,
       token,
       url: input.url,
       domain: input.domain,
@@ -50,6 +51,7 @@ export class MemoryAuditStore implements AuditStore {
       runAt: null,
       createdAt: input.now,
       claimedAt: null,
+      ownerId: null,
     });
     return { status: "ok", token };
   }
@@ -80,19 +82,33 @@ export class MemoryAuditStore implements AuditStore {
   }
   async claimForAccount(token: string, userId: string, now: Date): Promise<ClaimResult> {
     const row = this.rows.get(token);
-    if (!row) return "not_found";
     const owner = this.owners.get(token);
+    // As claim_ai_audit: an unclaimed audit past its 30 days is gone.
+    const expired = !owner && row && now.getTime() >= row.createdAt.getTime() + 30 * 86_400_000;
+    if (!row || expired) return "not_found";
     if (owner === userId) return "already_yours";
     if (owner) return "taken";
     if (row.status !== "done") return "not_ready";
     if ([...this.owners.values()].filter((o) => o === userId).length >= CLAIMED_AUDITS_PER_ACCOUNT)
       return "limit";
     this.owners.set(token, userId);
-    this.rows.set(token, { ...row, email: null, claimedAt: now });
+    this.rows.set(token, { ...row, email: null, claimedAt: now, ownerId: userId });
     return "claimed";
   }
   async remove(token: string) {
+    // As supabase-audit.ts: the link never deletes a claimed audit.
+    if (this.owners.has(token)) return false;
     return this.rows.delete(token);
+  }
+  /** The owner's delete (owned.ts): by id, only their own. */
+  removeOwned(id: string, userId: string) {
+    for (const [token, row] of this.rows)
+      if (row.id === id && this.owners.get(token) === userId) {
+        this.rows.delete(token);
+        this.owners.delete(token);
+        return true;
+      }
+    return false;
   }
   async cacheGet(hashes: string[], engine: string, since: Date) {
     const out = new Map<string, CachedAnswer>();

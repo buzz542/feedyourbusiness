@@ -3,13 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-/** Deletes the audit now, for whoever holds the link. */
+/**
+ * Deletes the audit now: by its token for an unclaimed audit, or by its id for the signed-in owner
+ * of a claimed one (the action checks the session).
+ */
 export function DeleteButton({
-  token,
+  target,
   remove,
 }: {
-  token: string;
-  remove: (token: string) => Promise<{ ok: boolean }>;
+  target: string;
+  remove: (target: string) => Promise<{ ok: boolean }>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -18,7 +21,7 @@ export function DeleteButton({
   async function onClick() {
     if (!window.confirm("Delete this audit and its report now?")) return;
     setBusy(true);
-    const result = await remove(token).catch(() => ({ ok: false }));
+    const result = await remove(target).catch(() => ({ ok: false }));
     if (result.ok) router.refresh();
     else {
       setBusy(false);

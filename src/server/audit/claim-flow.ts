@@ -17,11 +17,16 @@ export function claimPathFor(token: string): string | null {
   return /^[0-9a-f]{64}$/.test(token) ? `${CLAIM_ROOT}/${token}` : null;
 }
 
-export type ClaimView = "ready" | "not_ready" | "missing";
+export type ClaimView = "ready" | "not_ready" | "failed" | "missing" | "yours" | "taken";
 
-/** What the claim page offers for the audit behind the token. */
-export function claimView(row: { status: AuditStatus } | null): ClaimView {
-  if (!row || row.status === "failed") return "missing";
+/** What the claim page offers for the audit behind the token, seen by `userId`. */
+export function claimView(
+  row: { status: AuditStatus; ownerId: string | null } | null,
+  userId: string,
+): ClaimView {
+  if (!row) return "missing";
+  if (row.ownerId) return row.ownerId === userId ? "yours" : "taken";
+  if (row.status === "failed") return "failed";
   return row.status === "done" ? "ready" : "not_ready";
 }
 
@@ -32,4 +37,13 @@ export const CLAIM_MESSAGES: Record<Exclude<ClaimOutcome, "claimed" | "already_y
   not_ready: "This audit has not finished yet. Open its report link and try again once it has.",
   limit: `Your account already holds ${CLAIMED_AUDITS_PER_ACCOUNT} audits, the most it can keep.`,
   unavailable: "Something went wrong. Please try again in a minute.",
+};
+
+/** The claim page's words for every view but "ready". */
+export const VIEW_MESSAGES: Record<Exclude<ClaimView, "ready">, string> = {
+  missing: CLAIM_MESSAGES.not_found,
+  not_ready: CLAIM_MESSAGES.not_ready,
+  failed: "This audit did not finish, so there is no report to add. You can start a new audit.",
+  yours: "This audit is already in your account.",
+  taken: CLAIM_MESSAGES.taken,
 };

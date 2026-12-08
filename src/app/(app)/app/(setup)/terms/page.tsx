@@ -5,7 +5,12 @@ import { DEFAULT_NEXT_PATH, safeNextPath } from "@/server/auth/next-path";
 import { hasAcceptedTerms, requireAppUser } from "@/server/auth/session";
 import { TermsForm } from "./terms-form";
 
-export const metadata: Metadata = { title: "Before you start" };
+/** `next` can carry an audit claim path, whose token is a private key: no index, no referrer. */
+export const metadata: Metadata = {
+  title: "Before you start",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
 export const dynamic = "force-dynamic";
 
 /** First sign-in: two confirmations on one screen (docs/PLAN.md 4.3). */

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { MAX_QUESTIONS, MIN_QUESTIONS } from "@/server/audit/rules";
 import { loadAudit, STALLED_AFTER_MS } from "@/server/audit/service";
 import { auditOpen, auditStore } from "@/server/audit/wiring";
-import { deleteAuditAction, runAuditAction } from "../actions";
+import { currentUserId } from "@/server/audit/viewer";
+import { deleteAuditAction, deleteOwnedAuditAction, runAuditAction } from "../actions";
 import { AuditFailed, AuditMissing, AuditNoResult, AuditRunning } from "./audit-states";
 import { AuditQuestions, AuditFooter, AuditQuestionsClosed } from "./audit-views";
 import { ReportView } from "./report-view";
@@ -28,8 +29,14 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const row = await loadAudit(auditStore(), token, new Date());
   if (!row) return <AuditMissing />;
 
+  // A claimed audit: the link still opens the report, but only its signed-in owner may delete it.
   const claimed = row.claimedAt !== null;
-  const footer = <AuditFooter token={row.token} remove={deleteAuditAction} claimed={claimed} />;
+  const isOwner = claimed && row.ownerId !== null && (await currentUserId()) === row.ownerId;
+  const footer = claimed ? (
+    <AuditFooter target={row.id} remove={isOwner ? deleteOwnedAuditAction : null} claimed />
+  ) : (
+    <AuditFooter target={row.token} remove={deleteAuditAction} />
+  );
   switch (row.status) {
     case "draft":
       return auditOpen() ? (

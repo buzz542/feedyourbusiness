@@ -29,6 +29,9 @@ describe("privacy notice", () => {
     expect(privacy).toContain(
       "If you create an account from the report and add the audit to it, we keep the site address, the questions and the report, with the sites each answer cited and what kind of site each is, until you delete the audit or your account. When you add it, we delete the email address and the hashed connection details the audit was run with.",
     );
+    expect(privacy).toContain(
+      "Anyone who has the report link can still open the report, but only you can delete it once it is in your account.",
+    );
   });
 
   it("names a processor for every processor host in hosts.ts", () => {

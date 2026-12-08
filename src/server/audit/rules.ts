@@ -13,11 +13,11 @@ export const MIN_QUESTIONS = 10;
 export const MAX_QUESTIONS = 15;
 const MIN_QUESTION_CHARS = 12;
 export const MAX_QUESTION_CHARS = 200;
-const MAX_CITATIONS_PER_ANSWER = 20;
+export const MAX_CITATIONS_PER_ANSWER = 20;
 const MAX_BRANDS_LISTED = 15;
 const MAX_SOURCES_LISTED = 12;
 const URLS_PER_SOURCE = 3;
-const BRANDS_PER_QUESTION = 6;
+export const BRANDS_PER_QUESTION = 6;
 
 // ---------------------------------------------------------------------------------- questions
 

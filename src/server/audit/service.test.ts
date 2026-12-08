@@ -325,6 +325,44 @@ describe("claiming an audit into an account (PAID-FIX F1)", () => {
     const row = await store.load(token);
     expect(row?.email).toBeNull();
     expect(row?.claimedAt).toEqual(NOW);
+    expect(row?.ownerId).toBe(USER);
+  });
+
+  it("never deletes a claimed audit through the report link, and deletes an unclaimed one", async () => {
+    const { store, token } = await finished();
+    await store.finish(token, { brand: "A" } as never, NOW);
+    await claimAudit(store, token, USER, NOW);
+    expect(await deleteAudit(store, token)).toBe(false);
+    expect(await store.load(token)).not.toBeNull();
+    const other = await finished();
+    expect(await deleteAudit(other.store, other.token)).toBe(true);
+    expect(await other.store.load(other.token)).toBeNull();
+  });
+
+  it("refuses an audit past its 30 days, and stops at 20 claimed audits per account", async () => {
+    const { store, token } = await finished();
+    await store.finish(token, { brand: "A" } as never, NOW);
+    const late = new Date(NOW.getTime() + 31 * 24 * 3600_000);
+    expect(await claimAudit(store, token, USER, late)).toBe("not_found");
+
+    const many = new MemoryAuditStore();
+    const make = async () => {
+      const made = await many.create({
+        url: "https://a.test/",
+        domain: "a.test",
+        email: "v@b.test",
+        ipHash: "x",
+        now: NOW,
+        limits: { ip: 3, email: 2, global: 40 },
+      });
+      if (made.status !== "ok") throw new Error("setup");
+      await many.claim(made.token, "A", QUESTIONS, NOW);
+      await many.finish(made.token, { brand: "A" } as never, NOW);
+      return made.token;
+    };
+    for (let i = 0; i < 20; i++)
+      expect(await claimAudit(many, await make(), USER, NOW)).toBe("claimed");
+    expect(await claimAudit(many, await make(), USER, NOW)).toBe("limit");
   });
 
   it("refuses a malformed token or user id without asking the store", async () => {

@@ -3,7 +3,9 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { auditLimits } from "@/server/audit/config";
+import { deleteOwnedAudit } from "@/server/audit/owned";
 import { deleteAudit, startAudit, startRun } from "@/server/audit/service";
+import { currentUserId } from "@/server/audit/viewer";
 import {
   auditIpHash,
   auditOpen,
@@ -13,6 +15,7 @@ import {
 } from "@/server/audit/wiring";
 import { clientIp } from "@/server/http/client-ip";
 import { createLlmFromEnv } from "@/server/llm";
+import { createSupabaseServerClient } from "@/server/supabase/server";
 
 /**
  * The free audit's actions (the founder's brief, 6 Dec 2026). Public, so every input is checked in
@@ -81,4 +84,26 @@ export async function deleteAuditAction(token: string): Promise<{ ok: boolean }>
   const ok = await deleteAudit(auditStore(), String(token));
   if (/^[0-9a-f]{64}$/.test(String(token))) revalidatePath(`/ai-audit/${token}`);
   return { ok };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The owner deletes a claimed audit (PAID-FIX F1). The user comes from the session, never from the
+ * caller, and the delete runs through the user's own client, so row-level security allows only
+ * their own rows. The report link alone can never delete a claimed audit (deleteAuditAction).
+ */
+export async function deleteOwnedAuditAction(id: string): Promise<{ ok: boolean }> {
+  const target = String(id);
+  if (!UUID.test(target)) return { ok: false };
+  const userId = await currentUserId();
+  if (!userId) return { ok: false };
+  try {
+    return { ok: await deleteOwnedAudit(await createSupabaseServerClient(), target, userId) };
+  } catch (error) {
+    console.error(
+      `[audit] owner delete failed: ${error instanceof Error ? error.name : "UnknownError"}`,
+    );
+    return { ok: false };
+  }
 }

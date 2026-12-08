@@ -38,6 +38,9 @@ export interface OwnedAudit {
 class OwnedAuditError extends Error {
   override name = "OwnedAuditError";
 }
+class MalformedOwnedAudit extends Error {
+  override name = "MalformedOwnedAudit";
+}
 
 /** One row as the database returns it, or null when it is not a finished, claimed audit. */
 export function toOwnedAudit(row: Record<string, unknown>): OwnedAudit | null {
@@ -69,7 +72,29 @@ export async function loadOwnedAudits(db: SupabaseClient<Database>): Promise<Own
     .order("claimed_at", { ascending: false })
     .limit(20);
   if (error) throw new OwnedAuditError();
-  return ((data ?? []) as unknown as Record<string, unknown>[])
-    .map(toOwnedAudit)
-    .filter((a): a is OwnedAudit => a !== null);
+  const rows = (data ?? []) as unknown as Record<string, unknown>[];
+  const owned = rows.map(toOwnedAudit).filter((a): a is OwnedAudit => a !== null);
+  // Class name only: never the row, its domain or its report.
+  if (owned.length < rows.length) console.error(`[audit] ${new MalformedOwnedAudit().name}`);
+  return owned;
+}
+
+/**
+ * The owner deletes one of their claimed audits, by id, with their own client: the
+ * ai_audits_delete_own policy limits it to their rows, and the owner filter says so again. True
+ * when a row was deleted.
+ */
+export async function deleteOwnedAudit(
+  db: SupabaseClient<Database>,
+  id: string,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("ai_audits")
+    .delete()
+    .eq("id", id)
+    .eq("owner_id", userId)
+    .select("id");
+  if (error) throw new OwnedAuditError();
+  return (data?.length ?? 0) > 0;
 }

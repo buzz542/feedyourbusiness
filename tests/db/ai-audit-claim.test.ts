@@ -249,6 +249,40 @@ describe("the owner's access", () => {
   });
 });
 
+describe("the public report link (token) never deletes a claimed audit", () => {
+  // supabase-audit.ts remove() runs exactly this delete through the service role.
+  const publicDelete = (token: string) =>
+    asService(() =>
+      db.query("delete from public.ai_audits where token = $1 and owner_id is null", [token]),
+    );
+
+  it("deletes an unclaimed audit by its token", async () => {
+    const token = await audit();
+    expect((await publicDelete(token)).affectedRows).toBe(1);
+  });
+
+  it("leaves a claimed audit in place", async () => {
+    const token = await audit();
+    await claim(token, ALICE);
+    expect((await publicDelete(token)).affectedRows).toBe(0);
+    expect((await row(token)).owner_id).toBe(ALICE);
+  });
+
+  it("the owner deletes it by id with their own client; another user cannot", async () => {
+    const token = await audit();
+    await claim(token, ALICE);
+    const { id } = await one<{ id: string }>("select id from public.ai_audits where token = $1", [
+      token,
+    ]);
+    const byBob = await asBob(() => db.query("delete from public.ai_audits where id = $1", [id]));
+    expect(byBob.affectedRows).toBe(0);
+    const byAlice = await asAlice(() =>
+      db.query("delete from public.ai_audits where id = $1", [id]),
+    );
+    expect(byAlice.affectedRows).toBe(1);
+  });
+});
+
 describe("retention", () => {
   it("the 30 day purge deletes unclaimed audits and keeps claimed ones", async () => {
     const kept = await audit();
@@ -347,7 +381,45 @@ describe("the report's per-question shape", () => {
       { ...QUESTION, sources: [{ domain: "", type: "review" }] },
       { ...QUESTION, sources: "g2.com" },
       "just text",
+      // The tighter shape (F1 review): every field typed and bounded as the app writes it.
+      { ...QUESTION, sources: [{ type: "review" }] },
+      { ...QUESTION, sources: [{ domain: "not a host", type: "review" }] },
+      { ...QUESTION, sources: [{ domain: "https://g2.com/x", type: "review" }] },
+      { ...QUESTION, sources: [{ domain: "g2", type: "review" }] },
+      { ...QUESTION, question: 42 },
+      { ...QUESTION, question: "q".repeat(201) },
+      { ...QUESTION, brands: "Xero" },
+      { ...QUESTION, brands: [7] },
+      { ...QUESTION, brands: ["b".repeat(81)] },
+      { ...QUESTION, brands: Array.from({ length: 7 }, (_, i) => `Brand ${i}`) },
+      { ...QUESTION, answered: "yes" },
+      { ...QUESTION, youNamed: 1 },
+      { ...QUESTION, citations: -1 },
+      { ...QUESTION, citations: 1.5 },
+      { ...QUESTION, citations: 21 },
+      { ...QUESTION, citations: "2" },
     ])
-      await expect(save([bad])).rejects.toThrow(/check constraint/);
+      await expect(save([bad]), JSON.stringify(bad).slice(0, 80)).rejects.toThrow(
+        /check constraint/,
+      );
+  });
+
+  it("refuses more per-question entries than an audit can have questions", async () => {
+    await expect(save(Array.from({ length: 15 }, () => QUESTION))).resolves.toBeDefined();
+    await expect(save(Array.from({ length: 16 }, () => QUESTION))).rejects.toThrow(
+      /check constraint/,
+    );
+  });
+
+  it("holds the same limits as the app's constants", async () => {
+    const sql = (await import("node:fs")).readFileSync(
+      "supabase/migrations/20261208090000_ai_audit_claim.sql",
+      "utf8",
+    );
+    const rules = await import("../../src/server/audit/rules");
+    expect(sql).toContain(`jsonb_array_length(p_result -> 'perQuestion') > ${rules.MAX_QUESTIONS}`);
+    expect(sql).toContain(`> ${rules.MAX_QUESTION_CHARS} then false`);
+    expect(sql).toContain(`jsonb_array_length(q -> 'brands') > ${rules.BRANDS_PER_QUESTION}`);
+    expect(sql).toContain(`> ${rules.MAX_CITATIONS_PER_ANSWER} then false`);
   });
 });

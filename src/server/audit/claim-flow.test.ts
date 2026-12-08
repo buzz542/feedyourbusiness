@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { safeNextPath } from "@/server/auth/next-path";
 import { readFileSync } from "node:fs";
-import { CLAIM_MESSAGES, CLAIMED_AUDITS_PER_ACCOUNT, claimPathFor, claimView } from "./claim-flow";
+import {
+  CLAIM_MESSAGES,
+  CLAIMED_AUDITS_PER_ACCOUNT,
+  claimPathFor,
+  claimView,
+  VIEW_MESSAGES,
+} from "./claim-flow";
 import type { ClaimOutcome } from "./service";
 
 /** The claim step after sign-up (docs/PAID-FIX.md F1): where it lives and what it says. */
@@ -15,12 +21,26 @@ describe("the claim step", () => {
     expect(claimPathFor("not-a-token")).toBeNull();
   });
 
-  it("offers the claim only for a finished audit, and says why not otherwise", () => {
-    expect(claimView(null)).toBe("missing");
-    expect(claimView({ status: "running" })).toBe("not_ready");
-    expect(claimView({ status: "draft" })).toBe("not_ready");
-    expect(claimView({ status: "failed" })).toBe("missing");
-    expect(claimView({ status: "done" })).toBe("ready");
+  it("offers the claim only for a finished, unclaimed audit, and says why not otherwise", () => {
+    const me = "00000000-0000-4000-8000-0000000000a1";
+    const other = "00000000-0000-4000-8000-0000000000b2";
+    expect(claimView(null, me)).toBe("missing");
+    expect(claimView({ status: "running", ownerId: null }, me)).toBe("not_ready");
+    expect(claimView({ status: "draft", ownerId: null }, me)).toBe("not_ready");
+    expect(claimView({ status: "failed", ownerId: null }, me)).toBe("failed");
+    expect(claimView({ status: "done", ownerId: null }, me)).toBe("ready");
+    expect(claimView({ status: "done", ownerId: me }, me)).toBe("yours");
+    expect(claimView({ status: "done", ownerId: other }, me)).toBe("taken");
+  });
+
+  it("has a plain message for every state that cannot be claimed", () => {
+    expect(VIEW_MESSAGES.missing).toBe(CLAIM_MESSAGES.not_found);
+    expect(VIEW_MESSAGES.taken).toBe(CLAIM_MESSAGES.taken);
+    expect(VIEW_MESSAGES.failed).toBe(
+      "This audit did not finish, so there is no report to add. You can start a new audit.",
+    );
+    expect(VIEW_MESSAGES.yours).toBe("This audit is already in your account.");
+    expect(VIEW_MESSAGES.not_ready).toBe(CLAIM_MESSAGES.not_ready);
   });
 
   it("has words for every refusal, plain and with no em dash", () => {

@@ -25,6 +25,8 @@ export interface AnswerEngine {
 export type AuditStatus = "draft" | "running" | "done" | "failed";
 
 export interface AuditRow {
+  /** The row id: the owner deletes a claimed audit by it through their own client (RLS). */
+  id: string;
   token: string;
   url: string;
   domain: string;
@@ -38,6 +40,8 @@ export interface AuditRow {
   createdAt: Date;
   /** When the audit was carried into an account, or null while it is anonymous. */
   claimedAt: Date | null;
+  /** The account the audit was claimed into. Server only: compared, never rendered. */
+  ownerId: string | null;
 }
 
 /** What claim_ai_audit answers (supabase/migrations/20261208090000_ai_audit_claim.sql). */
@@ -73,7 +77,10 @@ export interface AuditStore {
   fail(token: string): Promise<boolean>;
   /** Carry a finished audit into the account of the signed-in user, once. */
   claimForAccount(token: string, userId: string, now: Date): Promise<ClaimResult>;
-  /** The visitor deletes their audit now. */
+  /**
+   * The link holder deletes an unclaimed audit now. Never a claimed one: only its owner deletes
+   * that, through their own client (owned.ts).
+   */
   remove(token: string): Promise<boolean>;
   cacheGet(hashes: string[], engine: string, since: Date): Promise<Map<string, CachedAnswer>>;
   cachePut(

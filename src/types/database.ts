@@ -1233,6 +1233,10 @@ export type Database = {
         }
         Returns: string
       }
+      claim_ai_audit: {
+        Args: { p_now: string; p_token: string; p_user_id: string }
+        Returns: string
+      }
       create_ai_audit: {
         Args: {
           p_domain: string
@@ -1247,11 +1251,6 @@ export type Database = {
         Returns: { status: string; token: string | null }[]
       }
       purge_ai_audits: { Args: { p_now: string }; Returns: Json }
-      ai_audit_report_ok: { Args: { p_result: Json }; Returns: boolean }
-      claim_ai_audit: {
-        Args: { p_now: string; p_token: string; p_user_id: string }
-        Returns: string
-      }
       link_click_totals: {
         Args: { p_now: string; p_product_id: string }
         Returns: { link_id: string; recent: number; total: number }[]

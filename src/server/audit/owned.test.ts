@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { OWNED_AUDIT_COLUMNS, toOwnedAudit } from "./owned";
+import { describe, expect, it, vi } from "vitest";
+import { deleteOwnedAudit, loadOwnedAudits, OWNED_AUDIT_COLUMNS, toOwnedAudit } from "./owned";
 
 /**
  * The owner's read of their claimed audits (docs/PAID-FIX.md F1; the /app view is F3). It runs
@@ -43,5 +43,41 @@ describe("reading claimed audits for their owner", () => {
     expect(toOwnedAudit({ ...base, status: "running" })).toBeNull();
     expect(toOwnedAudit({ ...base, result: null })).toBeNull();
     expect(toOwnedAudit({ ...base, claimed_at: null })).toBeNull();
+  });
+});
+
+describe("the owner's list and delete through the user's own client", () => {
+  function recorder(result: { data: unknown; error: unknown }) {
+    const calls: unknown[][] = [];
+    const chain: Record<string, unknown> = {};
+    for (const name of ["from", "select", "not", "order", "limit", "delete", "eq"])
+      chain[name] = (...args: unknown[]) => {
+        calls.push([name, ...args]);
+        return chain;
+      };
+    chain.then = (resolve: (v: unknown) => unknown) => resolve(result);
+    return { db: chain as never, calls };
+  }
+
+  it("logs only the class name when it drops a malformed row", async () => {
+    const errors: unknown[] = [];
+    const spy = vi.spyOn(console, "error").mockImplementation((...a) => void errors.push(a));
+    const { db } = recorder({
+      data: [{ id: "x", status: "done", domain: "secret.example", claimed_at: null }],
+      error: null,
+    });
+    expect(await loadOwnedAudits(db)).toEqual([]);
+    spy.mockRestore();
+    expect(errors).toEqual([["[audit] MalformedOwnedAudit"]]);
+    expect(JSON.stringify(errors)).not.toContain("secret.example");
+  });
+
+  it("deletes by id and owner, and reports whether a row went", async () => {
+    const { db, calls } = recorder({ data: [{ id: "row-1" }], error: null });
+    expect(await deleteOwnedAudit(db, "row-1", "user-1")).toBe(true);
+    expect(calls).toContainEqual(["eq", "id", "row-1"]);
+    expect(calls).toContainEqual(["eq", "owner_id", "user-1"]);
+    const none = recorder({ data: [], error: null });
+    expect(await deleteOwnedAudit(none.db, "row-2", "user-1")).toBe(false);
   });
 });

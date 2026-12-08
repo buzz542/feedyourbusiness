@@ -64,25 +64,29 @@ export function AuditQuestionsClosed({ domain, footer }: { domain: string; foote
   );
 }
 
-/** Under every state that has an audit: how long it is kept, and the button that deletes it now. */
+/**
+ * Under every state that has an audit: how long it is kept, and the button that deletes it now. An
+ * unclaimed audit is deleted by its token; a claimed one only by its signed-in owner, so `remove`
+ * is null for anyone else and no button shows.
+ */
 export function AuditFooter({
-  token,
+  target,
   remove,
   claimed = false,
 }: {
-  token: string;
-  remove: (token: string) => Promise<{ ok: boolean }>;
-  /** Claimed into an account: kept until deleted, not for 30 days (PAID-FIX F1). */
+  target: string;
+  remove: ((target: string) => Promise<{ ok: boolean }>) | null;
+  /** Claimed into an account: kept until its owner deletes it, and the link still opens it. */
   claimed?: boolean;
 }) {
   return (
     <footer className="mt-14 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row sm:items-center sm:justify-between">
       <p className="text-sm text-muted">
         {claimed
-          ? "This audit is in an account now. It stays until you delete it or delete the account."
+          ? "This audit is in an account. Anyone with this link can still open the report. Only the account owner can delete it."
           : "Audits are deleted after 30 days."}
       </p>
-      <DeleteButton token={token} remove={remove} />
+      {remove ? <DeleteButton target={target} remove={remove} /> : null}
     </footer>
   );
 }

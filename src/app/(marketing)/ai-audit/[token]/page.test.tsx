@@ -8,7 +8,11 @@ import type { AuditRow } from "@/server/audit/ports";
  * The store, the switch and the server actions are faked; the views are the real ones.
  */
 
-const state = vi.hoisted(() => ({ row: null as unknown, open: true }));
+const state = vi.hoisted(() => ({
+  row: null as unknown,
+  open: true,
+  viewer: null as string | null,
+}));
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/server/audit/service", () => ({
@@ -19,8 +23,10 @@ vi.mock("@/server/audit/wiring", () => ({
   auditOpen: () => state.open,
   auditStore: () => ({}),
 }));
+vi.mock("@/server/audit/viewer", () => ({ currentUserId: async () => state.viewer }));
 vi.mock("../actions", () => ({
   deleteAuditAction: vi.fn(),
+  deleteOwnedAuditAction: vi.fn(),
   runAuditAction: vi.fn(),
 }));
 
@@ -40,6 +46,7 @@ const report = buildReport({
 
 function row(over: Partial<AuditRow>): AuditRow {
   return {
+    id: "row-1",
     token: TOKEN,
     url: "https://ledgerly.com",
     domain: "ledgerly.com",
@@ -51,6 +58,7 @@ function row(over: Partial<AuditRow>): AuditRow {
     runAt: null,
     createdAt: new Date("2026-12-06T09:00:00Z"),
     claimedAt: null,
+    ownerId: null,
     ...over,
   };
 }
@@ -66,6 +74,7 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "
 beforeEach(() => {
   state.row = null;
   state.open = true;
+  state.viewer = null;
 });
 
 describe("/ai-audit/[token]", () => {
@@ -108,23 +117,40 @@ describe("/ai-audit/[token]", () => {
     expect(text(html)).toContain("Audits are deleted after 30 days.");
   });
 
-  it("a claimed audit offers no sign-up and says it stays in the account", async () => {
-    const html = await render(
-      row({
-        status: "done",
-        result: report,
-        runAt: new Date(),
-        email: null,
-        claimedAt: new Date(),
-      }),
-    );
+  const OWNER = "00000000-0000-4000-8000-0000000000a1";
+  const claimedRow = () =>
+    row({
+      status: "done",
+      result: report,
+      runAt: new Date(),
+      email: null,
+      claimedAt: new Date(),
+      ownerId: OWNER,
+    });
+  const CLAIMED_NOTE =
+    "This audit is in an account. Anyone with this link can still open the report. Only the account owner can delete it.";
+
+  it("a claimed audit offers no sign-up, and says the link still opens it and who can delete it", async () => {
+    const html = await render(claimedRow());
     expect(html).not.toContain("data-audit-signup");
     expect(html).not.toContain("claim-audit");
     const t = text(html);
-    expect(t).toContain(
-      "This audit is in an account now. It stays until you delete it or delete the account.",
-    );
+    expect(t).toContain(CLAIMED_NOTE);
     expect(t).not.toContain("Audits are deleted after 30 days.");
+  });
+
+  it("shows Delete on a claimed audit only to its signed-in owner", async () => {
+    expect(await render(claimedRow())).not.toContain("Delete this audit");
+    state.viewer = "00000000-0000-4000-8000-0000000000b2";
+    expect(await render(claimedRow())).not.toContain("Delete this audit");
+    state.viewer = OWNER;
+    expect(await render(claimedRow())).toContain("Delete this audit");
+  });
+
+  it("shows Delete on an unclaimed audit to whoever holds the link", async () => {
+    expect(await render(row({ status: "done", result: report, runAt: new Date() }))).toContain(
+      "Delete this audit",
+    );
   });
 
   it("a done audit without a report says it is not available, without blaming the answers", async () => {
