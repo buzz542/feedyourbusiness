@@ -377,3 +377,9 @@ Phases P1 to P3 in order, one commit each. P4 (billing without a trial) needs th
 - [x] (you) F1 The privacy notice changed: bump its "Last updated" date when the founder or solicitor signs the wording off (the date is pinned by `privacy/page.test.tsx`). Done 8 Dec 2026 at the founder's request: `LEGAL_LAST_UPDATED` is "8 December 2026" for all four legal pages (privacy, terms, cookies, acceptable use); the claims row and test follow. The solicitor still has to sign the wording off.
 - [x] (you) F1 Legal drafts (docs/legal, for the solicitor): add the free AI audit, anonymous (30 days) and claimed (until deleted, domains only), as processing activities in `ropa.md` with their retention, and to the DPIA if the solicitor wants it. Not edited here because the drafts are under solicitor review. Done 8 Dec 2026 at the founder's request: three rows in `ropa.md`, a free AI audit section in `dpia.md` (with one question for the solicitor), Anthropic's purpose in `processors.md`. Still drafts for the solicitor.
 - [ ] F3 The `/app` view of a claimed audit and the action list.
+
+## Two tabs and Get found (the founder, 8 Dec 2026)
+
+The audit start stays as it was (a site and an email, no account). After it, one step: "Fix this".
+
+- [x] G1 The report page shows only the headline result (named in X of N answers, the marks, the one-assistant, one-day note and date, the brands the answers named) and one "Fix this" button to sign-up with `next=/app/claim-audit/<token>`, the full price beside it. The cited pages, the question-by-question detail and the paywall card are gone; Delete stays. A claimed report shows its signed-in owner "Open Get found" instead. Tests: `report-view.test.tsx`, `[token]/page.test.tsx`, design preview. Claims: `audit-report-fix`.

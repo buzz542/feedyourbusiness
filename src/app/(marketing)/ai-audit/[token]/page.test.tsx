@@ -105,9 +105,15 @@ describe("/ai-audit/[token]", () => {
     expect(text(await render(row({ status: "failed" })))).toContain("This audit did not finish");
   });
 
-  it("a done audit shows the report", async () => {
+  it("a done audit shows only the headline result, one Fix this button and Delete", async () => {
     const html = await render(row({ status: "done", result: report, runAt: new Date() }));
-    expect(text(html)).toContain("Question by question");
+    expect(text(html)).toContain("Ledgerly was named in 10 of 10 answers.");
+    expect(html).toContain("data-audit-fix");
+    expect(html).toMatch(/>Fix this<\/a>/);
+    expect(html).not.toContain("Question by question");
+    expect(html).not.toContain("Pages the engine cited");
+    expect(html).not.toContain("data-audit-signup");
+    expect(html).toContain("AI answers vary from run to run and by location.");
     expect(html).toContain("Delete this audit");
   });
 
@@ -132,11 +138,20 @@ describe("/ai-audit/[token]", () => {
 
   it("a claimed audit offers no sign-up, and says the link still opens it and who can delete it", async () => {
     const html = await render(claimedRow());
-    expect(html).not.toContain("data-audit-signup");
+    expect(html).not.toContain("Fix this");
+    expect(html).not.toContain("/app/get-found");
     expect(html).not.toContain("claim-audit");
     const t = text(html);
     expect(t).toContain(CLAIMED_NOTE);
     expect(t).not.toContain("Audits are deleted after 30 days.");
+  });
+
+  it("shows the signed-in owner of a claimed audit the way to Get found, not Fix this", async () => {
+    state.viewer = OWNER;
+    const html = await render(claimedRow());
+    expect(html).toContain('href="/app/get-found"');
+    expect(html).not.toContain("Fix this");
+    expect(html).not.toContain("/signup");
   });
 
   it("shows Delete on a claimed audit only to its signed-in owner", async () => {

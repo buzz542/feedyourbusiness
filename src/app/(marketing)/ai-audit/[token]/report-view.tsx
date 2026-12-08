@@ -1,14 +1,22 @@
+import Link from "next/link";
 import type { AuditReport } from "@/server/audit/rules";
 import { formatRunDate } from "@/server/audit/rules";
+import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
+import { PRICE } from "../../_components/price";
 import { AuditHeader, AuditSteps } from "./audit-states";
-import { PaywallCard } from "./paywall-card";
+import { signupFromReport } from "./paywall";
 
 /**
- * The finished report (docs/DESIGN-V2.md 4.2, 7). Read top to bottom: the result as the headline,
- * the brands the answers named as a ranked list with bars, the pages cited grouped by site, and the
- * question-by-question detail folded away. Brands and cited links only, as our own labels: never an
- * answer's text. Cited links are shown and never fetched by us. Every bar is decoration: the words
- * beside it carry the same number. The whole result is free; the paywall card follows it.
+ * The finished report (founder, 8 Dec 2026): only the headline result, then one action. The result
+ * is the headline (named in X of N answers), one mark per answer, the honest one-assistant,
+ * one-day note with the run date, and the brands the answers named as a ranked list with bars. Brands
+ * only, as our own labels: never an answer's text, and no cited pages or question-by-question detail
+ * here (those live in the app's Get found tab once the audit is in an account).
+ *
+ * The one action is "Fix this", which goes to sign-up carrying the claim step, with the full price
+ * beside it (no drip pricing). A claimed report shows its signed-in owner the way to Get found
+ * instead, and anyone else no action. Every bar is decoration: the words beside it carry the same
+ * number.
  */
 
 /** "6 of 9 answers": the text every bar repeats. */
@@ -16,18 +24,6 @@ const ofAnswers = (n: number, answered: number) => `${n} of ${answered} answers`
 
 /** A bar's width as a share of the longest, never zero wide when the count is above zero. */
 const share = (n: number, max: number) => (max > 0 ? Math.max(n > 0 ? 4 : 0, (n / max) * 100) : 0);
-
-const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
-
-/**
- * The path of a cited link, with its query, shown under its site's name (the full link stays the
- * href). A site's home page reads as its host.
- */
-export function pathOf(url: string): string {
-  const u = new URL(url);
-  const path = `${u.pathname}${u.search}`;
-  return path === "/" ? hostOf(url) : path;
-}
 
 /** Competition ranking: ties share a rank and the next rank skips (1, 2, 2, 4). No answers, no rank. */
 export function rankOf(answers: number, all: number[]): number | null {
@@ -39,6 +35,8 @@ export function ReportView({
   domain,
   token,
   claimed = false,
+  owner = false,
+  trialDays = TRIAL_DAYS,
 }: {
   report: AuditReport;
   domain?: string;
@@ -46,6 +44,10 @@ export function ReportView({
   token?: string;
   /** Already in an account: no sign-up offer. */
   claimed?: boolean;
+  /** The signed-in owner of a claimed report: a link to Get found. */
+  owner?: boolean;
+  /** From the billing constants; a prop so the no-trial wording is tested. */
+  trialDays?: number;
 }) {
   const headline =
     report.answered === 0
@@ -125,93 +127,33 @@ export function ReportView({
         ) : null}
       </section>
 
-      <section aria-labelledby="audit-sources" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id="audit-sources" className="text-2xl tracking-tight sm:text-3xl">
-            Pages the engine cited
-          </h2>
+      {claimed ? (
+        owner ? (
+          <div data-audit-action="" className="flex flex-col gap-3">
+            <Link
+              href="/app/get-found"
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90 sm:w-fit"
+            >
+              Open Get found
+            </Link>
+          </div>
+        ) : null
+      ) : (
+        <div data-audit-action="" className="flex flex-col gap-3">
+          <Link
+            href={signupFromReport(token)}
+            data-audit-fix=""
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90 sm:w-fit"
+          >
+            Fix this
+          </Link>
           <p className="text-sm text-muted">
-            We do not open these pages ourselves. Open them in your own browser.
+            {trialDays > 0
+              ? `The audit is free. The product has a free ${trialDays}-day trial, then ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`
+              : `The audit is free. The product is ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`}
           </p>
         </div>
-        {report.sources.length === 0 ? (
-          <p className="text-muted">The engine cited no pages.</p>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {report.sources.map((s) => (
-              <li
-                key={s.domain}
-                data-source=""
-                data-yours={s.isYours ? "" : undefined}
-                className="flex min-w-0 flex-col gap-2 rounded-2xl border border-rule p-4 data-yours:border-ink"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="min-w-0 font-semibold break-all">
-                    {s.domain}
-                    {s.isYours ? (
-                      <span className="ml-2 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-ink">
-                        your site
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="text-sm text-muted tabular-nums">
-                    cited in {s.answers} {s.answers === 1 ? "answer" : "answers"}
-                  </span>
-                </div>
-                <ul className="flex flex-col text-sm">
-                  {s.urls.map((u) => (
-                    <li key={u} className="min-w-0">
-                      <a
-                        href={u}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="inline-flex min-h-11 max-w-full items-center break-all text-muted underline underline-offset-4 hover:text-ink sm:min-h-8"
-                      >
-                        <span className="sr-only">{`${hostOf(u)} `}</span>
-                        {pathOf(u)}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <details className="group rounded-2xl border border-rule">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-medium [&::-webkit-details-marker]:hidden">
-          <span>
-            Question by question{" "}
-            <span className="font-normal text-muted">({report.perQuestion.length})</span>
-          </span>
-          <span
-            aria-hidden="true"
-            className="text-xl leading-none text-muted transition-transform duration-150 group-open:rotate-45"
-          >
-            +
-          </span>
-        </summary>
-        <ol className="flex flex-col divide-y divide-rule border-t border-rule">
-          {report.perQuestion.map((q) => (
-            <li key={q.question} className="flex flex-col gap-1 px-5 py-4 text-sm">
-              <span className="font-medium">{q.question}</span>
-              {q.answered ? (
-                <span className="text-muted">
-                  <span className={q.youNamed ? "font-semibold text-ink" : ""}>
-                    {q.youNamed ? `Named ${report.brand}.` : `Did not name ${report.brand}.`}
-                  </span>{" "}
-                  {q.brands.length ? `Named: ${q.brands.join(", ")}.` : "Named no brands."}
-                </span>
-              ) : (
-                <span className="text-muted">No answer for this question.</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </details>
-
-      {claimed ? null : <PaywallCard token={token} />}
+      )}
     </div>
   );
 }

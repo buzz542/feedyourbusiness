@@ -26,11 +26,12 @@ describe("the design preview", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
-  it("shows an invented report with the paywall card under next dev, labeled as an example", async () => {
+  it("shows an invented report with its one Fix this button under next dev, labeled as an example", async () => {
     vi.stubEnv("NODE_ENV", "development");
     const html = await render("report");
     expect(html).toContain("Example, invented");
-    expect(html).toContain("data-audit-signup");
+    expect(html).toContain("data-audit-fix");
+    expect(html).not.toContain("data-audit-signup");
     expect(html).not.toMatch(/xero|quickbooks|freshbooks/i);
   });
 

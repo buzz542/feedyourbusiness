@@ -74,7 +74,13 @@ export default async function Page({ params }: { params: Promise<{ token: string
     case "done":
       return row.result ? (
         <>
-          <ReportView report={row.result} domain={row.domain} token={row.token} claimed={claimed} />
+          <ReportView
+            report={row.result}
+            domain={row.domain}
+            token={row.token}
+            claimed={claimed}
+            owner={isOwner}
+          />
           {footer}
         </>
       ) : (

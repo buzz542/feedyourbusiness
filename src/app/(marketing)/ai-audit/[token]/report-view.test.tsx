@@ -1,9 +1,18 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { unclaimedBlocks } from "../../../../../compliance/lib/claims-blocks";
+import { loadDenylist } from "../../../../../compliance/lib/denylist.mjs";
+import { checkCopy, claimNumbers } from "../../../../../compliance/lib/scan-copy";
 import { renderAuditReport } from "../../../../../emails/audit-report";
 import { buildReport } from "@/server/audit/rules";
-import { pathOf, rankOf, ReportView } from "./report-view";
+import { safeNextPath } from "@/server/auth/next-path";
+import { TRIAL_DAYS } from "@/server/billing/constants";
+import { PRICE } from "../../_components/price";
+import { SIGNUP_FROM_REPORT, signupFromReport } from "./paywall";
+import { rankOf, ReportView } from "./report-view";
 
+const TOKEN = "a".repeat(64);
 const questions = Array.from(
   { length: 10 },
   (_, i) => `What is the best invoicing tool for case ${i}?`,
@@ -28,8 +37,11 @@ const report = buildReport({
   })),
 });
 
+const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const links = (html: string) => [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map((m) => m[0]);
+
 describe("the report page", () => {
-  const html = renderToStaticMarkup(<ReportView report={report} />);
+  const html = renderToStaticMarkup(<ReportView report={report} token={TOKEN} />);
 
   it("shows the run date, the answers-vary note and the engine", () => {
     expect(html).toContain("AI answers vary from run to run and by location.");
@@ -37,14 +49,13 @@ describe("the report page", () => {
     expect(html).toContain("test-engine");
   });
 
-  it("leads with the result as the one heading, and marks the user's own brand and site", () => {
+  it("leads with the result as the one heading, and marks the user's own brand", () => {
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toMatch(/<h1[^>]*>(<[^>]+>)*Ledgerly was named in 5 of 9 answers\./);
     // Only the name truncates; the "you" badge sits outside the clipped element.
     expect(html).toMatch(
       /data-you=""[\s\S]*?<span class="[^"]*\btruncate\b[^"]*">Ledgerly<\/span><span[^>]*>you<\/span>/,
     );
-    expect(html).toMatch(/ledgerly\.com<span[^>]*>your site<\/span>/);
     expect(html).toContain("1 of your 10 questions got no answer.");
     expect(renderToStaticMarkup(<ReportView report={report} domain="ledgerly.com" />)).toContain(
       "Audit for ledgerly.com",
@@ -74,20 +85,81 @@ describe("the report page", () => {
     expect(marks.match(/data-named=""/g)).toHaveLength(5);
   });
 
-  it("groups cited pages by site and folds the per-question detail away", () => {
-    expect(html.match(/data-source=""/g)).toHaveLength(2);
-    expect(html).toMatch(/<details\b(?![^>]*\bopen\b)[^>]*>\s*<summary/);
-    expect(html.indexOf("<details")).toBeLessThan(html.indexOf("Question by question"));
+  it("shows only the headline result: no cited pages, no question-by-question detail, no paywall card", () => {
+    expect(html).not.toContain("Pages the engine cited");
+    expect(html).not.toContain("Question by question");
+    expect(html).not.toContain("data-source");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("data-audit-signup");
+    expect(html).not.toContain("How the trial works");
+    expect(html).not.toContain("reddit.com");
+    expect(html).not.toContain("ledgerly.com/pricing");
   });
 
-  it("ends with the paywall card: the price and one link to create an account, not the result again", () => {
-    const card = html.slice(html.indexOf("data-audit-signup"));
-    expect(card).not.toContain("Ledgerly was named in 5 of 9 answers.");
-    expect(card).not.toContain("Your result");
-    expect(card).toContain('href="/signup?utm_source=ai-audit&amp;utm_medium=report"');
-    expect(card).toContain("tax included where it applies.");
-    expect(html.indexOf("Question by question")).toBeLessThan(html.indexOf("data-audit-signup"));
-    expect(html).not.toContain("—");
+  it("has exactly one action, Fix this, which goes to sign-up carrying the claim step", () => {
+    const all = links(html);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatch(/>Fix this<\/a>$/);
+    expect(all[0]).toContain("data-audit-fix");
+    const href = signupFromReport(TOKEN);
+    expect(all[0]).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    const next = new URL(href, "https://app.example.test").searchParams.get("next");
+    expect(safeNextPath(next)).toBe(`/app/claim-audit/${TOKEN}`);
+    expect(html.indexOf("data-brand-list")).toBeLessThan(html.indexOf("Fix this"));
+  });
+
+  it("shows the full price beside Fix this, tax included, so nothing is dripped", () => {
+    if (TRIAL_DAYS > 0) {
+      expect(text(html)).toContain(
+        `The audit is free. The product has a free ${TRIAL_DAYS}-day trial, then ${PRICE} a month, tax included where it applies.`,
+      );
+    }
+    const none = text(renderToStaticMarkup(<ReportView report={report} token={TOKEN} trialDays={0} />));
+    expect(none).toContain(
+      `The audit is free. The product is ${PRICE} a month, tax included where it applies.`,
+    );
+    expect(none).not.toMatch(/trial/i);
+  });
+
+  it("has a claims row for every fixed sentence of the action and passes the copy gate", () => {
+    // The result above the action is live data from the run, not a claim.
+    const claims = readFileSync("docs/claims.md", "utf8");
+    const action = (out: string) => out.slice(out.indexOf("data-audit-action"));
+    for (const page of [
+      html,
+      renderToStaticMarkup(<ReportView report={report} token={TOKEN} trialDays={0} />),
+      renderToStaticMarkup(<ReportView report={report} token={TOKEN} claimed owner />),
+    ]) {
+      const out = action(page);
+      expect(out).not.toBe("");
+      expect(unclaimedBlocks(out).missing).toEqual([]);
+      expect(
+        checkCopy([{ text: text(out), line: 1 }], "report", loadDenylist(), claimNumbers(claims)),
+      ).toEqual([]);
+    }
+    expect(claims).toMatch(/\| audit-report-fix +\|/);
+  });
+
+  it("without a valid token, Fix this still goes to plain sign-up", () => {
+    const out = renderToStaticMarkup(<ReportView report={report} />);
+    expect(out).toContain(`href="${SIGNUP_FROM_REPORT.replace(/&/g, "&amp;")}"`);
+    expect(signupFromReport("../../admin")).toBe(SIGNUP_FROM_REPORT);
+  });
+
+  it("a claimed report shows its owner the way to Get found instead of Fix this", () => {
+    const out = renderToStaticMarkup(<ReportView report={report} token={TOKEN} claimed owner />);
+    const all = links(out);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toContain('href="/app/get-found"');
+    expect(out).not.toContain("Fix this");
+    expect(out).not.toContain("/signup");
+    expect(out).not.toContain("tax included");
+  });
+
+  it("a claimed report shows anyone else no action at all", () => {
+    const out = renderToStaticMarkup(<ReportView report={report} token={TOKEN} claimed />);
+    expect(links(out)).toHaveLength(0);
+    expect(out).not.toContain("Fix this");
   });
 
   it("ranks ties the same (competition ranking) and leaves brands with no answers unranked", () => {
@@ -109,30 +181,14 @@ describe("the report page", () => {
     expect(ranks).toEqual(["1", "1"]);
   });
 
-  it("shows a cited link's path with its query, the host for screen readers, and 44 px on phones", () => {
-    expect(pathOf("https://www.example.com/compare?plan=pro&x=1")).toBe("/compare?plan=pro&x=1");
-    expect(pathOf("https://www.example.com/")).toBe("example.com");
-    expect(pathOf("https://example.com/?ref=a")).toBe("/?ref=a");
-    expect(pathOf("https://example.com/a/b#part")).toBe("/a/b");
-    const link = /<a\b[^>]*href="https:\/\/ledgerly.com\/pricing"[^>]*>([\s\S]*?)<\/a>/.exec(html)!;
-    expect(link[0]).toMatch(/\bmin-h-11\b/);
-    expect(link[0]).toMatch(/\bsm:min-h-8\b/);
-    expect(link[1]).toMatch(/<span class="sr-only">ledgerly.com <\/span>\/pricing/);
-  });
-
   it("marks the user's own brand with a defined token, not an unknown class", () => {
     expect(html).not.toContain("bg-wash");
   });
 
-  it("links cited pages out safely and says we do not open them", () => {
-    expect(html).toContain('href="https://www.reddit.com/r/freelance/comments/abc/x"');
-    expect(html).toContain('rel="noopener noreferrer nofollow"');
-    expect(html).toContain("We do not open these pages ourselves");
-  });
-
-  it("has no em dash and no author field", () => {
+  it("has no em dash, no author field and no outcome promise", () => {
     expect(html).not.toContain("—");
     expect(html).not.toMatch(/author|handle/i);
+    expect(text(html)).not.toMatch(/will (rank|get recommended|be recommended)/i);
   });
 });
 
