@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-/** When the legal pages last changed (in force from launch, 2 December 2026). */
-export const LEGAL_LAST_UPDATED = "2 December 2026";
+/** When the legal pages last changed (in force from launch, 2 December 2026; updated 8 December 2026 for the free audit, the $69 price and the claim). */
+export const LEGAL_LAST_UPDATED = "8 December 2026";
 
 /**
  * A legal page (docs/PLAN.md 12.9), in force from launch. The founder could not use a solicitor

@@ -42,6 +42,17 @@ page is about people). The text goes to Anthropic to draft the product profile; 
 stored. Risk: names of people on the customer's site. Mitigation: people pages are never read, and
 the draft prompt and filters refuse names of people.
 
+## Free AI audit
+
+Added 8 Dec 2026 at the founder's request, for the solicitor to review.
+
+- **What.** A visitor gives a site address and an email. Anthropic's model writes 10 to 15 buyer questions and answers them with web search; the report stores the brands named and the sites cited, never the answer text. The report link is a long random token. Unclaimed audits are deleted after 30 days. A customer can claim an audit into their account, after which the visitor's email and connection hash are cleared, cited page links are cut to site names, and it is kept until the customer deletes it or their account.
+- **Risks and mitigations.**
+  - Anyone holding the report link can read it, and can claim it first (for example a forwarded link). Mitigation: the link is a 64-character random token, the report holds no personal data beyond what the visitor typed, the privacy notice says so, and only the owner can delete a claimed audit.
+  - The email typed may not be the visitor's. Mitigation: the report email goes only to that address, and it is cleared at claim.
+  - Indefinite retention of a claimed audit. Mitigation: it holds no answer text, no visitor data and no page links, is capped at 20 per account, and is deleted with the account.
+- **Question:** is legitimate interests the right basis for the visitor audit, or should the form ask for consent to the email?
+
 ## Sign-off
 
 To be signed by the founder before any collect source is switched on in production.

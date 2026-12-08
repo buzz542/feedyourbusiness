@@ -26,11 +26,12 @@ export function AuditSteps({ current }: { current: AuditStep }) {
           <li
             key={id}
             aria-current={i === at ? "step" : undefined}
-            className={`flex items-center gap-2 ${i === at ? "font-semibold text-ink" : "text-muted"}`}
+            className="flex items-center gap-2 text-muted aria-[current=step]:font-semibold aria-[current=step]:text-ink"
           >
             <span
               aria-hidden="true"
-              className={`size-2 rounded-full ${i <= at ? "bg-ink" : "border border-control"}`}
+              data-reached={i <= at ? "true" : undefined}
+              className="size-2 rounded-full border border-control data-[reached=true]:border-ink data-[reached=true]:bg-ink"
             />
             {label}
             {i < STEPS.length - 1 ? (

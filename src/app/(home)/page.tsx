@@ -99,7 +99,7 @@ function PrimaryCta({
   return (
     <CtaLink
       placement={placement}
-      href={audit ? "/ai-audit" : "/login?next=%2Fapp"}
+      href={audit ? "/ai-audit" : `/login?next=${encodeURIComponent("/app")}`}
       className="inline-flex min-h-12 items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink transition-opacity duration-150 hover:opacity-90"
     >
       {audit
