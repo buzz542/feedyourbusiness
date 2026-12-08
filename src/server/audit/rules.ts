@@ -104,6 +104,75 @@ export function cleanCitations(raw: readonly string[]): string[] {
 
 export const siteOf = (url: string): string => new URL(url).hostname.replace(/^www\./, "");
 
+// ------------------------------------------------------------------------------- page types
+
+/**
+ * What kind of page a cited link is, from fixed rules on its host and path (docs/PAID-FIX.md 3,
+ * F1). Never a model and never a fetch: we do not open cited pages. The query and fragment are
+ * already gone (cleanCitation), and are ignored here too.
+ */
+export type PageType = "roundup" | "review" | "community" | "company" | "other";
+export const PAGE_TYPES: readonly PageType[] = [
+  "community",
+  "review",
+  "roundup",
+  "company",
+  "other",
+];
+
+/** Forums and Q&A sites, matched on the host or any parent domain. */
+const COMMUNITY_SITES = [
+  "reddit.com",
+  "news.ycombinator.com",
+  "quora.com",
+  "stackoverflow.com",
+  "stackexchange.com",
+  "superuser.com",
+  "indiehackers.com",
+];
+const COMMUNITY_SUBDOMAIN = /^(forum|forums|community|communities|discuss|discussion|discourse)\./;
+const COMMUNITY_PATH = /^\/(forum|forums|community|discussions?|threads?|t)\//;
+/** Software review sites, matched on the host or any parent domain. */
+const REVIEW_SITES = [
+  "g2.com",
+  "capterra.com",
+  "getapp.com",
+  "softwareadvice.com",
+  "trustradius.com",
+  "trustpilot.com",
+];
+/** "Best X", "top 10", "X alternatives", "X vs Y" and comparison pages, on any site. */
+const ROUNDUP_PATH =
+  /(^|[/_-])(best|alternatives?|vs|versus|comparisons?|compared?)([/_.-]|$)|(^|[/_-])top-?\d+([/_.-]|$)/;
+/** A company's own pages: its home page, or a product, pricing or features page. */
+const COMPANY_PATH = /^\/((pricing|features|product|products|solutions|integrations)(\/|$))?$/;
+
+const onSite = (host: string, sites: readonly string[]) =>
+  sites.some((site) => host === site || host.endsWith(`.${site}`));
+
+export function pageTypeOf(
+  url: string,
+  ctx: { ownDomain: string; brandsNamed: readonly string[] },
+): PageType {
+  const u = new URL(url);
+  const host = u.hostname.toLowerCase().replace(/^www\./, "");
+  const path = u.pathname.toLowerCase();
+  if (onSite(host, COMMUNITY_SITES) || COMMUNITY_SUBDOMAIN.test(host) || COMMUNITY_PATH.test(path))
+    return "community";
+  if (onSite(host, REVIEW_SITES)) return "review";
+  if (ROUNDUP_PATH.test(path)) return "roundup";
+  const own = ctx.ownDomain.replace(/^www\./, "").toLowerCase();
+  const label = host.split(".").slice(-2, -1)[0] ?? host;
+  if (
+    host === own ||
+    host.endsWith(`.${own}`) ||
+    ctx.brandsNamed.some((b) => alnum(b).length > 0 && alnum(b) === alnum(label)) ||
+    COMPANY_PATH.test(path)
+  )
+    return "company";
+  return "other";
+}
+
 // --------------------------------------------------------------------------------------- brand
 
 const alnum = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -147,6 +216,8 @@ export interface AuditReport {
     brands: string[];
     youNamed: boolean;
     citations: number;
+    /** The sites this answer cited and their page type, one per site (PAID-FIX F1). */
+    sources: { domain: string; type: PageType }[];
   }[];
   sources: { domain: string; answers: number; urls: string[]; isYours: boolean }[];
 }
@@ -193,7 +264,8 @@ export function buildReport(input: {
   let brandNamedIn = 0;
 
   const perQuestion = input.items.map(({ question, answer }) => {
-    if (!answer) return { question, answered: false, brands: [], youNamed: false, citations: 0 };
+    if (!answer)
+      return { question, answered: false, brands: [], youNamed: false, citations: 0, sources: [] };
     const names: string[] = [];
     const keys = new Set<string>();
     let youNamed = false;
@@ -213,7 +285,13 @@ export function buildReport(input: {
     if (youNamed) brandNamedIn += 1;
 
     const seenSites = new Set<string>();
+    const typed = new Map<string, PageType>();
     for (const url of answer.citations) {
+      const type = pageTypeOf(url, { ownDomain: own, brandsNamed: answer.brands });
+      const before = typed.get(siteOf(url));
+      // One row per site: the most specific type any of its cited pages had.
+      if (!before || PAGE_TYPES.indexOf(type) < PAGE_TYPES.indexOf(before))
+        typed.set(siteOf(url), type);
       const site = siteOf(url);
       const entry = siteCounts.get(site) ?? { answers: 0, urls: new Map() };
       if (!seenSites.has(site)) {
@@ -229,6 +307,7 @@ export function buildReport(input: {
       brands: names.slice(0, BRANDS_PER_QUESTION),
       youNamed,
       citations: answer.citations.length,
+      sources: [...typed.entries()].map(([d, type]) => ({ domain: d, type })),
     };
   });
 
@@ -273,4 +352,34 @@ export function buildReport(input: {
     perQuestion,
     sources,
   };
+}
+
+/**
+ * The sites cited in answers that did not name the user, with their page type and in how many such
+ * answers they were cited (PAID-FIX F1, for the action list in F3). The user's own site is left out.
+ * A report saved before per-question sources existed gives an empty list.
+ */
+export function citedWhereNotNamed(
+  report: AuditReport,
+  ownDomain?: string,
+): { domain: string; type: PageType; questions: number }[] {
+  const own = new Set(report.sources.filter((s) => s.isYours).map((s) => s.domain));
+  const site = ownDomain?.replace(/^www\./, "").toLowerCase();
+  const isOwn = (d: string) => own.has(d) || (!!site && (d === site || d.endsWith(`.${site}`)));
+  const byDomain = new Map<string, { type: PageType; questions: number }>();
+  for (const q of report.perQuestion) {
+    if (!q.answered || q.youNamed) continue;
+    for (const s of q.sources ?? []) {
+      if (isOwn(s.domain)) continue;
+      const entry = byDomain.get(s.domain);
+      if (!entry) byDomain.set(s.domain, { type: s.type, questions: 1 });
+      else {
+        entry.questions += 1;
+        if (PAGE_TYPES.indexOf(s.type) < PAGE_TYPES.indexOf(entry.type)) entry.type = s.type;
+      }
+    }
+  }
+  return [...byDomain.entries()]
+    .map(([domain, e]) => ({ domain, type: e.type, questions: e.questions }))
+    .sort((a, b) => b.questions - a.questions || a.domain.localeCompare(b.domain));
 }

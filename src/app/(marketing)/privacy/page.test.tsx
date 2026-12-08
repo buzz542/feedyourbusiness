@@ -22,6 +22,15 @@ const text = (html: string) =>
 const privacy = text(renderToStaticMarkup(<Privacy />));
 
 describe("privacy notice", () => {
+  it("says how long a free audit is kept, anonymous and once claimed into an account (PAID-FIX F1)", () => {
+    expect(privacy).toContain(
+      "We keep your site address, your email, your questions and a report of brand names and cited links for 30 days, then delete them.",
+    );
+    expect(privacy).toContain(
+      "If you create an account from the report and add the audit to it, we keep the site address, the questions and the report, with the sites each answer cited and what kind of site each is, until you delete the audit or your account. When you add it, we delete the email address and the hashed connection details the audit was run with.",
+    );
+  });
+
   it("names a processor for every processor host in hosts.ts", () => {
     for (const host of PROCESSOR_HOSTS)
       expect(

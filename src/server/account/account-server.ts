@@ -1,4 +1,5 @@
 import "server-only";
+import { loadOwnedAudits } from "@/server/audit/owned";
 import { createSupabaseEventStore } from "@/server/analytics/supabase-events";
 import { track } from "@/server/analytics/track";
 import { BillingConfigError } from "@/server/billing/config";
@@ -153,6 +154,8 @@ export async function loadAccountExport(
     if (page.error) throw new AccountDataError(page.error.code);
     return page.data ?? [];
   });
+  // Claimed audits, through the user's own client: row-level security returns only theirs.
+  const aiAudits = await loadOwnedAudits(db);
   return {
     email,
     profile: profile.data,
@@ -164,5 +167,14 @@ export async function loadAccountExport(
     replyDrafts,
     trackedLinks: trackedLinks.map((l) => ({ ...l, clicks: clicksById.get(l.id) ?? 0 })),
     customerMarks,
+    aiAudits: aiAudits.map((a) => ({
+      domain: a.domain,
+      url: a.url,
+      brand: a.brand,
+      questions: a.questions,
+      result: a.report,
+      run_at: a.runAt?.toISOString() ?? null,
+      claimed_at: a.claimedAt.toISOString(),
+    })),
   };
 }

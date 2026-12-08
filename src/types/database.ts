@@ -67,12 +67,14 @@ export type Database = {
       ai_audits: {
         Row: {
           brand: string | null
+          claimed_at: string | null
           created_at: string
-          delete_after: string
+          delete_after: string | null
           domain: string
-          email: string
+          email: string | null
           id: string
-          ip_hash: string
+          ip_hash: string | null
+          owner_id: string | null
           questions: Json
           result: Json | null
           run_at: string | null
@@ -82,12 +84,14 @@ export type Database = {
         }
         Insert: {
           brand?: string | null
+          claimed_at?: string | null
           created_at?: string
-          delete_after?: string
+          delete_after?: string | null
           domain: string
-          email: string
+          email?: string | null
           id?: string
-          ip_hash: string
+          ip_hash?: string | null
+          owner_id?: string | null
           questions?: Json
           result?: Json | null
           run_at?: string | null
@@ -97,12 +101,14 @@ export type Database = {
         }
         Update: {
           brand?: string | null
+          claimed_at?: string | null
           created_at?: string
-          delete_after?: string
+          delete_after?: string | null
           domain?: string
-          email?: string
+          email?: string | null
           id?: string
-          ip_hash?: string
+          ip_hash?: string | null
+          owner_id?: string | null
           questions?: Json
           result?: Json | null
           run_at?: string | null
@@ -1241,6 +1247,11 @@ export type Database = {
         Returns: { status: string; token: string | null }[]
       }
       purge_ai_audits: { Args: { p_now: string }; Returns: Json }
+      ai_audit_report_ok: { Args: { p_result: Json }; Returns: boolean }
+      claim_ai_audit: {
+        Args: { p_now: string; p_token: string; p_user_id: string }
+        Returns: string
+      }
       link_click_totals: {
         Args: { p_now: string; p_product_id: string }
         Returns: { link_id: string; recent: number; total: number }[]

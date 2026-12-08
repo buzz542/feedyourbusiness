@@ -164,6 +164,42 @@ describe("buildAccountExport", () => {
     expect(buildAccountExport(source, NOW).tracked_links).toEqual([]);
   });
 
+  it("includes the audits the user claimed into the account, without ids or tokens (PAID-FIX F1)", () => {
+    const out = buildAccountExport(
+      {
+        ...source,
+        aiAudits: [
+          {
+            id: "audit-1",
+            owner_id: "user-1",
+            token: "f".repeat(64),
+            domain: "acme.example",
+            url: "https://acme.example/",
+            brand: "Acme",
+            questions: ["Which invoicing tool fits a studio?"],
+            result: { brand: "Acme", brandNamedIn: 2 },
+            run_at: "2026-12-06T10:00:00Z",
+            claimed_at: "2026-12-06T11:00:00Z",
+          },
+        ],
+      },
+      NOW,
+    );
+    expect(out.ai_audits).toEqual([
+      {
+        domain: "acme.example",
+        url: "https://acme.example/",
+        brand: "Acme",
+        questions: ["Which invoicing tool fits a studio?"],
+        result: { brand: "Acme", brandNamedIn: 2 },
+        run_at: "2026-12-06T10:00:00Z",
+        claimed_at: "2026-12-06T11:00:00Z",
+      },
+    ]);
+    expect(JSON.stringify(out.ai_audits)).not.toMatch(/audit-1|user-1|ffff/);
+    expect(buildAccountExport(source, NOW).ai_audits).toEqual([]);
+  });
+
   it("leaves out internal ids and Stripe ids", () => {
     for (const secret of ["cus_secret", "sub_secret", "is_admin", "owner_id", "name_key", "pp1"])
       expect(text).not.toContain(secret);

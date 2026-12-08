@@ -19,6 +19,8 @@ export interface ExportSource {
   /** Tracked links with their click totals, and the customers the user marked (6 Dec 2026). */
   trackedLinks?: Array<Record<string, unknown>>;
   customerMarks?: Array<Record<string, unknown>>;
+  /** Free AI audits the user claimed into the account (docs/PAID-FIX.md F1). */
+  aiAudits?: Array<Record<string, unknown>>;
 }
 
 export const EVENT_FIELDS = ["name", "props", "at"] as const;
@@ -45,6 +47,17 @@ export const TRACKED_LINK_FIELDS = [
 
 /** A customer mark: when, the revenue if given, and nothing about the customer. */
 export const CUSTOMER_MARK_FIELDS = ["created_at", "revenue_minor", "currency"] as const;
+
+/** A claimed audit: the site, the questions and the report. No token and no internal ids. */
+export const AI_AUDIT_FIELDS = [
+  "domain",
+  "url",
+  "brand",
+  "questions",
+  "result",
+  "run_at",
+  "claimed_at",
+] as const;
 
 export const PROFILE_FIELDS = [
   "created_at",
@@ -110,6 +123,7 @@ export interface AccountExport {
   reply_drafts: Array<Record<string, unknown>>;
   tracked_links: Array<Record<string, unknown>>;
   customer_marks: Array<Record<string, unknown>>;
+  ai_audits: Array<Record<string, unknown>>;
 }
 
 export function buildAccountExport(source: ExportSource, now: Date): AccountExport {
@@ -127,5 +141,6 @@ export function buildAccountExport(source: ExportSource, now: Date): AccountExpo
     reply_drafts: (source.replyDrafts ?? []).map((r) => pick(r, REPLY_DRAFT_FIELDS)!),
     tracked_links: (source.trackedLinks ?? []).map((r) => pick(r, TRACKED_LINK_FIELDS)!),
     customer_marks: (source.customerMarks ?? []).map((r) => pick(r, CUSTOMER_MARK_FIELDS)!),
+    ai_audits: (source.aiAudits ?? []).map((r) => pick(r, AI_AUDIT_FIELDS)!),
   };
 }

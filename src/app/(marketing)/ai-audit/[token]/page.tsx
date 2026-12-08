@@ -28,7 +28,8 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const row = await loadAudit(auditStore(), token, new Date());
   if (!row) return <AuditMissing />;
 
-  const footer = <AuditFooter token={row.token} remove={deleteAuditAction} />;
+  const claimed = row.claimedAt !== null;
+  const footer = <AuditFooter token={row.token} remove={deleteAuditAction} claimed={claimed} />;
   switch (row.status) {
     case "draft":
       return auditOpen() ? (
@@ -66,7 +67,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
     case "done":
       return row.result ? (
         <>
-          <ReportView report={row.result} domain={row.domain} />
+          <ReportView report={row.result} domain={row.domain} token={row.token} claimed={claimed} />
           {footer}
         </>
       ) : (

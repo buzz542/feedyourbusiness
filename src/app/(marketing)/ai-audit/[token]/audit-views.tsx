@@ -68,13 +68,20 @@ export function AuditQuestionsClosed({ domain, footer }: { domain: string; foote
 export function AuditFooter({
   token,
   remove,
+  claimed = false,
 }: {
   token: string;
   remove: (token: string) => Promise<{ ok: boolean }>;
+  /** Claimed into an account: kept until deleted, not for 30 days (PAID-FIX F1). */
+  claimed?: boolean;
 }) {
   return (
     <footer className="mt-14 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-muted">Audits are deleted after 30 days.</p>
+      <p className="text-sm text-muted">
+        {claimed
+          ? "This audit is in an account now. It stays until you delete it or delete the account."
+          : "Audits are deleted after 30 days."}
+      </p>
       <DeleteButton token={token} remove={remove} />
     </footer>
   );

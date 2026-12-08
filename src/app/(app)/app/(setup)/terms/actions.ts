@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createSupabaseEventStore } from "@/server/analytics/supabase-events";
 import { track } from "@/server/analytics/track";
+import { safeNextPath } from "@/server/auth/next-path";
 import { acceptTerms } from "@/server/auth/sign-in";
 import { requireAppUser } from "@/server/auth/session";
 import { createSupabaseTermsStore } from "@/server/auth/supabase-auth";
@@ -26,5 +27,7 @@ export async function acceptTermsAction(_prev: TermsState, form: FormData): Prom
     );
     return { kind: "error" };
   }
-  redirect("/app");
+  // Back to where the user was going (an audit claim), or the next setup step via /app.
+  const next = form.get("next");
+  redirect(safeNextPath(typeof next === "string" ? next : null));
 }

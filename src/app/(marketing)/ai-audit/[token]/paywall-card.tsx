@@ -9,7 +9,7 @@ import {
   TRIAL_DAYS,
 } from "@/server/billing/constants";
 import { PRICE } from "../../_components/price";
-import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
+import { PAYWALL_NOTE_SIGNATURE, signupFromReport } from "./paywall";
 
 /**
  * The paywall under the free report is the trial offer (docs/DESIGN-V2.md 4.3), on one screen and
@@ -23,12 +23,15 @@ import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
  * is the whole free part, and nothing locked is shown.
  */
 export function PaywallCard({
+  token,
   trialDays = TRIAL_DAYS,
   reminderHours = REMINDER_HOURS_BEFORE_CHARGE,
   cronPeriodHours = REMINDER_CRON_PERIOD_HOURS,
   schedulerSlackHours = REMINDER_SCHEDULER_SLACK_HOURS,
   signature = PAYWALL_NOTE_SIGNATURE,
 }: {
+  /** The report's token, so sign-up can carry the audit into the new account (PAID-FIX F1). */
+  token?: string;
   trialDays?: number;
   reminderHours?: number;
   cronPeriodHours?: number;
@@ -161,7 +164,7 @@ export function PaywallCard({
           </li>
         </ul>
         <Link
-          href={SIGNUP_FROM_REPORT}
+          href={signupFromReport(token)}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90 sm:w-fit"
         >
           Create an account

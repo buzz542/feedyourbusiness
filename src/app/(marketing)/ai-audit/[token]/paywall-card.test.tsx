@@ -14,7 +14,8 @@ import {
 } from "@/server/billing/constants";
 import { CONSENT_WORDING } from "@/server/billing/consent";
 import { formatMoney } from "@/server/billing/terms";
-import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT } from "./paywall";
+import { safeNextPath } from "@/server/auth/next-path";
+import { PAYWALL_NOTE_SIGNATURE, SIGNUP_FROM_REPORT, signupFromReport } from "./paywall";
 import { PaywallCard } from "./paywall-card";
 
 /**
@@ -71,6 +72,20 @@ describe("the paywall card", () => {
     expect(html).toMatch(
       /<a[^>]*href="\/signup\?utm_source=ai-audit&amp;utm_medium=report"[^>]*>Create an account<\/a>/,
     );
+  });
+
+  it("carries the report through sign-up to the claim step, as a safe app path (PAID-FIX F1)", () => {
+    const token = "c".repeat(64);
+    const href = signupFromReport(token);
+    const next = new URL(href, "https://app.example.test").searchParams.get("next");
+    expect(next).toBe(`/app/claim-audit/${token}`);
+    // The sign-up, code and sign-in steps keep it only through safeNextPath.
+    expect(safeNextPath(next)).toBe(`/app/claim-audit/${token}`);
+    expect(href).toContain("utm_source=ai-audit&utm_medium=report");
+    const card = render({ token });
+    expect(card).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    // A malformed token is never put into the link.
+    expect(signupFromReport("../../admin")).toBe(SIGNUP_FROM_REPORT);
   });
 
   it("signs the note only once the founder sets the name, and never claims a team", () => {

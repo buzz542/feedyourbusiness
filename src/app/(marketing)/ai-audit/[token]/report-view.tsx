@@ -34,7 +34,19 @@ export function rankOf(answers: number, all: number[]): number | null {
   return answers > 0 ? 1 + all.filter((n) => n > answers).length : null;
 }
 
-export function ReportView({ report, domain }: { report: AuditReport; domain?: string }) {
+export function ReportView({
+  report,
+  domain,
+  token,
+  claimed = false,
+}: {
+  report: AuditReport;
+  domain?: string;
+  /** The report's token, carried through sign-up so the new account can claim it (PAID-FIX F1). */
+  token?: string;
+  /** Already in an account: no sign-up offer. */
+  claimed?: boolean;
+}) {
   const headline =
     report.answered === 0
       ? "The engine gave no usable answers."
@@ -199,7 +211,7 @@ export function ReportView({ report, domain }: { report: AuditReport; domain?: s
         </ol>
       </details>
 
-      <PaywallCard />
+      {claimed ? null : <PaywallCard token={token} />}
     </div>
   );
 }

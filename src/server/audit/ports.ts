@@ -28,14 +28,21 @@ export interface AuditRow {
   token: string;
   url: string;
   domain: string;
-  email: string;
+  /** The visitor's email; null once the audit is claimed into an account (PAID-FIX F1). */
+  email: string | null;
   brand: string | null;
   status: AuditStatus;
   questions: string[];
   result: AuditReport | null;
   runAt: Date | null;
   createdAt: Date;
+  /** When the audit was carried into an account, or null while it is anonymous. */
+  claimedAt: Date | null;
 }
+
+/** What claim_ai_audit answers (supabase/migrations/20261208090000_ai_audit_claim.sql). */
+export type ClaimResult =
+  "claimed" | "already_yours" | "taken" | "not_found" | "not_ready" | "limit";
 
 export type CreateResult =
   { status: "ok"; token: string } | { status: "ip_limit" | "email_limit" | "global_limit" };
@@ -64,6 +71,8 @@ export interface AuditStore {
   finish(token: string, report: AuditReport, now: Date): Promise<boolean>;
   /** running to failed. False when it was not running. */
   fail(token: string): Promise<boolean>;
+  /** Carry a finished audit into the account of the signed-in user, once. */
+  claimForAccount(token: string, userId: string, now: Date): Promise<ClaimResult>;
   /** The visitor deletes their audit now. */
   remove(token: string): Promise<boolean>;
   cacheGet(hashes: string[], engine: string, since: Date): Promise<Map<string, CachedAnswer>>;

@@ -4,7 +4,14 @@ import { createLlm } from "@/server/llm/llm";
 import type { LlmReply, LlmRequest } from "@/server/llm/ports";
 import { OwnSiteError, type OwnSitePage } from "@/server/net/own-site";
 import { FakeEngine, MemoryAuditStore } from "./fakes";
-import { deleteAudit, loadAudit, startAudit, startRun, type StartDeps } from "./service";
+import {
+  claimAudit,
+  deleteAudit,
+  loadAudit,
+  startAudit,
+  startRun,
+  type StartDeps,
+} from "./service";
 import type { RunDeps } from "./run";
 
 const NOW = new Date("2026-12-06T10:00:00Z");
@@ -287,5 +294,57 @@ describe("a run that never finished", () => {
       "failed",
     );
     expect(await loadAudit(store, "f".repeat(64), NOW)).toBeNull();
+  });
+});
+
+describe("claiming an audit into an account (PAID-FIX F1)", () => {
+  const USER = "00000000-0000-4000-8000-0000000000a1";
+  const OTHER = "00000000-0000-4000-8000-0000000000b2";
+  async function finished() {
+    const store = new MemoryAuditStore();
+    const made = await store.create({
+      url: "https://a.test/",
+      domain: "a.test",
+      email: "visitor@b.test",
+      ipHash: "x",
+      now: NOW,
+      limits: { ip: 3, email: 2, global: 40 },
+    });
+    if (made.status !== "ok") throw new Error("setup");
+    await store.claim(made.token, "A", QUESTIONS, NOW);
+    return { store, token: made.token };
+  }
+
+  it("claims a finished audit once, for one user, and forgets the visitor's email", async () => {
+    const { store, token } = await finished();
+    expect(await claimAudit(store, token, USER, NOW)).toBe("not_ready");
+    await store.finish(token, { brand: "A" } as never, NOW);
+    expect(await claimAudit(store, token, USER, NOW)).toBe("claimed");
+    expect(await claimAudit(store, token, USER, NOW)).toBe("already_yours");
+    expect(await claimAudit(store, token, OTHER, NOW)).toBe("taken");
+    const row = await store.load(token);
+    expect(row?.email).toBeNull();
+    expect(row?.claimedAt).toEqual(NOW);
+  });
+
+  it("refuses a malformed token or user id without asking the store", async () => {
+    const { store, token } = await finished();
+    let asked = 0;
+    const counting = Object.assign(store, {
+      claimForAccount: async () => (asked++, "claimed" as const),
+    });
+    expect(await claimAudit(counting, "not-a-token", USER, NOW)).toBe("not_found");
+    expect(await claimAudit(counting, token, "not-a-uuid", NOW)).toBe("not_found");
+    expect(asked).toBe(0);
+  });
+
+  it("reads a store failure as unavailable, never as claimed", async () => {
+    const { store, token } = await finished();
+    const broken = Object.assign(store, {
+      claimForAccount: async () => {
+        throw new Error("down");
+      },
+    });
+    expect(await claimAudit(broken, token, USER, NOW)).toBe("unavailable");
   });
 });

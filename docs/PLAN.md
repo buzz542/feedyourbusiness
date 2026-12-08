@@ -789,6 +789,37 @@ alter table public.removal_requests
 
 `preview_runs` and `removal_requests` stay deny-all for API roles.
 
+### 6.9 F1 `ai_audit_claim` (the free audit, claimed into an account)
+
+Approved by the founder on 7 Dec 2026 (`docs/PAID-FIX.md` sections 3 to 5, phase F1). Migration
+`20261208090000_ai_audit_claim.sql`, tested in `tests/db/ai-audit-claim.test.ts`; not applied to any project
+until the founder has seen the SQL and its test.
+
+- `ai_audits` gains `owner_id` (references `auth.users`, on delete cascade) and `claimed_at`. `email`, `ip_hash`
+  and `delete_after` become nullable, under one check: an unclaimed audit has the visitor's email and IP hash
+  and is deleted within 30 days (unchanged); a claimed audit is finished, has an owner and a claim time, and
+  has no email, no IP hash and no deletion date.
+- `claim_ai_audit(p_token, p_user_id, p_now)`, service role only: the server calls it for the signed-in user
+  from the claim step (`/app/claim-audit/<token>`, a POST). One audit, one owner, claimed once; the audit's
+  email need not match the account. Answers `claimed`, `already_yours`, `taken`, `not_found` (unknown or past
+  its 30 days), `not_ready` (not finished) or `limit` (20 claimed audits per account).
+- Retention of a claimed audit: as long as the account. It is deleted with the account (cascade) and whenever
+  the owner deletes it. Reasons: it is the account's own record of its site and questions, which the weekly
+  check (F2) compares against, so a fixed expiry would erase the baseline the user pays to track; on claim the
+  visitor's email and IP hash are cleared, so nothing about the visitor or a third person remains; the report
+  keeps no answer text; and 20 per account bounds the total. The account export includes claimed audits.
+- Per question, the report keeps the cited sites as a domain and a page type (`roundup`, `review`,
+  `community`, `company`, `other`), set by fixed domain and path rules in `src/server/audit/rules.ts`
+  (`pageTypeOf`), never by a model and never by opening the page. Query strings and fragments are stripped
+  before, as today. `ai_audit_report_ok` holds each per-question entry to its known keys and each cited site
+  to a domain and a type, so no answer text and no path has a place to go. `citedWhereNotNamed` computes the
+  sites cited in answers that did not name the user, for the action list (F3).
+- The owner may select their claimed audits (named columns only: never the token, the email, the IP hash or
+  the deletion date) and delete them. No API role inserts or updates; `anon` gets nothing. The read is
+  `loadOwnedAudits` in `src/server/audit/owned.ts`, through the user's own client; the `/app` view is F3.
+- Sign-up from the report carries `next=/app/claim-audit/<token>`, an app path kept by `safeNextPath` through
+  the sign-up code, sign-in and the terms step (which now returns to a safe `next`). No cookie, no analytics.
+
 ---
 
 ## 7. Sources and the collection pipeline
@@ -1480,6 +1511,14 @@ only the profile, and Anthropic keeps API inputs only as its DPA says; the numbe
 (including vendor collection, the Reddit deletion gap, DIDs in Bluesky links, the sensitive-community
 filter, and the Article 9(2)(e) condition for health and similar details people disclose in their own public
 posts), `ropa.md`, `processors.md`, `breach-plan.md`.
+
+### 12.9a The free AI audit, anonymous and claimed
+
+Anonymous audits keep the site address, the email, an IP hash, the questions and the report for 30 days.
+A claimed audit (section 6.9) keeps the site address, the questions and the report until the owner deletes
+it or the account, with the email and IP hash cleared at the claim. Per question it keeps only cited site
+domains and their page type. No answer text is ever stored, and cited pages are never opened. The privacy
+notice says both.
 
 ### 12.10 Pre-launch access
 

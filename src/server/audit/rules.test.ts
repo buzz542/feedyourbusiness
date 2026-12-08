@@ -3,12 +3,14 @@ import {
   answersVaryNote,
   buildReport,
   checkQuestions,
+  citedWhereNotNamed,
   cleanCitation,
   cleanCitations,
   fromModel,
   matchesBrand,
   MAX_QUESTIONS,
   MIN_QUESTIONS,
+  pageTypeOf,
   questionHash,
 } from "./rules";
 
@@ -220,5 +222,123 @@ describe("profile links and short brand names", () => {
     expect(matchesBrand("Go Daddy", "Go", "go.example")).toBe(false);
     expect(matchesBrand("Go", "Go", "go.example")).toBe(true);
     expect(matchesBrand("Ledgerly Pro", "Ledgerly", "ledgerly.com")).toBe(true);
+  });
+});
+
+describe("cited page types (PAID-FIX F1): fixed domain and path rules, never a model or a fetch", () => {
+  const ctx = { ownDomain: "ledgerly.com", brandsNamed: ["Xero", "FreshBooks"] };
+  it.each([
+    ["https://www.reddit.com/r/freelance/comments/abc/which_tool", "community"],
+    ["https://news.ycombinator.com/item", "community"],
+    ["https://forum.example.org/topic/invoices", "community"],
+    ["https://community.example.org/", "community"],
+    ["https://help.example.org/t/invoice-tools/123", "community"],
+    ["https://superuser.stackexchange.com/questions/1", "community"],
+    ["https://www.g2.com/categories/invoicing", "review"],
+    ["https://www.capterra.com/invoicing-software/", "review"],
+    ["https://uk.trustpilot.com/review/example.com", "review"],
+    ["https://zapier.com/blog/best-invoicing-software/", "roundup"],
+    ["https://example.com/top-10-invoice-apps", "roundup"],
+    ["https://example.com/xero-alternatives", "roundup"],
+    ["https://example.com/blog/xero-vs-freshbooks", "roundup"],
+    ["https://www.xero.com/blog/how-to-send-an-invoice", "company"],
+    ["https://freshbooks.com/pricing", "company"],
+    ["https://ledgerly.com/features", "company"],
+    ["https://acme.example/", "company"],
+    ["https://acme.example/pricing", "company"],
+    ["https://acme.example/blog/how-to-chase-a-late-invoice", "other"],
+    ["https://en.wikipedia.org/wiki/Invoice", "other"],
+  ])("%s is %s", (url, type) => {
+    expect(pageTypeOf(url, ctx)).toBe(type);
+  });
+
+  it("reads only the host and path, so a query or fragment changes nothing", () => {
+    expect(pageTypeOf("https://example.com/guide?best=1#best", ctx)).toBe("other");
+  });
+
+  it("stores per question the cited domains and their type, one row per domain", () => {
+    const report = buildReport({
+      engine: "test-engine",
+      brand: "Ledgerly",
+      domain: "ledgerly.com",
+      items: [
+        {
+          question: "What is the best invoicing tool for a studio?",
+          answer: {
+            brands: ["Xero"],
+            citations: [
+              "https://www.reddit.com/r/freelance/comments/a/x",
+              "https://www.reddit.com/r/smallbusiness/comments/b/y",
+              "https://zapier.com/blog/best-invoicing-software/",
+              "https://www.xero.com/",
+            ],
+            askedAt: new Date("2026-12-06T10:00:00Z"),
+          },
+        },
+        {
+          question: "Which invoicing app sends payment reminders?",
+          answer: {
+            brands: ["Ledgerly", "Xero"],
+            citations: ["https://ledgerly.com/features", "https://zapier.com/blog/x/"],
+            askedAt: new Date("2026-12-06T10:00:00Z"),
+          },
+        },
+        { question: "How do freelancers chase invoices?", answer: null },
+      ],
+    });
+    expect(report.perQuestion[0]!.sources).toEqual([
+      { domain: "reddit.com", type: "community" },
+      { domain: "zapier.com", type: "roundup" },
+      { domain: "xero.com", type: "company" },
+    ]);
+    expect(report.perQuestion[1]!.sources).toEqual([
+      { domain: "ledgerly.com", type: "company" },
+      { domain: "zapier.com", type: "other" },
+    ]);
+    expect(report.perQuestion[2]!.sources).toEqual([]);
+    // Domains and types only: no path, no query, no answer text.
+    expect(JSON.stringify(report.perQuestion)).not.toMatch(/\/r\/|blog|https?:/);
+
+    // Pages cited where you were not named: only the first question counts.
+    expect(citedWhereNotNamed(report)).toEqual([
+      { domain: "reddit.com", type: "community", questions: 1 },
+      { domain: "xero.com", type: "company", questions: 1 },
+      { domain: "zapier.com", type: "roundup", questions: 1 },
+    ]);
+  });
+
+  it("leaves the user's own site out and reads an older report with no per-question sources", () => {
+    const report = buildReport({
+      engine: "e",
+      brand: "Ledgerly",
+      domain: "ledgerly.com",
+      items: [
+        {
+          question: "Which invoicing app is simplest to use?",
+          answer: {
+            brands: ["Xero"],
+            citations: ["https://ledgerly.com/blog/a", "https://www.g2.com/x"],
+            askedAt: new Date("2026-12-06T10:00:00Z"),
+          },
+        },
+      ],
+    });
+    expect(citedWhereNotNamed(report)).toEqual([
+      { domain: "g2.com", type: "review", questions: 1 },
+    ]);
+    // Also when the user's site fell outside the report's top sources.
+    const trimmed = { ...report, sources: [] };
+    expect(citedWhereNotNamed(trimmed, "www.ledgerly.com")).toEqual([
+      { domain: "g2.com", type: "review", questions: 1 },
+    ]);
+    const old = {
+      ...report,
+      perQuestion: report.perQuestion.map((q) => {
+        const rest: Record<string, unknown> = { ...q };
+        delete rest.sources;
+        return rest;
+      }),
+    } as unknown as typeof report;
+    expect(citedWhereNotNamed(old)).toEqual([]);
   });
 });

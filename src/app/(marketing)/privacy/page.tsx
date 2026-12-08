@@ -104,10 +104,14 @@ export default function Page() {
           questions, and the questions you approve to Anthropic as well, whose Claude searches the
           web to answer them and names the brands and pages it finds. Anthropic also reads each
           answer to pick out brand names. We keep your site address, your email, your questions and
-          a report of brand names and cited links for 30 days, then delete them. We never keep the
-          answers themselves, and we never open the pages they cite. To avoid paying twice for the
-          same question, we keep the brand names and links an answer gave, with no link to you, for
-          7 days, even if you delete your report.
+          a report of brand names and cited links for 30 days, then delete them. If you create an
+          account from the report and add the audit to it, we keep the site address, the questions
+          and the report, with the sites each answer cited and what kind of site each is, until you
+          delete the audit or your account. When you add it, we delete the email address and the
+          hashed connection details the audit was run with. We never keep the answers themselves,
+          and we never open the pages they cite. To avoid paying twice for the same question, we
+          keep the brand names and links an answer gave, with no link to you, for 7 days, even if
+          you delete your report.
         </p>
         <p>
           If you make a tracked link, we count its clicks by day and do not store anything about the

@@ -9,13 +9,15 @@ const MESSAGES: Record<Exclude<TermsState["kind"], "idle">, string> = {
   error: "Something went wrong. Try again.",
 };
 
-export function TermsForm() {
+/** `next` is where to go after accepting (an audit claim); the action checks it with safeNextPath. */
+export function TermsForm({ next = null }: { next?: string | null }) {
   const [state, accept, pending] = useActionState<TermsState, FormData>(acceptTermsAction, {
     kind: "idle",
   });
 
   return (
     <form action={accept} className="mt-8 max-w-prose space-y-4">
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <label className="flex items-start gap-3">
         <input type="checkbox" name="adult" required className="mt-1 size-4" />
         <span>I am 18 or older</span>

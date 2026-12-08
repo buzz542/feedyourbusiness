@@ -3,7 +3,7 @@ import { classifyInput } from "@/server/onboarding/input";
 import { isProductLabel, tidy } from "@/server/onboarding/labels";
 import type { SiteReaderDeps } from "@/server/onboarding/site-reader";
 import { fallbackBrand, generateQuestions } from "./generate";
-import type { AuditStore } from "./ports";
+import type { AuditStore, ClaimResult } from "./ports";
 import { runAudit, type RunDeps, type RunOutcome } from "./run";
 import { checkQuestions } from "./rules";
 
@@ -109,6 +109,26 @@ export async function startRun(
 /** Deletes the audit for whoever holds the link. */
 export async function deleteAudit(store: AuditStore, token: string): Promise<boolean> {
   return store.remove(token).catch(() => false);
+}
+
+export type ClaimOutcome = ClaimResult | "unavailable";
+
+const TOKEN = /^[0-9a-f]{64}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Carry a finished audit into the signed-in user's account (docs/PAID-FIX.md F1). The caller has
+ * checked the session; `userId` is that user. Holding the token is the proof: the audit's email need
+ * not be the account's. The database clears the visitor's email and IP hash and drops the 30 days.
+ */
+export async function claimAudit(
+  store: AuditStore,
+  token: string,
+  userId: string,
+  now: Date,
+): Promise<ClaimOutcome> {
+  if (!TOKEN.test(token) || !UUID.test(userId)) return "not_found";
+  return store.claimForAccount(token, userId, now).catch(() => "unavailable" as const);
 }
 
 export const STALLED_AFTER_MS = 5 * 60_000;

@@ -168,7 +168,7 @@ export async function runAudit(deps: RunDeps, token: string): Promise<RunOutcome
     const saved = await deps.store.finish(token, report, now);
     if (!saved) return "not_running";
 
-    if (deps.mailer) {
+    if (deps.mailer && row.email) {
       const email = renderAuditReport({
         brand: report.brand,
         reportUrl: `${deps.appUrl.replace(/\/$/, "")}/ai-audit/${token}`,

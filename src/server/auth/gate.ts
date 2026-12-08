@@ -20,3 +20,9 @@ export function loginPathFor(path: string): string {
   const next = safeNextPath(path);
   return next === DEFAULT_NEXT_PATH ? "/login" : `/login?next=${encodeURIComponent(next)}`;
 }
+
+/** The terms step, returning to `path` afterwards when that is a safe app path (an audit claim). */
+export function termsPathFor(path: string): string {
+  const next = safeNextPath(path);
+  return next === DEFAULT_NEXT_PATH ? "/app/terms" : `/app/terms?next=${encodeURIComponent(next)}`;
+}

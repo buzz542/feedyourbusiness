@@ -50,6 +50,7 @@ function row(over: Partial<AuditRow>): AuditRow {
     result: null,
     runAt: null,
     createdAt: new Date("2026-12-06T09:00:00Z"),
+    claimedAt: null,
     ...over,
   };
 }
@@ -99,6 +100,31 @@ describe("/ai-audit/[token]", () => {
     const html = await render(row({ status: "done", result: report, runAt: new Date() }));
     expect(text(html)).toContain("Question by question");
     expect(html).toContain("Delete this audit");
+  });
+
+  it("a done audit carries its token through sign-up to the claim step", async () => {
+    const html = await render(row({ status: "done", result: report, runAt: new Date() }));
+    expect(html).toContain(`next=%2Fapp%2Fclaim-audit%2F${TOKEN}`);
+    expect(text(html)).toContain("Audits are deleted after 30 days.");
+  });
+
+  it("a claimed audit offers no sign-up and says it stays in the account", async () => {
+    const html = await render(
+      row({
+        status: "done",
+        result: report,
+        runAt: new Date(),
+        email: null,
+        claimedAt: new Date(),
+      }),
+    );
+    expect(html).not.toContain("data-audit-signup");
+    expect(html).not.toContain("claim-audit");
+    const t = text(html);
+    expect(t).toContain(
+      "This audit is in an account now. It stays until you delete it or delete the account.",
+    );
+    expect(t).not.toContain("Audits are deleted after 30 days.");
   });
 
   it("a done audit without a report says it is not available, without blaming the answers", async () => {

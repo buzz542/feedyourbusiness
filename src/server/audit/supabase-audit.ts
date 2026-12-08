@@ -1,7 +1,7 @@
 import "server-only";
 import type { AdminClient } from "@/server/supabase/admin";
 import type { Json } from "@/types/database";
-import type { AuditRow, AuditStatus, AuditStore, CachedAnswer } from "./ports";
+import type { AuditRow, AuditStatus, AuditStore, CachedAnswer, ClaimResult } from "./ports";
 import type { AuditReport } from "./rules";
 
 /**
@@ -18,6 +18,14 @@ const must = <T>(result: { data: T; error: unknown }): T => {
 };
 
 const STATUSES: readonly string[] = ["draft", "running", "done", "failed"];
+const CLAIM_RESULTS: readonly string[] = [
+  "claimed",
+  "already_yours",
+  "taken",
+  "not_found",
+  "not_ready",
+  "limit",
+] satisfies ClaimResult[];
 
 export function createSupabaseAuditStore(db: AdminClient): AuditStore {
   return {
@@ -50,9 +58,12 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
       const data = must(
         await db
           .from("ai_audits")
-          .select("token, url, domain, email, brand, status, questions, result, run_at, created_at")
+          .select(
+            "token, url, domain, email, brand, status, questions, result, run_at, created_at, claimed_at",
+          )
           .eq("token", token)
-          .gt("delete_after", new Date().toISOString())
+          // A claimed audit has no deletion date: it lives as long as the account (PAID-FIX F1).
+          .or(`delete_after.is.null,delete_after.gt.${new Date().toISOString()}`)
           .maybeSingle(),
       );
       if (!data || !STATUSES.includes(data.status)) return null;
@@ -69,6 +80,7 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
         result: (data.result as AuditReport | null) ?? null,
         runAt: data.run_at ? new Date(data.run_at) : null,
         createdAt: new Date(data.created_at),
+        claimedAt: data.claimed_at ? new Date(data.claimed_at) : null,
       };
       return row;
     },
@@ -121,6 +133,19 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
           .select("id"),
       );
       return (rows?.length ?? 0) === 1;
+    },
+
+    async claimForAccount(token, userId, now) {
+      const result = must(
+        await db.rpc("claim_ai_audit", {
+          p_token: token,
+          p_user_id: userId,
+          p_now: now.toISOString(),
+        }),
+      );
+      if (typeof result === "string" && CLAIM_RESULTS.includes(result))
+        return result as ClaimResult;
+      throw new AuditStoreError();
     },
 
     async remove(token) {
