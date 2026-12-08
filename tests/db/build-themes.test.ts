@@ -118,10 +118,9 @@ describe("themes.kind and themes.theme_key", () => {
     for (const kind of ["ask", "wish", "pain", "opportunity", "rival_fix"])
       await expect(insert({ kind }), kind).resolves.toBeDefined();
     await insert({});
-    const row = await one<{ kind: string }>(
-      "select kind from public.themes where title = $1",
-      [`t-${seq}`],
-    );
+    const row = await one<{ kind: string }>("select kind from public.themes where title = $1", [
+      `t-${seq}`,
+    ]);
     expect(row.kind).toBe("ask");
   });
 
@@ -237,9 +236,9 @@ describe("reading themes", () => {
     await expect(asAnon(() => db.query("select 1 from public.themes"))).rejects.toThrow(
       /permission denied/,
     );
-    await expect(
-      asAlice(() => db.query("update public.themes set kind = 'wish'")),
-    ).rejects.toThrow(/permission denied/);
+    await expect(asAlice(() => db.query("update public.themes set kind = 'wish'"))).rejects.toThrow(
+      /permission denied/,
+    );
   });
 
   it("has an index for the week picker", async () => {

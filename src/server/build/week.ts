@@ -10,7 +10,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const utcDay = (date: string) => new Date(`${date}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-const addDays = (date: string, days: number) => iso(new Date(utcDay(date).getTime() + days * DAY_MS));
+const addDays = (date: string, days: number) =>
+  iso(new Date(utcDay(date).getTime() + days * DAY_MS));
 
 /** True for a real calendar date that is a Monday. */
 export function isMonday(date: string): boolean {

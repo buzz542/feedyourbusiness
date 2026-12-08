@@ -256,9 +256,7 @@ describe("the quote and handle checks", () => {
   it("checks titles too, and lets 7 shared words through", async () => {
     const { client, run } = setup(
       reply({
-        themes: [
-          themeItem({ summary: "Some say: any tool that sends polite invoice reminders." }),
-        ],
+        themes: [themeItem({ summary: "Some say: any tool that sends polite invoice reminders." })],
         opportunities: [],
       }),
     );
@@ -267,7 +265,12 @@ describe("the quote and handle checks", () => {
 
     const titled = setup(
       reply({
-        themes: [themeItem({ title: "Chase unpaid invoices automatically, said looking for something to chase unpaid invoices automatically" })],
+        themes: [
+          themeItem({
+            title:
+              "Chase unpaid invoices automatically, said looking for something to chase unpaid invoices automatically",
+          }),
+        ],
         opportunities: [],
       }),
       reply({ themes: [], opportunities: [] }),

@@ -114,7 +114,9 @@ describe("the report page", () => {
         `The audit is free. The product has a free ${TRIAL_DAYS}-day trial, then ${PRICE} a month, tax included where it applies.`,
       );
     }
-    const none = text(renderToStaticMarkup(<ReportView report={report} token={TOKEN} trialDays={0} />));
+    const none = text(
+      renderToStaticMarkup(<ReportView report={report} token={TOKEN} trialDays={0} />),
+    );
     expect(none).toContain(
       `The audit is free. The product is ${PRICE} a month, tax included where it applies.`,
     );

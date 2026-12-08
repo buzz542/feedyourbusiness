@@ -147,11 +147,12 @@ describe("the synthesize job", () => {
     const { store, run } = setup([]);
     const capped = createBuildSynthesisHandler({
       store,
-      llm: () => ({
-        callStructured: async () => {
-          throw new LlmCapError("product_monthly");
-        },
-      }) as never,
+      llm: () =>
+        ({
+          callStructured: async () => {
+            throw new LlmCapError("product_monthly");
+          },
+        }) as never,
       enabled: () => true,
     });
     expect(await capped(job(), { now: () => NOW, deadline: 0 })).toEqual({
