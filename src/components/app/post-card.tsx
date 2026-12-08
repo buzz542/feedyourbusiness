@@ -4,8 +4,6 @@ import { Highlight } from "@/components/ui/highlight";
 import { ChevronIcon, ExternalIcon, TipIcon } from "@/components/ui/icons";
 import { CATEGORY_LABELS, DISCLOSURE, REPLY_TIPS, SOURCE_LABELS } from "@/server/reply/tips";
 import type { FeedItem } from "@/server/store/feed";
-import { CustomerMark, type CardCustomerMark } from "./customer-mark";
-import type { MarkCustomer, UnmarkCustomer } from "./results-controls";
 import { PostActions, type MarkOpened, type SetPostState } from "./post-actions";
 import {
   ReplyDraft,
@@ -42,9 +40,6 @@ export function PostCard({
   draft = null,
   suggest,
   markSent,
-  customer = null,
-  markCustomer,
-  unmarkCustomer,
 }: {
   item: FeedItem;
   now: Date;
@@ -55,10 +50,6 @@ export function PostCard({
   draft?: ExistingDraft | null;
   suggest?: SuggestReply;
   markSent?: MarkReplySent;
-  /** The user's "this became a customer" mark on this card, if any. */
-  customer?: CardCustomerMark | null;
-  markCustomer?: MarkCustomer;
-  unmarkCustomer?: UnmarkCustomer;
 }) {
   const range = unitRange(item.excerpt, item.highlightStart, item.highlightEnd);
   const rival = rivalName ?? item.toolMentioned;
@@ -129,12 +120,6 @@ export function PostCard({
         existing={draft}
         suggest={suggest}
         markSent={markSent}
-      />
-      <CustomerMark
-        productPostId={item.id}
-        existing={customer}
-        mark={markCustomer}
-        unmark={unmarkCustomer}
       />
       <footer data-card-actions="">
         <PostActions

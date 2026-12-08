@@ -121,36 +121,3 @@ export async function loadResultsPage(
     })),
   };
 }
-
-export interface CardCustomer {
-  id: string;
-  revenueMinor: number | null;
-  currency: string | null;
-}
-
-/** The customer mark on each card on the page, by card id. */
-export async function loadCardCustomers(
-  db: SupabaseClient<Database>,
-  productPostIds: readonly string[],
-): Promise<Record<string, CardCustomer>> {
-  if (productPostIds.length === 0) return {};
-  const out: Record<string, CardCustomer> = {};
-  for (let i = 0; i < productPostIds.length; i += 100) {
-    const { data, error } = await db
-      .from("customer_marks")
-      .select("id, product_post_id, revenue_minor, currency")
-      .in("product_post_id", productPostIds.slice(i, i + 100));
-    if (error) {
-      console.error("[reply] customer marks read failed: ProofReadError");
-      return {};
-    }
-    for (const row of data ?? [])
-      if (row.product_post_id)
-        out[row.product_post_id] = {
-          id: row.id,
-          revenueMinor: row.revenue_minor,
-          currency: row.currency,
-        };
-  }
-  return out;
-}

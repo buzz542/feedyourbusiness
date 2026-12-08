@@ -9,12 +9,10 @@ import { loadFirstRunProgress } from "@/server/pipeline/first-run-server";
 import { loadSourceProblems } from "@/server/pipeline/source-health-server";
 import { isFeedSource, parseFeedParams, withEnabledSource } from "@/server/store/feed";
 import { loadCardDrafts } from "@/server/drafts/supabase-drafts";
-import { loadCardCustomers } from "@/server/proof/supabase-proof";
 import { loadFeed, loadReplyProduct } from "@/server/store/feed-supabase";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { collectSources, linkSources } from "@/sources/registry";
 import { markConversationOpened, markReplySent, setPostState, suggestReply } from "./actions";
-import { markCustomer, unmarkCustomer } from "../results/actions";
 
 export const metadata: Metadata = { title: "Reply" };
 export const dynamic = "force-dynamic";
@@ -77,10 +75,7 @@ export default async function ReplyPage({
   ]);
   const feed = await loadFeed(supabase, product.id, filter, now, product.threshold);
   const cardIds = feed.items.map((i) => i.id);
-  const [drafts, customers] = await Promise.all([
-    loadCardDrafts(supabase, cardIds),
-    loadCardCustomers(supabase, cardIds),
-  ]);
+  const drafts = await loadCardDrafts(supabase, cardIds);
 
   return (
     <ReplyView
@@ -101,9 +96,6 @@ export default async function ReplyPage({
       drafts={drafts}
       suggest={suggestReply}
       markSent={markReplySent}
-      customers={customers}
-      markCustomer={markCustomer}
-      unmarkCustomer={unmarkCustomer}
     />
   );
 }

@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { buildResults } from "@/server/proof/results";
-import { CustomerMark } from "./customer-mark";
 import { ResultsView } from "./results-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -86,26 +85,5 @@ describe("the Results tab", () => {
     );
     expect(empty).toContain("No tracked links yet");
     expect(empty).toContain("Revenue: none entered");
-  });
-});
-
-describe("the customer button on a card", () => {
-  it("offers the button, then shows the mark with revenue and an Undo", () => {
-    const fresh = renderToStaticMarkup(<CustomerMark productPostId="p1" mark={markNoop} />);
-    expect(fresh).toContain("This became a customer");
-    const marked = renderToStaticMarkup(
-      <CustomerMark
-        productPostId="p1"
-        existing={{ id: "m1", revenueMinor: 4900, currency: "GBP" }}
-        mark={markNoop}
-        unmark={noop}
-      />,
-    );
-    expect(marked).toContain("Marked as a customer: £49.00");
-    expect(marked).toContain("Undo");
-  });
-
-  it("renders nothing without the action", () => {
-    expect(renderToStaticMarkup(<CustomerMark productPostId="p1" />)).toBe("");
   });
 });

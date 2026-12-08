@@ -166,6 +166,20 @@ describe("PostCard", () => {
   });
 });
 
+describe("PostCard has no customer button", () => {
+  it("never offers 'This became a customer' on a Reply card (the founder, 8 Dec 2026)", () => {
+    const html = renderToStaticMarkup(
+      <PostCard
+        item={item}
+        now={NOW}
+        setState={setState}
+      />,
+    );
+    expect(html).not.toContain("This became a customer");
+    expect(html).not.toContain("data-card-customer");
+  });
+});
+
 describe("PostCard shows no author", () => {
   // A Bluesky link carries the poster's DID; the card may link to the post, never show who wrote it.
   const did = "did:plc:inventedmaker7q2x";
