@@ -358,6 +358,13 @@ describe("claiming an audit into an account (PAID-FIX F1)", () => {
     expect(kept.perQuestion).toEqual(built.perQuestion);
   });
 
+  it("answers not_ready for a report whose sources list is malformed, as claim_ai_audit does", async () => {
+    const { store, token } = await finished();
+    await store.finish(token, { brand: "A", sources: "g2.com" } as never, NOW);
+    expect(await claimAudit(store, token, USER, NOW)).toBe("not_ready");
+    expect((await store.load(token))?.ownerId).toBeNull();
+  });
+
   it("never deletes a claimed audit through the report link, and deletes an unclaimed one", async () => {
     const { store, token } = await finished();
     await store.finish(token, { brand: "A" } as never, NOW);

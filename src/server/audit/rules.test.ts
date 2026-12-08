@@ -7,7 +7,9 @@ import {
   cleanCitation,
   cleanCitations,
   fromModel,
+  HOSTNAME,
   matchesBrand,
+  MAX_HOST_CHARS,
   MAX_QUESTIONS,
   MIN_QUESTIONS,
   pageTypeOf,
@@ -76,7 +78,31 @@ describe("cited links", () => {
     "https://[::1]/x",
     "https://intranet/x",
     `https://example.com/${"a".repeat(400)}`,
+    // Hosts the database would refuse (ai_audit_report_ok): never let one reach a report.
+    "https://my_site.example.com/x",
+    "https://-x.example.com/x",
+    "https://x-.example.com/x",
+    "https://exam%5Fple.com/x",
+    `https://${"a".repeat(70)}.example.com/x`,
+    "https://www.com/x",
   ])("drops %s", (raw) => expect(cleanCitation(raw)).toBeNull());
+
+  it("keeps only hosts, and the sites they reduce to, that the database accepts", () => {
+    for (const ok of [
+      "https://site1.example/a",
+      "https://www.g2.com/x",
+      "https://sub-domain.zapier.com/blog/",
+      `https://${"a".repeat(63)}.example.com/`,
+      "https://xn--bcher-kva.example/",
+    ]) {
+      const url = cleanCitation(ok);
+      expect(url, ok).not.toBeNull();
+      const host = new URL(url!).hostname;
+      expect(HOSTNAME.test(host)).toBe(true);
+      expect(HOSTNAME.test(host.replace(/^www\./, ""))).toBe(true);
+    }
+    expect(MAX_HOST_CHARS).toBe(253);
+  });
 
   it("dedupes and caps the list", () => {
     const urls = Array.from({ length: 40 }, (_, i) => `https://example.com/p${i}`);

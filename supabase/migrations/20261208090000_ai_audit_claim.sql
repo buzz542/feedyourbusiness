@@ -4,13 +4,17 @@
 --   (a) linking a finished audit to the account of the user who signs up from its report;
 --   (b) storing, per question, the cited sites and their page type.
 --
--- Retention of a claimed audit, approved by the founder 8 Dec 2026 (docs/PLAN.md 6.9):
+-- Retention of a claimed audit (docs/PLAN.md 6.9):
+--   Approved by the founder 8 Dec 2026:
 --   P1. A claimed audit has no expiry: it lives until its owner deletes it or the account
 --       (on delete cascade from auth.users).
 --   P2. At most 20 claimed audits per account.
 --   P3. The visitor's email and IP hash are cleared at claim.
+--   Recommended and applied after the founder's "Okay make those changes" reply to the
+--   recommendation; the founder confirms it when reviewing this SQL:
 --   P4. Domains only: claim_ai_audit empties each `urls` list in the report's global `sources`,
 --       so a claimed audit keeps cited domains and no page path; the retention check holds it.
+--       A report whose sources list is malformed is answered 'not_ready'.
 -- Reasons: the claimed audit is the account's own record of its site and questions, which the
 -- weekly check (F2) compares against, so a fixed expiry would erase that baseline; the email typed
 -- into the audit may not be the account holder's, so it is not kept; the report keeps no answer
@@ -139,7 +143,7 @@ begin
   end if;
   -- One claim at a time per account, so parallel claims cannot pass the limit of 20.
   perform pg_advisory_xact_lock(hashtext('ai_audit_claim:' || p_user_id::text));
-  select a.id, a.owner_id, a.status, a.delete_after into v_audit
+  select a.id, a.owner_id, a.status, a.delete_after, a.result into v_audit
     from public.ai_audits a
    where a.token = p_token
      for update;
@@ -155,6 +159,14 @@ begin
   if v_audit.status <> 'done' then
     return 'not_ready';
   end if;
+  -- A sources list that is there but is not a list of objects cannot be reduced to domains below,
+  -- so it is not ready to keep (a clean answer, not a retention check violation).
+  if jsonb_typeof(v_audit.result -> 'sources') is not null
+     and (jsonb_typeof(v_audit.result -> 'sources') <> 'array'
+          or exists (select 1 from jsonb_array_elements(v_audit.result -> 'sources') as e(s)
+                      where jsonb_typeof(s) <> 'object')) then
+    return 'not_ready';
+  end if;
   select count(*) into v_count from public.ai_audits where owner_id = p_user_id;
   if v_count >= 20 then
     return 'limit';
@@ -165,14 +177,14 @@ begin
          delete_after = null,
          email = null,
          ip_hash = null,
-         -- Cited domains only (founder, 8 Dec 2026): each global source keeps its domain, count
-         -- and whether it is the user's site, and loses its page links.
+         -- Cited domains only (P4: recommended and applied after the founder's "Okay make those
+         -- changes" reply to the recommendation; founder to confirm when reviewing this SQL): each
+         -- global source keeps its domain, count and whether it is the user's site, and loses its
+         -- page links.
          result = case
            when jsonb_typeof(result -> 'sources') = 'array' then jsonb_set(
              result, '{sources}',
-             coalesce((select jsonb_agg(case when jsonb_typeof(s) = 'object'
-                                             then s || '{"urls": []}'::jsonb else s end
-                                        order by i)
+             coalesce((select jsonb_agg(s || '{"urls": []}'::jsonb order by i)
                          from jsonb_array_elements(result -> 'sources') with ordinality as e(s, i)),
                       '[]'::jsonb))
            else result

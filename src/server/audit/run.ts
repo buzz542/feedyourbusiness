@@ -139,8 +139,9 @@ export async function runAudit(deps: RunDeps, token: string): Promise<RunOutcome
     const items = row.questions.map((question, i) => {
       const hit: CachedAnswer | undefined = cached.get(hashes[i]!);
       const got = fresh.get(i);
+      // A cached answer is cleaned again: rows written before a tighter rule may hold a link it drops.
       const answer: AnsweredQuestion | null = hit
-        ? hit
+        ? { ...hit, citations: cleanCitations(hit.citations) }
         : got && brandsById.has(i)
           ? { brands: brandsById.get(i) ?? [], citations: got.citations, askedAt: now }
           : null;

@@ -89,6 +89,14 @@ export class MemoryAuditStore implements AuditStore {
     if (owner === userId) return "already_yours";
     if (owner) return "taken";
     if (row.status !== "done") return "not_ready";
+    // As claim_ai_audit: a sources list that is there but malformed is not ready to keep.
+    const sources = (row.result as { sources?: unknown } | null)?.sources;
+    if (
+      sources !== undefined &&
+      (!Array.isArray(sources) ||
+        sources.some((s) => typeof s !== "object" || s === null || Array.isArray(s)))
+    )
+      return "not_ready";
     if ([...this.owners.values()].filter((o) => o === userId).length >= CLAIMED_AUDITS_PER_ACCOUNT)
       return "limit";
     this.owners.set(token, userId);

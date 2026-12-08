@@ -792,8 +792,9 @@ alter table public.removal_requests
 ### 6.9 F1 `ai_audit_claim` (the free audit, claimed into an account)
 
 Migration `20261208090000_ai_audit_claim.sql`, tested in `tests/db/ai-audit-claim.test.ts`; not applied to any
-project. The founder approved all of it on 8 Dec 2026; it still waits for the usual review, the development
-project and the founder's yes for production (section 0, item 7).
+project. The founder approved (a), (b) and P1 to P3 on 8 Dec 2026; P4 waits for the founder's confirmation
+when reviewing the SQL. It also waits for the usual review, the development project and the founder's yes for
+production (section 0, item 7).
 
 **Approved by the founder** (in principle, 8 Dec 2026; `docs/PAID-FIX.md` section 4):
 
@@ -810,8 +811,8 @@ p_user_id, p_now)` (service role only), which the server calls for the signed-in
   text and no path has a place to go. `citedWhereNotNamed` computes the sites cited in answers that did not
   name the user, for the action list (F3).
 
-**Retention of a claimed audit, approved by the founder 8 Dec 2026** ("Okay make those changes", in reply to
-the review summary and recommendation):
+**Retention of a claimed audit.** P1 to P3 approved by the founder 8 Dec 2026 ("Okay make those changes", in
+reply to the review summary and recommendation):
 
 - P1. No expiry for a claimed audit: it lives until its owner deletes it or deletes the account (cascade).
   Reason: it is the account's own record of its site and questions, which the weekly check (F2) compares
@@ -819,10 +820,16 @@ the review summary and recommendation):
 - P2. At most 20 claimed audits per account, to bound what one account keeps.
 - P3. The visitor's email and IP hash are cleared at the claim, because the email typed into the audit may not
   be the account holder's.
+
+P4, recommended and applied after the founder's "Okay make those changes" reply to the recommendation
+("I'd lean towards keeping domains only unless the action list needs the full links"); the founder confirms it
+when reviewing the SQL:
+
 - P4. Domains only: at the claim, `claim_ai_audit` empties each `urls` list in the report's global `sources`,
   so a claimed audit keeps cited domains (with their answer counts and page types) and no page path. The
   retention check refuses a claimed row whose report holds a path. An unclaimed audit keeps its cited links for
-  its 30 days, as before.
+  its 30 days, as before. A report whose `sources` list is there but is not a list of objects is answered
+  `not_ready`, so the claim never ends in a raw constraint error.
 
 **Future decision, not built:** F3's action list may later want the full cited links for a claimed audit. That
 needs the founder's yes and a new migration; until then a claimed audit holds domains only.
@@ -835,7 +842,9 @@ the session). No API role inserts or updates; `anon` gets nothing. The read is `
 
 **The report link stays public.** A claimed audit's report link still opens the report for anyone who holds
 it, as before the claim (the page says so). The server deletes by token only an unclaimed audit
-(`owner_id is null`), so the link can never delete a claimed one.
+(`owner_id is null`), so the link can never delete a claimed one. The link is also how an audit is claimed:
+anyone who holds it and signs up can claim the audit first, for example a colleague the link was forwarded to,
+and after that the visitor who ran it can no longer delete it. The privacy notice says so.
 
 **Sign-up.** Sign-up from the report carries `next=/app/claim-audit/<token>`, an app path kept by
 `safeNextPath` through the sign-up code, sign-in and the terms step (which returns to a safe `next`; it and the
@@ -1539,9 +1548,11 @@ posts), `ropa.md`, `processors.md`, `breach-plan.md`.
 ### 12.9a The free AI audit, anonymous and claimed
 
 Anonymous audits keep the site address, the email, an IP hash, the questions and the report for 30 days.
-Claimed audits (section 6.9, approved by the founder 8 Dec 2026): linked to the account, kept until the owner
-deletes them or the account, at most 20 an account, with the email and IP hash cleared and the cited links
-reduced to domains at the claim; per question, the cited sites and their page type. The report link still opens a claimed report for
+Claimed audits (section 6.9): linked to the account, kept until the owner deletes them or the account, at most
+20 an account, with the email and IP hash cleared at the claim (approved by the founder 8 Dec 2026); per
+question, the cited sites and their page type (approved). The cited links are reduced to domains at the claim
+(P4, recommended and applied after the founder's "Okay make those changes" reply; the founder confirms it when
+reviewing the SQL). Anyone who holds the report link can claim the audit first. The report link still opens a claimed report for
 anyone who holds it; only the owner can delete it. No answer text is ever stored, and cited pages are never
 opened. The privacy notice says both states.
 

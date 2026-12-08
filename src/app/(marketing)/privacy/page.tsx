@@ -110,10 +110,12 @@ export default function Page() {
           delete the audit or your account. When you add it, we delete the email address and the
           hashed connection details the audit was run with, and the links to the pages each answer
           cited, keeping only the site names. Anyone who has the report link can still open the
-          report, but only you can delete it once it is in your account. We never keep the answers
-          themselves, and we never open the pages they cite. To avoid paying twice for the same
-          question, we keep the brand names and links an answer gave, with no link to you, for 7
-          days, even if you delete your report.
+          report, but only you can delete it once it is in your account. Anyone who has the link can
+          also add the audit to their own account first, for example a colleague you forwarded it
+          to, and after that you can no longer delete it. We never keep the answers themselves, and
+          we never open the pages they cite. To avoid paying twice for the same question, we keep
+          the brand names and links an answer gave, with no link to you, for 7 days, even if you
+          delete your report.
         </p>
         <p>
           If you make a tracked link, we count its clicks by day and do not store anything about the

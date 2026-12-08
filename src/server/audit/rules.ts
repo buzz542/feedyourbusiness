@@ -64,6 +64,15 @@ export function fromModel(raw: readonly string[]): string[] {
 // ----------------------------------------------------------------------------------- citations
 
 const TLD = /\.([a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
+/**
+ * A host name as the database accepts it in a report (`ai_audit_report_ok` in
+ * supabase/migrations/20261208090000_ai_audit_claim.sql uses this exact pattern): two or more
+ * labels of letters, digits and inner hyphens, each 1 to 63 characters. A test compares the two.
+ */
+export const HOSTNAME =
+  /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$/;
+export const MAX_HOST_CHARS = 253;
+const hostOk = (host: string) => host.length <= MAX_HOST_CHARS && HOSTNAME.test(host);
 const MAX_URL_CHARS = 300;
 const PROFILE_PATH = /^\/(in|u|user|users|profile|people|pub|@[^/]*)(\/|$)/i;
 
@@ -82,6 +91,9 @@ export function cleanCitation(raw: string): string | null {
   // The last label must be letters, so an address (v4 or v6) never passes. Nothing here is ever
   // fetched, so a name like "host.internal" is only text; it cannot reach anything.
   if (host === "localhost" || !TLD.test(host)) return null;
+  // The host and the site it is shown as (siteOf) must both be names the database accepts, or
+  // saving the report would fail after the run was paid for.
+  if (!hostOk(host) || !hostOk(host.replace(/^www\./, ""))) return null;
   // A link into a person's profile would keep a handle: show the site, not the person.
   if (PROFILE_PATH.test(url.pathname)) return null;
   url.username = "";

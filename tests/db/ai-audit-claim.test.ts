@@ -1,6 +1,11 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildReport } from "../../src/server/audit/rules";
+import {
+  buildReport,
+  cleanCitations,
+  HOSTNAME,
+  MAX_HOST_CHARS,
+} from "../../src/server/audit/rules";
 import { createDb, withRole } from "./harness";
 
 /**
@@ -140,6 +145,20 @@ describe("claim_ai_audit", () => {
     expect(JSON.stringify(after.result)).not.toMatch(/https?:|\/x/);
     expect(after.result.perQuestion).toEqual([QUESTION]);
     expect(after.result.brand).toBe("Ledgerly");
+  });
+
+  it("answers not_ready, never a raw violation, for a report whose sources list is malformed", async () => {
+    for (const sources of ["g2.com", { urls: ["https://g2.com/x"] }, [["https://g2.com/x"]]]) {
+      const token = await audit();
+      await asService(() =>
+        db.query("update public.ai_audits set result = $2 where token = $1", [
+          token,
+          JSON.stringify({ ...report([QUESTION]), sources }),
+        ]),
+      );
+      expect(await claim(token, ALICE), JSON.stringify(sources)).toBe("not_ready");
+      expect((await row(token)).owner_id).toBeNull();
+    }
   });
 
   it("claims a report that has no sources list, leaving it as it was", async () => {
@@ -441,6 +460,63 @@ describe("the report's per-question shape", () => {
       await expect(save([bad]), JSON.stringify(bad).slice(0, 80)).rejects.toThrow(
         /check constraint/,
       );
+  });
+
+  it("saves any report the app can build: hosts the database would refuse never reach it", async () => {
+    const raw = [
+      "https://my_site.example.com/a",
+      "https://-x.example.com/a",
+      "https://exam%5Fple.com/a",
+      `https://${"a".repeat(70)}.example.com/a`,
+      "https://www.com/a",
+      "https://site1.example/a",
+      "https://www.site2.example/b",
+      "https://g2.com/reviews/x",
+    ];
+    const citations = cleanCitations(raw);
+    const built = buildReport({
+      engine: "test-engine",
+      brand: "Ledgerly",
+      domain: "site99.example",
+      items: QUESTIONS.map((question) => ({
+        question,
+        answer: { brands: ["Xero"], citations, askedAt: new Date(NOW) },
+      })),
+    });
+    expect(built.sources.map((s) => s.domain).sort()).toEqual([
+      "g2.com",
+      "site1.example",
+      "site2.example",
+    ]);
+    const token = await audit();
+    await expect(
+      asService(() =>
+        db.query("update public.ai_audits set result = $2 where token = $1", [
+          token,
+          JSON.stringify(built),
+        ]),
+      ),
+    ).resolves.toBeDefined();
+    // Each refused host, written straight into a per-question entry, is what the check stops.
+    for (const domain of ["my_site.example.com", "-x.example.com", "exam_ple.com", "com"])
+      await expect(
+        save([{ ...QUESTION, sources: [{ domain, type: "other" }] }]),
+        domain,
+      ).rejects.toThrow(/check constraint/);
+    await expect(
+      save([
+        { ...QUESTION, sources: [{ domain: `${"a".repeat(70)}.example.com`, type: "other" }] },
+      ]),
+    ).rejects.toThrow(/check constraint/);
+  });
+
+  it("uses the app's own host rule, word for word", async () => {
+    const sql = (await import("node:fs")).readFileSync(
+      "supabase/migrations/20261208090000_ai_audit_claim.sql",
+      "utf8",
+    );
+    expect(sql).toContain(`(s ->> 'domain') !~ '${HOSTNAME.source}'`);
+    expect(sql).toContain(`char_length(s ->> 'domain') > ${MAX_HOST_CHARS} then false`);
   });
 
   it("refuses more per-question entries than an audit can have questions", async () => {

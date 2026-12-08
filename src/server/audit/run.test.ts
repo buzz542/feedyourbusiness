@@ -151,6 +151,22 @@ describe("running an audit", () => {
     expect((await first.store.load(second.token))!.result!.runDate).toBe("2026-12-06");
   });
 
+  it("drops a cached link whose host the database would refuse, written before that rule", async () => {
+    const store = new MemoryAuditStore();
+    for (const q of QUESTIONS)
+      store.cache.set(`test-engine:${questionHash(q)}`, {
+        engine: "test-engine",
+        brands: ["Xero"],
+        citations: ["https://my_site.example.com/a", "https://example.org/guide"],
+        askedAt: NOW,
+      });
+    const { deps, token } = await setup({ store });
+    expect(await runAudit(deps, token)).toBe("done");
+    const report = (await store.load(token))!.result!;
+    expect(report.sources.map((s) => s.domain)).toEqual(["example.org"]);
+    expect(report.perQuestion[0]!.sources.map((s) => s.domain)).toEqual(["example.org"]);
+  });
+
   it("asks again once the cache is older than 7 days", async () => {
     const first = await setup();
     await runAudit(first.deps, first.token);
