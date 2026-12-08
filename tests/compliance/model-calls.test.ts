@@ -115,8 +115,14 @@ describe("D8: reply text comes only from the checked drafter", () => {
 
   it("checks every drafted reply with checkDraft and never drafts Hacker News", () => {
     const drafter = source.find((f) => f.file === REPLY_MODULE)!.text;
-    expect(drafter).toMatch(/parseSchema:\s*checked/);
+    // Every answer is checked in code before it is stored: rules, then the quote check. A failed
+    // answer is asked again (MAX_RULE_TRIES), and nothing is inserted until one passes.
     expect(drafter).toMatch(/checkDraft\(parts, platform/);
+    expect(drafter).toMatch(/quotes\(assemble\(parts\), card\.excerpt, 7\)/);
+    expect(drafter).toMatch(/MAX_RULE_TRIES/);
+    expect(drafter.indexOf("rulesBroken(answer)")).toBeLessThan(
+      drafter.indexOf("deps.store.insert("),
+    );
     expect(drafter).toMatch(/if \(!canDraft\(card\.source\)\) return \{ kind: "write_yourself" \}/);
     expect(canDraft("hackernews")).toBe(false);
   });
