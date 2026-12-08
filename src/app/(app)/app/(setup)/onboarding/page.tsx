@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button, buttonClass } from "@/components/ui/button";
+import { loadOwnedAudits } from "@/server/audit/owned";
 import { requireAppUser } from "@/server/auth/session";
+import { onboardingStart } from "@/server/onboarding/from-audit";
 import { loadOnboardingView } from "@/server/onboarding/wiring";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { confirmAction } from "./actions";
@@ -22,11 +24,28 @@ export default async function OnboardingPage({
   searchParams: Promise<{ again?: string }>;
 }) {
   const user = await requireAppUser("/app/onboarding");
-  const view = await loadOnboardingView(await createSupabaseServerClient(), user.id);
+  const client = await createSupabaseServerClient();
+  const view = await loadOnboardingView(client, user.id);
+  // One product per account: a confirmed one goes to the app, never a second setup.
   if (view && view.product.status !== "draft") redirect("/app");
   const again = (await searchParams).again === "1";
+  // A claimed audit already named the site: never ask for it again. A failed read is no audit.
+  const audits = view && view.terms.length > 0 ? [] : await loadOwnedAudits(client).catch(() => []);
+  const start = onboardingStart(view, audits, again);
 
-  if (!view || view.terms.length === 0 || again) {
+  if (start.kind === "auto") {
+    return (
+      <>
+        <h1 className="font-serif text-3xl tracking-tight">Set up your product</h1>
+        <p className="mt-4 max-w-prose text-muted">
+          {`We are reading ${start.domain}, the site from your audit: what it does, who it's for, its competitors and what people write when they need it. You check it before anything is collected.`}
+        </p>
+        <PasteForm auto={{ url: start.url, domain: start.domain }} />
+      </>
+    );
+  }
+
+  if (start.kind === "paste" || !view) {
     return (
       <>
         <h1 className="font-serif text-3xl tracking-tight">Set up your product</h1>
@@ -34,7 +53,7 @@ export default async function OnboardingPage({
           Paste your website and we read it: what it does, who it&apos;s for, its competitors and
           what people write when they need it. You check it before anything is collected.
         </p>
-        <PasteForm initial={again ? (view?.product.url ?? "") : ""} />
+        <PasteForm initial={start.kind === "paste" ? start.initial : ""} />
       </>
     );
   }
