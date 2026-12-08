@@ -14,6 +14,9 @@ import type { DraftResult } from "./drafter";
 /** A draft may take up to 45 seconds (drafter.ts); this leaves room for the write after it. */
 export const MIN_DRAFT_MS = 50_000;
 
+/** A waiting draft job comes back after this, so the runner never claims it again at once. */
+const WAIT_MS = 5 * 60_000;
+
 export interface DraftCardRef {
   id: string;
   source: string;
@@ -51,7 +54,7 @@ export function createDraftJobHandler(deps: {
     if (typeof productPostId !== "string")
       return { status: "done", payload: { result: "invalid" } };
     if (ctx.deadline - ctx.now().getTime() < MIN_DRAFT_MS)
-      return { status: "waiting", runAfter: ctx.now() };
+      return { status: "waiting", runAfter: new Date(ctx.now().getTime() + WAIT_MS) };
     const result = await deps.draft(productPostId);
     return {
       status: "done",

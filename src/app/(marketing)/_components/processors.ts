@@ -30,7 +30,7 @@ export const PROCESSORS: readonly Processor[] = [
   {
     name: "Anthropic",
     purpose:
-      "drafting your product profile, labeling posts, writing buyer questions, answering them with web search and reading brand names for the free AI audit and, when you ask for one, suggesting a reply to a post",
+      "drafting your product profile, labeling posts, writing buyer questions, answering them with web search and reading brand names for the free AI audit and suggesting a reply to each Reddit, X and Bluesky post we find for you",
     where: "United States",
     transfer: "the UK international data transfer addendum",
     hosts: ["api.anthropic.com"],

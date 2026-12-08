@@ -76,6 +76,11 @@ describe("isDue", () => {
     expect(at(8)).toBe(true);
   });
 
+  it("is due when the last run is a few minutes short of 7 days (the stage times drift)", () => {
+    const short = new Date(NOW.getTime() - 7 * DAY + 5 * 60_000);
+    expect(isDue(candidate({ lastRunAt: short }), NOW)).toBe(true);
+  });
+
   it("counts an attempt that failed as the week's try: due again 7 days after it, not before", () => {
     const failed = (days: number) =>
       candidate({

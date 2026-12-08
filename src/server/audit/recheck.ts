@@ -36,6 +36,7 @@ import { buildReport } from "./rules";
 export const RECHECK_AFTER_DAYS = 7;
 /** After two failed attempts in a row, the next try waits this long. */
 export const FAILURE_COOLDOWN_DAYS = 28;
+const DUE_SLACK_MS = 12 * 3_600_000;
 /** The batch holds its spend this long: batches end within 24 hours, with room for a late tick. */
 const LEASE_SECONDS = 3 * 86_400;
 const DAY_MS = 86_400_000;
@@ -173,7 +174,9 @@ export function isDue(c: RecheckCandidate, now: Date): boolean {
   );
   if (last === -Infinity) return true;
   const waitDays = c.failedStreak >= 2 ? FAILURE_COOLDOWN_DAYS : RECHECK_AFTER_DAYS;
-  return now.getTime() - last >= waitDays * DAY_MS;
+  // 12 hours of slack: the stage that records a run's time drifts by minutes from week to week,
+  // and a run a few minutes short of 7 days would otherwise wait another whole day.
+  return now.getTime() - last >= waitDays * DAY_MS - DUE_SLACK_MS;
 }
 
 async function enqueueDue(deps: RecheckDeps, summary: RecheckSummary): Promise<void> {

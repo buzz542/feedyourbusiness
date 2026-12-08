@@ -111,7 +111,8 @@ describe("createDraftJobHandler", () => {
       job(),
       ctx({ deadline: NOW.getTime() + MIN_DRAFT_MS - 1 }),
     );
-    expect(result).toEqual({ status: "waiting", runAfter: NOW });
+    // Back in 5 minutes, never "now": the runner would claim it again at once and spin.
+    expect(result).toEqual({ status: "waiting", runAfter: new Date(NOW.getTime() + 5 * 60_000) });
     expect(draft).not.toHaveBeenCalled();
   });
 

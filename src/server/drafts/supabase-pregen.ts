@@ -8,6 +8,13 @@ import type { DraftCardRef } from "./pregenerate";
  * a job (there is no signed-in user). Hidden cards are skipped; Hacker News is never drafted.
  * Returns ids and sources only.
  */
+/**
+ * Only the most relevant cards of a run are written ahead of time (code review, 8 Dec 2026): a
+ * suggestion costs about half a cent, and a first run can store hundreds of cards. The rest are
+ * written when the user asks, from the same cap and budget.
+ */
+export const MAX_PREGENERATED_PER_RUN = 12;
+
 export async function newDraftableCards(
   admin: AdminClient,
   productId: string,
@@ -20,7 +27,8 @@ export async function newDraftableCards(
     .gte("created_at", since.toISOString())
     .in("source", [...DRAFTABLE_SOURCES])
     .neq("state", "hidden")
-    .limit(500);
+    .order("relevance", { ascending: false, nullsFirst: false })
+    .limit(MAX_PREGENERATED_PER_RUN);
   if (error) throw new Error("DraftQueueReadError");
   return (data ?? []).map((row) => ({ id: row.id, source: row.source }));
 }
