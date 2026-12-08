@@ -20,7 +20,7 @@ interface ViewLike {
 
 /** The site of a claimed audit, when the onboarding read can take it as it is. */
 export function auditSite(url: string): string | null {
-  if (!url.startsWith("https://")) return null;
+  if (!URL.canParse(url) || new URL(url).protocol !== "https:") return null;
   const input = classifyInput(url);
   return input.kind === "url" ? url : null;
 }
