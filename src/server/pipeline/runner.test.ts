@@ -992,7 +992,7 @@ describe("the collect job hands stored cards to the drafts queue (8 Dec 2026)", 
   }
 
   it("calls the hook for the product when a batch stored posts, and not when none were stored", async () => {
-    const drafts = vi.fn(async (_productId: string, _now: Date) => 2);
+    const drafts = vi.fn<(productId: string, now: Date) => Promise<number>>(async () => 2);
     await runOnce(2, drafts);
     expect(drafts).toHaveBeenCalledTimes(1);
     expect(drafts.mock.calls[0]?.[0]).toBe("p1");

@@ -137,7 +137,7 @@ describe("createDraftQueue", () => {
 
   it("queues the cards stored in the last day, for the product", async () => {
     const store = new FakeJobStore();
-    const cards = vi.fn(async (_productId: string, _since: Date) => [
+    const cards = vi.fn(async () => [
       { id: "card-1", source: "reddit" },
       { id: "card-2", source: "hackernews" },
     ]);
