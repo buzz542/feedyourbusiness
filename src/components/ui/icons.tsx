@@ -146,3 +146,18 @@ export const TipIcon = (p: IconProps) => (
     <path d="M6 12.5h4M6.5 14.5h3M8 1.75a4.25 4.25 0 0 0-2.5 7.7c.4.3.6.7.6 1.2v.35h3.8v-.35c0-.5.2-.9.6-1.2A4.25 4.25 0 0 0 8 1.75z" />
   </Icon>
 );
+
+/** A speech bubble: finding the people asking. */
+export const FindClientsIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" />
+  </Icon>
+);
+
+/** A magnifier over a mark: being found. */
+export const GetFoundIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="7" cy="7" r="4.25" />
+    <path d="M10.25 10.25l3.25 3.25M5.5 7l1 1 2-2" />
+  </Icon>
+);

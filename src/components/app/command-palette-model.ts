@@ -28,6 +28,13 @@ export const COMMANDS: readonly Command[] = [
     group: "Views",
   })),
   {
+    id: "get-found",
+    label: "Get found",
+    keywords: "audit ai assistants seo search cited sites",
+    href: "/app/get-found",
+    group: "Go to",
+  },
+  {
     id: "rivals",
     label: "Rivals",
     keywords: "competitors switching",

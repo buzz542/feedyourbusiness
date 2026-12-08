@@ -8,15 +8,16 @@ import type { ViewCounts } from "@/lib/feed-views";
 import { AccountMenu } from "./account-menu";
 import { CommandPalette, PaletteTrigger } from "./command-palette";
 import { FeedCountsProvider } from "./feed-counts";
-import { ViewNav } from "./view-nav";
+import { AccountNavFromPath, SectionRow, ViewNav } from "./view-nav";
 
 /**
- * The app frame (docs/PLAN.md 9.5). Wide screens (1024px and up): a fixed side panel with the
- * wordmark, the product, Today, All, Saved, Replied, Hidden, Product and Settings, and the account, with
- * the page in the main column. Narrow screens (iPad portrait and phones): a top bar with a Menu
- * button that opens a navigation drawer (every view, Product, Settings and the account), one
- * column, and a tab bar of the five views at the bottom, so they stay one tap away. Go to, or Cmd/Ctrl+K,
- * opens the command palette on every screen.
+ * The app frame (docs/PLAN.md 9.5, two tabs since the founder's 8 Dec 2026 change). Wide screens
+ * (1024px and up): a fixed side panel with the wordmark, the product, the two tabs (Find clients,
+ * with its views, Rivals and Results under it, and Get found), then the account area (Product,
+ * Settings, the account), with the page in the main column. Narrow screens (iPad portrait and
+ * phones): a top bar with a Menu button that opens a navigation drawer with the same, a row of Find
+ * clients' pages while you are in it, and a tab bar of the two tabs at the bottom. Go to, or
+ * Cmd/Ctrl+K, opens the command palette on every screen.
  */
 export function AppFrame({
   productName,
@@ -53,6 +54,7 @@ export function AppFrame({
           </div>
           <ViewNav variant="panel" className="flex-1 overflow-y-auto px-3" />
           <div className="px-5 py-4">
+            <AccountNavFromPath className="-mx-3 mb-3" />
             <AccountMenu email={email} variant="inline" />
             <p className="mt-3 text-xs text-muted">
               Press{" "}
@@ -95,11 +97,13 @@ export function AppFrame({
                 ) : null}
                 <ViewNav variant="panel" />
                 <div className="border-t border-rule pt-4">
+                  <AccountNavFromPath className="-mx-3 mb-3" />
                   <AccountMenu email={email} variant="inline" />
                 </div>
               </Sheet>
             </div>
           </header>
+          <SectionRow />
           <main id="main" className="flex-1 px-4 pt-6 pb-10 sm:px-6 lg:px-10 lg:pt-8">
             <div className="mx-auto w-full max-w-3xl">{children}</div>
           </main>
