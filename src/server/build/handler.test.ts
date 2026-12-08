@@ -109,8 +109,10 @@ describe("the synthesize job", () => {
       answer("invoice-reminders", ["p1", "p2", "p3"]),
     ]);
     await run(job({ week: "2026-11-30" }));
-    // The posts of the week of Nov 30 are the one older post only.
-    expect(store.saved.get("prod-1:2026-11-30")).toEqual([]);
+    // The posts of the week of Nov 30 are the one older post only: p1 counts, p2 was never sent.
+    expect(store.saved.get("prod-1:2026-11-30")).toEqual([
+      expect.objectContaining({ themeKey: "invoice-reminders", count: 1 }),
+    ]);
     store.saved.set("prod-1:2026-11-30", [
       {
         kind: "ask",

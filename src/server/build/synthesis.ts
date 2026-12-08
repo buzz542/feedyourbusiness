@@ -195,7 +195,7 @@ export async function synthesizeBuild(llm: Llm, input: BuildInput): Promise<Buil
     })),
     last_week: input.previous.map((t) => ({ theme_key: t.themeKey, kind: t.kind, count: t.count })),
   };
-  const ask = (again: boolean) =>
+  const ask = async (again: boolean): Promise<LooseAnswer> =>
     llm.callStructured({
       task: "synthesize",
       productId: input.productId,
@@ -210,7 +210,8 @@ export async function synthesizeBuild(llm: Llm, input: BuildInput): Promise<Buil
           : payload,
       ),
       schema: BuildSynthesis,
-      parseSchema: Loose,
+      // The answer is read loosely and checked item by item below, so the parsed type is Loose's.
+      parseSchema: Loose as unknown as z.ZodType<z.infer<typeof BuildSynthesis>>,
       maxTokens: 4_000,
       // Four calls a day at most: the weekly run, its one regeneration, and one retry of each.
       dailyCallLimit: 4,
@@ -225,7 +226,7 @@ export async function synthesizeBuild(llm: Llm, input: BuildInput): Promise<Buil
   }
   const dropped = checked.filter((c) => !c.ok && c.reason === "copied").length;
 
-  const last = new Map(
+  const last = new Map<string, number>(
     input.previous.map((t) => [`${group(t.kind)}:${t.themeKey}`, t.count] as const),
   );
   const keys = new Set<string>();
