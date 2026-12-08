@@ -71,6 +71,11 @@ const Parts = z.object({ help: z.string(), product_line: z.string() });
 const startOfUtcDay = (d: Date) =>
   new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
+/** Tries for a draft that passes every rule: the first, then two more with the failed rule names. */
+export const MAX_RULE_TRIES = 3;
+/** Below this much of the deadline left, another model call is not started. */
+const MIN_LEFT_MS = 10_000;
+
 export function createReplyDrafter(deps: {
   llm: Llm;
   store: DrafterStore;
@@ -85,6 +90,7 @@ export function createReplyDrafter(deps: {
     if (!canDraft(card.source)) return { kind: "write_yourself" };
     const platform = card.source;
     const now = deps.clock.now();
+    const started = now.getTime();
 
     if ((await deps.store.draftsToday(card.productId, platform, startOfUtcDay(now))) >= deps.cap)
       return { kind: "cap", cap: deps.cap };
@@ -98,17 +104,19 @@ export function createReplyDrafter(deps: {
       card.productId,
       new Date(now.getTime() - RECENT_DAYS * 86_400_000),
     );
-    const checked = Parts.superRefine((parts, ctx) => {
-      for (const problem of checkDraft(parts, platform, card.product.name))
-        ctx.addIssue({ code: "custom", message: problem });
-      // A suggestion that repeats the post's own words would keep a stranger's words past the
-      // 7 days a post is kept, in a sent draft.
-      if (quotes(assemble(parts), card.excerpt, 7))
-        ctx.addIssue({ code: "custom", message: "quotes_post" });
-    });
 
-    const ask = (previousTooSimilar?: string) =>
-      deps.llm.callStructured({
+    /** Every rule the answer breaks, by name. A suggestion that repeats the post's own words would
+     * keep a stranger's words past the 7 days a post is kept, in a sent draft. */
+    const rulesBroken = (parts: DraftParts): string[] => {
+      const problems: string[] = [...checkDraft(parts, platform, card.product.name)];
+      if (quotes(assemble(parts), card.excerpt, 7)) problems.push("quotes_post");
+      return problems;
+    };
+
+    const ask = (input: { previousTooSimilar?: string; rulesFailed?: readonly string[] }) => {
+      const left = DEADLINE_MS - (deps.clock.now().getTime() - started);
+      if (left < MIN_LEFT_MS) throw new LlmUnavailableError();
+      return deps.llm.callStructured({
         task: "reply",
         productId: card.productId,
         model: REPLY_MODEL,
@@ -121,27 +129,51 @@ export function createReplyDrafter(deps: {
           post: card.excerpt,
           product: card.product,
           recentOpenings: recent.slice(0, MAX_OPENINGS).map(openingOf),
-          previousTooSimilar,
+          previousTooSimilar: input.previousTooSimilar,
+          rulesFailed: input.rulesFailed,
         }),
         schema: Parts,
-        parseSchema: checked as z.ZodType<DraftParts>,
         maxTokens: MAX_TOKENS,
-        // Two tries per draft, three platforms: a hard stop on what one product can spend a day.
-        dailyCallLimit: deps.cap * 3 * 2,
-        deadlineMs: DEADLINE_MS,
+        deadlineMs: left,
+        // Three drafts a day per platform's cap, each at most MAX_RULE_TRIES tries plus a second
+        // draft for different wording: a hard stop on what one product can spend a day.
+        dailyCallLimit: deps.cap * 3 * MAX_RULE_TRIES * 2,
       });
+    };
 
-    let text: string;
+    /** One draft that passes every rule, or null after MAX_RULE_TRIES. Logs rule counts only. */
+    const produce = async (previousTooSimilar?: string): Promise<string | null> => {
+      const tally = new Map<string, number>();
+      let rulesFailed: readonly string[] | undefined;
+      let passed: string | null = null;
+      for (let attempt = 0; attempt < MAX_RULE_TRIES && passed === null; attempt++) {
+        const answer = await ask({ previousTooSimilar, rulesFailed });
+        const problems = rulesBroken(answer);
+        if (problems.length === 0) passed = assemble(answer);
+        for (const problem of problems) tally.set(problem, (tally.get(problem) ?? 0) + 1);
+        rulesFailed = problems;
+      }
+      if (tally.size > 0)
+        console.error(
+          `[reply] suggestion rules failed: ${[...tally].map(([rule, n]) => `${rule}=${n}`).join(" ")}`,
+        );
+      return passed;
+    };
+
+    let text: string | null;
     let similar = false;
     try {
-      text = assemble(await ask());
+      text = await produce();
+      if (text === null) return { kind: "failed", reason: "invalid" };
       if (tooSimilar(text, recent)) {
-        // The first draft is already good: if the second try fails, show it with the warning.
+        // The first draft is already good: if the second one fails, show it with the warning.
         similar = true;
         try {
-          const second = assemble(await ask(text));
-          similar = tooSimilar(second, recent);
-          text = second;
+          const second = await produce(text);
+          if (second !== null) {
+            text = second;
+            similar = tooSimilar(second, recent);
+          }
         } catch {
           /* keep the first draft */
         }

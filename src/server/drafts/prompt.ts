@@ -47,6 +47,8 @@ export interface ReplyInput {
   recentOpenings: string[];
   /** Set when the first suggestion read too much like a recent reply. */
   previousTooSimilar?: string;
+  /** Rule names the last answer broke. Only the names are fed back, never the text. */
+  rulesFailed?: readonly string[];
 }
 
 /** The user message: the product, the post and the limits, as JSON. */
@@ -65,6 +67,13 @@ export function replyInput(input: ReplyInput): string {
       description: input.product.description,
     },
     recent_openings: input.recentOpenings,
+    ...(input.rulesFailed?.length
+      ? {
+          rules_failed: input.rulesFailed,
+          note_rules:
+            "Your last answer broke the rules named in rules_failed. Write a new answer that keeps the rules and fixes those.",
+        }
+      : {}),
     ...(input.previousTooSimilar
       ? {
           note: "Your last suggestion read too much like a recent reply. Use a different angle and different words.",

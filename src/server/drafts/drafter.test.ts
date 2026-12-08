@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FakeLlmClient, FakeUsageStore } from "@/server/llm/fakes";
 import { createLlm, NEVER_INFER } from "@/server/llm/llm";
 import type { LlmReply } from "@/server/llm/ports";
@@ -110,7 +110,7 @@ describe("createReplyDrafter", () => {
     expect(client.requests).toHaveLength(2);
     expect(result.kind).toBe("drafted");
 
-    const twice = setup([answer(noDisclosure), answer(noDisclosure)]);
+    const twice = setup([answer(noDisclosure), answer(noDisclosure), answer(noDisclosure)]);
     expect(await twice.draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
     expect(twice.store.inserted).toHaveLength(0);
   });
@@ -120,10 +120,51 @@ describe("createReplyDrafter", () => {
       { ...GOOD, help: `${GOOD.help} More at ledgerly.app.` },
       { ...GOOD, product_line: `${GOOD.product_line} Not affiliated, just a fan.` },
     ]) {
-      const { draft, store } = setup([answer(bad), answer(bad)]);
+      const { draft, store } = setup([answer(bad), answer(bad), answer(bad)]);
       expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
       expect(store.inserted).toHaveLength(0);
     }
+  });
+
+  it("retries a rule failure with only the failed rule names, then drafts (fail, then pass)", async () => {
+    const noDisclosure = { ...GOOD, product_line: "Ledgerly sends those reminders on a schedule." };
+    const { draft, client } = setup([answer(noDisclosure), answer(GOOD)]);
+    expect(await draft("pp-1")).toMatchObject({ kind: "drafted" });
+    expect(client.requests).toHaveLength(2);
+    const retry = client.requests[1]!.input;
+    expect(retry).toContain("no_disclosure");
+    // Feedback carries rule names only, never the text that broke them.
+    expect(retry).not.toContain("sends those reminders on a schedule");
+  });
+
+  it("fails after three rule failures, and logs rule counts but no text", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const noDisclosure = {
+        ...GOOD,
+        product_line: "Ledgerly sends those reminders on a schedule.",
+      };
+      const { draft, client, store } = setup([
+        answer(noDisclosure),
+        answer(noDisclosure),
+        answer(noDisclosure),
+      ]);
+      expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
+      expect(client.requests).toHaveLength(3);
+      expect(store.inserted).toHaveLength(0);
+      const logged = log.mock.calls.map((c) => c.join(" ")).join("\n");
+      expect(logged).toContain("no_disclosure=3");
+      expect(logged).not.toContain("sends those reminders");
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("drafts on the third try after two rule failures", async () => {
+    const bad = { ...GOOD, help: `${GOOD.help} See ledgerly.app for more.` };
+    const { draft, client } = setup([answer(bad), answer(bad), answer(GOOD)]);
+    expect(await draft("pp-1")).toMatchObject({ kind: "drafted" });
+    expect(client.requests).toHaveLength(3);
   });
 
   it("tries once more for different wording when a draft repeats a recent reply, then warns", async () => {
@@ -169,7 +210,7 @@ describe("createReplyDrafter", () => {
       help: "Any tool that chases late invoices for me and also sends a monthly summary, try a spreadsheet first.",
     };
     const { draft, store } = setup(
-      [answer(copied), answer(copied)],
+      [answer(copied), answer(copied), answer(copied)],
       new FakeStore(card({ excerpt })),
     );
     expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
@@ -180,7 +221,7 @@ describe("createReplyDrafter", () => {
     const recent = [`${GOOD.help}\n\n${GOOD.product_line}`];
     const noDisclosure = { ...GOOD, product_line: "Ledgerly sends those reminders." };
     const { draft } = setup(
-      [answer(GOOD), answer(noDisclosure), answer(noDisclosure)],
+      [answer(GOOD), answer(noDisclosure), answer(noDisclosure), answer(noDisclosure)],
       new FakeStore(card(), 0, recent),
     );
     expect(await draft("pp-1")).toMatchObject({ kind: "drafted", similar: true });
@@ -188,7 +229,10 @@ describe("createReplyDrafter", () => {
 
   it("keeps X drafts inside 280 characters", async () => {
     const long = { ...GOOD, help: "A".repeat(250) };
-    const { draft } = setup([answer(long), answer(long)], new FakeStore(card({ source: "x" })));
+    const { draft } = setup(
+      [answer(long), answer(long), answer(long)],
+      new FakeStore(card({ source: "x" })),
+    );
     expect(await draft("pp-1")).toEqual({ kind: "failed", reason: "invalid" });
   });
 });
