@@ -144,3 +144,48 @@ describe("competitorGaps", () => {
     expect(g.questions.map((q) => q.question)).not.toContain("Unanswered one?");
   });
 });
+
+describe("caps and older reports", () => {
+  it("counts you separately when you are named below the first 6 brands", () => {
+    const r = buildReport({
+      engine: "e",
+      brand: "Ledgerly",
+      domain: "ledgerly.example",
+      items: [ask("Many options here?", ["A1", "B2", "C3", "D4", "E5", "F6", "Ledgerly", "H8"])],
+    });
+    const p = positionSummary(r);
+    expect(r.brandNamedIn).toBe(1);
+    expect(p.questionsNamed).toBe(1);
+    expect(p.unlisted).toBe(1);
+    expect(p.perQuestion).toEqual([]);
+    expect(p.average).toBeNull();
+  });
+
+  it("has no share of voice when the brand list is at its cap", () => {
+    const brands = Array.from({ length: 15 }, (_, i) => ({
+      name: `B${i}`,
+      answers: 1,
+      isYou: false,
+    }));
+    const run = (list: typeof brands): AuditRun => ({
+      runAt: new Date("2026-12-01T00:00:00Z"),
+      trigger: "weekly",
+      asked: 10,
+      named: 4,
+      brands: list,
+    });
+    expect(trendPoints([run(brands)])[0]!.shareOfVoice).toBeNull();
+    // You absent from the list: your count is the run's own `named`, not zero.
+    expect(trendPoints([run(brands.slice(0, 2))])[0]!.shareOfVoice).toBe(67);
+  });
+
+  it("does not throw on a report without sources or per-question sources", () => {
+    const old = JSON.parse(JSON.stringify(report));
+    delete old.sources;
+    for (const q of old.perQuestion) delete q.sources;
+    expect(() => sourceBreakdown(old, "ledgerly.example")).not.toThrow();
+    delete old.perQuestion;
+    expect(() => competitorGaps(old)).not.toThrow();
+    expect(() => positionSummary(old)).not.toThrow();
+  });
+});

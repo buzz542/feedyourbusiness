@@ -1,4 +1,4 @@
-import { PAGE_TYPES, type AuditReport, type PageType } from "./rules";
+import { MAX_BRANDS_LISTED, PAGE_TYPES, type AuditReport, type PageType } from "./rules";
 import type { AuditRun } from "./runs";
 
 /**
@@ -16,7 +16,7 @@ export interface TrendPoint {
   named: number;
   /** Share of answers that named you, whole percent. */
   namedPercent: number;
-  /** Your answers over every listed brand's answers, whole percent. Null when none was named. */
+  /** Your mentions over all mentions, whole percent. Null when none or the brand list was capped. */
   shareOfVoice: number | null;
 }
 
@@ -25,14 +25,16 @@ export function trendPoints(runs: readonly AuditRun[]): TrendPoint[] {
   return [...runs]
     .sort((a, b) => a.runAt.getTime() - b.runAt.getTime())
     .map((r) => {
-      const total = r.brands.reduce((n, b) => n + b.answers, 0);
-      const you = r.brands.filter((b) => b.isYou).reduce((n, b) => n + b.answers, 0);
+      // The stored brand list is capped, so a full list hides brands and the share is unknowable.
+      const others = r.brands.filter((b) => !b.isYou).reduce((n, b) => n + b.answers, 0);
+      const total = others + r.named;
+      const capped = r.brands.length >= MAX_BRANDS_LISTED;
       return {
         runAt: r.runAt,
         asked: r.asked,
         named: r.named,
         namedPercent: Math.round((r.named / r.asked) * 100),
-        shareOfVoice: total === 0 ? null : Math.round((you / total) * 100),
+        shareOfVoice: capped || total === 0 ? null : Math.round((r.named / total) * 100),
       };
     });
 }
@@ -61,10 +63,10 @@ export interface SourceBreakdown {
 
 export function sourceBreakdown(report: AuditReport, ownDomain: string): SourceBreakdown {
   const own = ownDomain.replace(/^www\./, "").toLowerCase();
-  const yours = new Set(report.sources.filter((s) => s.isYours).map((s) => s.domain));
+  const yours = new Set((report.sources ?? []).filter((s) => s.isYours).map((s) => s.domain));
   const isOwn = (d: string) => yours.has(d) || d === own || d.endsWith(`.${own}`);
   const by = new Map<string, SourceRow>();
-  for (const q of report.perQuestion) {
+  for (const q of report.perQuestion ?? []) {
     if (!q.answered) continue;
     for (const s of q.sources ?? []) {
       const row = by.get(s.domain) ?? {
@@ -105,25 +107,32 @@ export interface PositionSummary {
   average: number | null;
   best: number | null;
   questionsNamed: number;
+  /** Answers that named you below the brands listed per question, so with no place to show. */
+  unlisted: number;
   perQuestion: { question: string; position: number; of: number }[];
 }
 
 /** Answers list brands in the order they first name them, so the index is the place. */
 export function positionSummary(report: AuditReport): PositionSummary {
   const perQuestion: PositionSummary["perQuestion"] = [];
-  for (const q of report.perQuestion) {
+  let unlisted = 0;
+  for (const q of report.perQuestion ?? []) {
     if (!q.answered || !q.youNamed) continue;
     const i = q.brands.indexOf(report.brand);
-    if (i < 0) continue;
+    if (i < 0) {
+      unlisted += 1;
+      continue;
+    }
     perQuestion.push({ question: q.question, position: i + 1, of: q.brands.length });
   }
   if (perQuestion.length === 0)
-    return { average: null, best: null, questionsNamed: 0, perQuestion };
+    return { average: null, best: null, questionsNamed: unlisted, unlisted, perQuestion };
   const sum = perQuestion.reduce((n, p) => n + p.position, 0);
   return {
     average: Math.round((sum / perQuestion.length) * 10) / 10,
     best: Math.min(...perQuestion.map((p) => p.position)),
-    questionsNamed: perQuestion.length,
+    questionsNamed: perQuestion.length + unlisted,
+    unlisted,
     perQuestion,
   };
 }
@@ -136,7 +145,7 @@ export interface CompetitorGaps {
 }
 
 export function competitorGaps(report: AuditReport): CompetitorGaps {
-  const questions = report.perQuestion
+  const questions = (report.perQuestion ?? [])
     .filter((q) => q.answered && !q.youNamed && q.brands.length > 0)
     .map((q) => ({ question: q.question, rivals: [...q.brands] }));
   const tally = new Map<string, number>();

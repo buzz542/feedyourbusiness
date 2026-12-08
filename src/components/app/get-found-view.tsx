@@ -3,11 +3,11 @@ import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { GetFoundPlan } from "@/server/audit/get-found";
 import { answersVaryNote } from "@/server/audit/rules";
-import { topicQuery, type AuditRun } from "@/server/audit/runs";
-import { feedHref, parseFeedParams } from "@/server/store/feed";
+import type { AuditRun } from "@/server/audit/runs";
 import type { Insights } from "@/server/audit/insights";
 import { FoundChart } from "./found-chart";
 import { FoundInsights } from "./found-insights";
+import { topicFeedHref } from "./topic-feed-href";
 import { fixCount, SiteChecksView, type SiteState } from "./site-check-view";
 
 /**
@@ -40,15 +40,6 @@ export function onSiteLine(site: SiteState): string {
   return n === 1
     ? "1 basic check of your own site below needs a fix."
     : `${n} basic checks of your own site below need a fix.`;
-}
-
-/**
- * The Find clients feed for the same topic as a question: its topic word as a search, over every
- * view. A link only: there is no matching model, the feed's own search does the work.
- */
-export function topicFeedHref(question: string): string {
-  const q = topicQuery(question);
-  return feedHref(parseFeedParams({}), { view: "all", ...(q ? { q } : {}) });
 }
 
 export function GetFoundView({

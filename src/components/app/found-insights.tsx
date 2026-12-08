@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TYPE_LABELS } from "@/server/audit/get-found";
 import type { Insights } from "@/server/audit/insights";
 import { formatRunDate } from "@/server/audit/rules";
-import { topicFeedHref } from "./get-found-view";
+import { topicFeedHref } from "./topic-feed-href";
 
 /**
  * Get found insights (docs/research/peec-gap.md): the trend over weekly checks, the sites answers
@@ -13,7 +13,8 @@ import { topicFeedHref } from "./get-found-view";
 
 export const FOUND_INSIGHTS_COPY = {
   trend: "Each row is one weekly check of the same questions.",
-  trendShare: "Share of voice is your answers out of every answer that named a brand we listed.",
+  trendShare:
+    "Share of voice is your mentions out of all brand mentions in the answers, when we list every brand.",
   sources:
     "Sites the answers cited, and how many of your questions cited each. We do not open these pages ourselves.",
   targets: "Sites cited in answers that did not name you are places to get mentioned.",
@@ -32,8 +33,8 @@ export function FoundInsights({ insights }: { insights: Insights }) {
           <h2 className="text-lg font-semibold">Over time</h2>
           <p className="text-sm text-muted">{FOUND_INSIGHTS_COPY.trend}</p>
           <ul className="flex flex-col gap-2 text-sm">
-            {trend.map((p) => (
-              <li key={p.runAt.toISOString()} className="flex flex-wrap gap-x-4 gap-y-1">
+            {trend.map((p, i) => (
+              <li key={`${p.runAt.toISOString()}-${i}`} className="flex flex-wrap gap-x-4 gap-y-1">
                 <span className="font-medium">{day(p.runAt)}</span>
                 <span>{`named in ${p.named} of ${p.asked}`}</span>
                 {p.shareOfVoice !== null && <span>{`share of voice ${p.shareOfVoice}%`}</span>}
@@ -90,6 +91,9 @@ export function FoundInsights({ insights }: { insights: Insights }) {
               </li>
             ))}
           </ul>
+          {position.unlisted > 0 && (
+            <span className="text-sm text-muted">{`Named lower than the brands listed in ${position.unlisted} ${position.unlisted === 1 ? "answer" : "answers"}.`}</span>
+          )}
         </section>
       )}
 
