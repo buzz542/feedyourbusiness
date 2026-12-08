@@ -106,6 +106,7 @@ describe("the synthesize job", () => {
   it("regenerates weekly: a second week replaces nothing of the first, and trends against it", async () => {
     const { store, run } = setup([
       answer("invoice-reminders", ["p1", "p2"]),
+      answer("invoice-reminders", ["p1", "p2"]),
       answer("invoice-reminders", ["p1", "p2", "p3"]),
     ]);
     await run(job({ week: "2026-11-30" }));

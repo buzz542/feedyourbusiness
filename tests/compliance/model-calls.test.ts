@@ -76,6 +76,8 @@ describe("D8: reply text comes only from the checked drafter", () => {
       "src/server/audit/claude-engine.ts",
       "src/server/audit/extract.ts",
       "src/server/audit/generate.ts",
+      // The weekly Build synthesis (docs/PLAN.md 8.4): themes in its own words, task "synthesize".
+      "src/server/build/synthesis.ts",
       "src/server/classify/classifier.ts",
       REPLY_MODULE,
       "src/server/onboarding/draft.ts",
