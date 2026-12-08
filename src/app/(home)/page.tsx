@@ -25,23 +25,23 @@ const EXAMPLE_AFTER = "? I am tired of writing reminder emails every week.";
 const EXAMPLE_WHY = "They are asking for a tool that sends invoice reminders.";
 
 /** What the product does beyond finding posts. Each line is a row in docs/claims.md (landing-features). */
-const features = (xOn: boolean): Array<[string, string]> => [
+const features = (xOn: boolean, audit: boolean): Array<[string, string]> => [
   [
     "Suggested replies",
     `For ${xOn ? "Reddit, X and Bluesky" : "Reddit and Bluesky"} posts, we draft a reply that helps first and says you built the product. Change it into your own words and post it yourself. Hacker News replies are always yours to write.`,
   ],
   [
     "Rivals",
-    "See what other tools in your space get wrong, counted by issue and week. Turn on an email when someone looks like they are ready to switch.",
+    "See posts about the tools you compete with, sorted by what the writer wants, with the issue they raise. Turn on an email when someone looks ready to switch.",
   ],
-  [
-    "Build",
-    "See the themes behind the posts: what people ask for, what they wish existed and what to build next.",
-  ],
-  [
-    "A free AI audit",
-    "Find out which brands an AI assistant names when your buyers ask. No account needed.",
-  ],
+  ...(audit
+    ? [
+        [
+          "A free AI audit",
+          "Find out which brands an AI assistant names when your buyers ask. No account needed.",
+        ] as [string, string],
+      ]
+    : []),
   [
     "Tracked links",
     "Make a link to your own site, put it in your reply and see how many clicks it gets. We count clicks by day and nothing about the visitor.",
@@ -311,7 +311,7 @@ export default function Home() {
       <section aria-labelledby="features" className="flex scroll-mt-28 flex-col gap-10">
         <SectionHeading id="features">More than a list of posts.</SectionHeading>
         <div className="grid gap-4 md:grid-cols-2">
-          {features(xOn).map(([title, body]) => (
+          {features(xOn, audit).map(([title, body]) => (
             <article key={title} className="flex flex-col gap-3 rounded-3xl border border-rule p-7">
               <h3 className="text-xl tracking-tight">{title}</h3>
               <p className="leading-relaxed text-muted">{body}</p>

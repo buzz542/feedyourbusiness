@@ -51,19 +51,18 @@ describe("landing page", () => {
   });
 
   it("shows the features beyond finding posts, and keeps the FAQ honest about suggested replies", () => {
-    for (const title of [
-      "Suggested replies",
-      "Rivals",
-      "Build",
-      "A free AI audit",
-      "Tracked links",
-      "Mark a customer",
-    ]) {
+    for (const title of ["Suggested replies", "Rivals", "Tracked links", "Mark a customer"]) {
       expect(text).toContain(title);
     }
+    // Scoped to the section, so a mention elsewhere on the page cannot satisfy it.
+    const section = /aria-labelledby="features"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(section.match(/<h3/g)).toHaveLength(4);
+    expect(text).not.toContain("A free AI audit");
     expect(text).toContain("Hacker News replies are always yours to write.");
     expect(text).toContain("you are responsible for what you post.");
     expect(text).toContain("we can suggest a reply. You change it into your own words");
+    // Build is not shipped (its tab is an empty state) and Rivals is not counted by week.
+    expect(text).not.toMatch(/what to build next|counted by issue and week/);
     expect(text).not.toMatch(/guarantee|will get you customers|autopilot/i);
   });
 
@@ -165,6 +164,14 @@ describe("landing page", () => {
       expect(on).toContain("Hacker News, Bluesky and X through their official APIs.");
       expect(on).not.toContain("X is coming later.");
       expect(on).toContain("or 7 days for Reddit and X.");
+      expect(on).toContain("For Reddit, X and Bluesky posts, we draft a reply");
+      expect(on).toContain("For Reddit, X and Bluesky posts we can suggest a reply.");
+      // Every sentence the X-on page can render is in the register too.
+      const onHtml = renderToStaticMarkup(<Home />);
+      expect(unclaimedBlocks(onHtml).missing).toEqual([]);
+      expect(
+        checkCopy([{ text: on, line: 1 }], "landing", loadDenylist(), claimNumbers(claims)),
+      ).toEqual([]);
     } finally {
       vi.unstubAllEnvs();
     }
@@ -183,6 +190,9 @@ describe("landing page", () => {
     } finally {
       vi.unstubAllEnvs();
     }
+    expect(open).toContain("A free AI audit");
+    expect(open).toContain("No account needed.");
+    expect(unclaimedBlocks(open).missing).toEqual([]);
     const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="example"'));
     expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Run the free AI audit<\/a>/);
     expect(hero).toContain("Free, with no account. See which brands an AI assistant names");
