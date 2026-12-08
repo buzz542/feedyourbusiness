@@ -220,6 +220,91 @@ export function extractPageText(html: string, max = MAX_PAGE_TEXT): string {
   return (lastBreak > max * 0.8 ? cut.slice(0, lastBreak) : cut).trimEnd();
 }
 
+export interface PageFacts {
+  title: string;
+  description: string;
+  /** The content of every robots, googlebot and bingbot meta tag, lowercased. */
+  robotsMeta: string[];
+  canonical: string | null;
+  h1Count: number;
+  /** A JSON-LD block that parses to an object with an `@type`, or schema.org microdata. */
+  hasStructuredData: boolean;
+  /** Visible characters beyond the title and description, as extractPageText sees them. */
+  bodyChars: number;
+}
+
+const ROBOTS_META = new Set(["robots", "googlebot", "bingbot"]);
+
+function hasSchemaType(json: string): boolean {
+  try {
+    const data: unknown = JSON.parse(json);
+    const items = Array.isArray(data) ? data : [data];
+    return items.some(
+      (item) => item !== null && typeof item === "object" && ("@type" in item || "@graph" in item),
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What the Get found site check reads from one page of the user's own site: the head tags search
+ * engines use, the number of h1 headings, structured data, and how much text the server sent.
+ * The same linear scan as above; scripts and comments are never read as markup.
+ */
+export function pageFacts(html: string): PageFacts {
+  let title = "";
+  let description = "";
+  let canonical: string | null = null;
+  let h1Count = 0;
+  let hasStructuredData = false;
+  let scriptType = "";
+  const robotsMeta: string[] = [];
+
+  scan(
+    html,
+    () => {},
+    ({ name, closing, attrs: rawAttrs }) => {
+      if (closing) return;
+      const needsAttrs = ["meta", "link", "script"].includes(name) || /itemtype/i.test(rawAttrs);
+      const attrs = needsAttrs ? parseAttrs(rawAttrs) : null;
+      if (name === "h1") h1Count++;
+      if (!attrs) return;
+      if (name === "meta") {
+        const key = (attrs.get("name") ?? "").toLowerCase();
+        if (ROBOTS_META.has(key))
+          robotsMeta.push((attrs.get("content") ?? "").trim().toLowerCase());
+        if (key === "description") description ||= (attrs.get("content") ?? "").trim();
+      } else if (name === "link") {
+        const rel = (attrs.get("rel") ?? "").toLowerCase().split(/\s+/);
+        const href = (attrs.get("href") ?? "").trim();
+        if (rel.includes("canonical") && href) canonical ??= href;
+      } else if (name === "script") {
+        scriptType = (attrs.get("type") ?? "").trim().toLowerCase();
+      }
+      if (/schema\.org/i.test(attrs.get("itemtype") ?? "")) hasStructuredData = true;
+    },
+    (name, content) => {
+      if (name === "title" && !title) title = decodeEntities(content).replace(/\s+/g, " ").trim();
+      if (name === "script" && scriptType === "application/ld+json" && hasSchemaType(content)) {
+        hasStructuredData = true;
+      }
+      if (name === "script") scriptType = "";
+    },
+  );
+
+  const visible = extractPageText(html).length;
+  return {
+    title,
+    description,
+    robotsMeta,
+    canonical,
+    h1Count,
+    hasStructuredData,
+    bodyChars: Math.max(0, visible - title.length - description.length),
+  };
+}
+
 /** https links on the same site as `base` (same host or its www twin), no query or fragment. */
 export function extractSameSiteLinks(html: string, base: string): string[] {
   const baseUrl = new URL(base);

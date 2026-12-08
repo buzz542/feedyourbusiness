@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { unclaimedBlocks } from "../../../compliance/lib/claims-blocks";
 import { getFoundPlan } from "@/server/audit/get-found";
 import { buildReport } from "@/server/audit/rules";
 import { GET_FOUND_COPY, GetFoundView } from "./get-found-view";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 /** The Get found tab (the founder, 8 Dec 2026), from invented data. */
 

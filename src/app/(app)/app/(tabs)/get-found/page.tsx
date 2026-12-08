@@ -1,13 +1,30 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { GetFoundView } from "@/components/app/get-found-view";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireEntitledUser } from "@/server/auth/entitled";
-import { getFoundPlan } from "@/server/audit/get-found";
+import { getFoundPlan, type GetFoundPlan } from "@/server/audit/get-found";
 import { loadOwnedAudits } from "@/server/audit/owned";
+import { checkSite, SITE_CHECK_COPY, type SiteCheckOutcome } from "@/server/audit/site-check";
+import { fetchOwnSite } from "@/server/net/own-site";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = { title: "Get found" };
 export const dynamic = "force-dynamic";
+/** The own-site check makes at most 5 requests of 10 seconds each. */
+export const maxDuration = 60;
+
+/**
+ * The own-site checks, streamed in after the rest of the page. They read only the user's own site
+ * through fetchOwnSite(): no model, no stored result, run on every open and on "Check my site".
+ */
+async function WithSiteChecks({ plan, siteUrl }: { plan: GetFoundPlan; siteUrl: string }) {
+  const site = await checkSite(siteUrl, { fetchPage: fetchOwnSite }).catch((error: unknown) => {
+    console.error(`[get-found] ${error instanceof Error ? error.name : "UnknownError"}`);
+    return null;
+  });
+  return <GetFoundView plan={plan} site={site} />;
+}
 
 /**
  * The Get found tab (the founder, 8 Dec 2026): what the latest claimed audit says to fix. Reads
@@ -27,5 +44,11 @@ export default async function GetFoundPage() {
     return [];
   });
   const latest = audits[0];
-  return <GetFoundView plan={latest ? getFoundPlan(latest.report, latest.domain) : null} />;
+  if (!latest) return <GetFoundView plan={null} />;
+  const plan = getFoundPlan(latest.report, latest.domain);
+  return (
+    <Suspense fallback={<GetFoundView plan={plan} site="pending" />}>
+      <WithSiteChecks plan={plan} siteUrl={latest.url} />
+    </Suspense>
+  );
 }

@@ -1,16 +1,17 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { GetFoundPlan } from "@/server/audit/get-found";
 import { answersVaryNote } from "@/server/audit/rules";
+import { fixCount, SiteChecksView, type SiteState } from "./site-check-view";
 
 /**
  * The Get found tab (the founder, 8 Dec 2026): what the latest claimed audit says to fix. The
  * headline and date, then each question where the answer did not name you, with the sites it
  * cited (domains only, never a link to a cited page) and the fixed steps for those kinds of page.
  * Fixed copy, never a model's, and never a promise that a step changes what AI assistants say.
- * `onSite` is the place for the own-site checks beside each question.
+ * Each gap has an off-site part (the cited sites and what you do) and an on-site part (the
+ * own-site checks at the foot of the page, G4).
  */
 
 export const GET_FOUND_COPY = {
@@ -22,9 +23,27 @@ export const GET_FOUND_COPY = {
   noSites: "This answer cited no other sites.",
   empty:
     "Get found starts from the free AI audit. Run it on your site, then add it to your account.",
+  onSitePassed: "The basic checks of your own site below all passed.",
+  onSiteOpen: "Your own site's basic checks are below.",
 } as const;
 
-export function GetFoundView({ plan, onSite }: { plan: GetFoundPlan | null; onSite?: ReactNode }) {
+/** The on-site line for one gap: how many of the checks below need a fix. */
+export function onSiteLine(site: SiteState): string {
+  const n = fixCount(site);
+  if (n === null) return GET_FOUND_COPY.onSiteOpen;
+  if (n === 0) return GET_FOUND_COPY.onSitePassed;
+  return n === 1
+    ? "1 basic check of your own site below needs a fix."
+    : `${n} basic checks of your own site below need a fix.`;
+}
+
+export function GetFoundView({
+  plan,
+  site = null,
+}: {
+  plan: GetFoundPlan | null;
+  site?: SiteState;
+}) {
   if (!plan) {
     return (
       <>
@@ -41,7 +60,6 @@ export function GetFoundView({ plan, onSite }: { plan: GetFoundPlan | null; onSi
             <p>{GET_FOUND_COPY.empty}</p>
           </EmptyState>
         </div>
-        {onSite}
       </>
     );
   }
@@ -98,6 +116,15 @@ export function GetFoundView({ plan, onSite }: { plan: GetFoundPlan | null; onSi
                   ))}
                 </ul>
               </div>
+              <div className="flex flex-col gap-2">
+                <h3 className="text-sm font-medium text-muted">On your own site</h3>
+                <p className="text-sm">
+                  {onSiteLine(site)}{" "}
+                  <a href="#on-site" className="underline underline-offset-4">
+                    See the checks
+                  </a>
+                </p>
+              </div>
               <Link
                 href="/app/reply"
                 className="inline-flex min-h-11 w-fit items-center text-sm underline underline-offset-4"
@@ -108,7 +135,7 @@ export function GetFoundView({ plan, onSite }: { plan: GetFoundPlan | null; onSi
           ))}
         </ol>
       )}
-      {onSite}
+      <SiteChecksView site={site} />
     </div>
   );
 }

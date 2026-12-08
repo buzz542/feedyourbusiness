@@ -1446,7 +1446,7 @@ Server actions rely on Next's origin check. Cookie-authenticated route handlers 
 
 The only other file allowed to open connections. It fetches one URL per call; the site reader (8.3) calls
 it for the pasted page, `robots.txt` and at most 5 more pages on the same site, one at a time, so one
-onboarding makes at most 7 requests to the user's site plus redirects (failed attempts count). A URL whose
+onboarding makes at most 7 requests to the user's site plus redirects (failed attempts count). The Get found site check (`src/server/audit/site-check.ts`) is the only other caller: when the user opens the tab or presses "Check my site" it reads the home page, `robots.txt`, a sitemap and up to 2 tries for a pricing page, at most 5 requests, all to the user's own host, and stores nothing. A URL whose
 path or query embeds another URL or names a platform or third-party domain (a reader proxy or archive
 link), or whose host embeds a platform domain (`www.reddit.com.proxy.example`, `www-reddit-com.*`), is
 refused whatever its host, and so is any URL over 2,048 characters; checks fold Unicode lookalikes
