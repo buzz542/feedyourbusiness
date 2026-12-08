@@ -8,7 +8,7 @@ import {
   SITE_CHECK_LABELS,
   SITE_CHECK_STEPS,
   type SiteCheckOutcome,
-} from "@/server/audit/site-check";
+} from "@/server/audit/site-check-copy";
 import { GET_FOUND_COPY, GetFoundView, onSiteLine } from "./get-found-view";
 import { SiteChecksView } from "./site-check-view";
 
