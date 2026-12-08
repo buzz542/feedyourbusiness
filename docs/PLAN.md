@@ -854,7 +854,7 @@ claim page send no referrer and are not indexed). No cookie, no analytics.
 deploys: the audit store selects `claimed_at` and `owner_id`.
 
 **Weekly runs and the Get found chart (G5, 8 Dec 2026; the founder's brief; migration
-`20261208170252_ai_audit_runs.sql`, tested in `tests/db/ai-audit-runs.test.ts`, applied to the development
+`20261208213116_ai_audit_runs.sql`, tested in `tests/db/ai-audit-runs.test.ts`, applied to the development
 project only until the founder says yes to production).**
 
 - `ai_audit_runs`: one row per run of a claimed audit (`trigger` is `claim`, `first_paid` or `weekly`): when,
