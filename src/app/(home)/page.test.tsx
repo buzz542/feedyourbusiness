@@ -50,6 +50,23 @@ describe("landing page", () => {
     expect(text).not.toContain("Not another feed to scroll");
   });
 
+  it("shows the features beyond finding posts, and keeps the FAQ honest about suggested replies", () => {
+    for (const title of [
+      "Suggested replies",
+      "Rivals",
+      "Build",
+      "A free AI audit",
+      "Tracked links",
+      "Mark a customer",
+    ]) {
+      expect(text).toContain(title);
+    }
+    expect(text).toContain("Hacker News replies are always yours to write.");
+    expect(text).toContain("you are responsible for what you post.");
+    expect(text).toContain("we can suggest a reply. You change it into your own words");
+    expect(text).not.toMatch(/guarantee|will get you customers|autopilot/i);
+  });
+
   it("labels the example as invented and shows no handle", () => {
     expect(text).toContain("Example, invented");
     expect(text).not.toMatch(/(^|\s)@\w|\bu\/\w/);
