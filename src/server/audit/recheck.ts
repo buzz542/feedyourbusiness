@@ -324,6 +324,20 @@ async function settleSpend(
 
 type Outcome = "collected" | "failed" | "expired" | "waiting";
 
+/**
+ * One answer per question place, places 0 to 14 only: a second answer with the same place (a custom
+ * id that did not parse falls back to its position, which can collide) is dropped, so the stored
+ * per-question list always passes its database check and a run is never lost to it.
+ */
+export function distinctIndexed<T extends { index: number }>(items: readonly T[]): T[] {
+  const seen = new Set<number>();
+  return items.filter(({ index }) => {
+    if (index < 0 || index > 14 || seen.has(index)) return false;
+    seen.add(index);
+    return true;
+  });
+}
+
 async function collectOne(
   deps: RecheckDeps,
   item: SubmittedItem,
@@ -332,12 +346,13 @@ async function collectOne(
   const now = deps.clock.now();
   await settleSpend(deps, item, results, now);
 
-  const good = results
+  const indexed = results
     .map((r, i) => {
       const n = Number(r.customId.slice(r.customId.lastIndexOf("_") + 1));
       return { r, index: Number.isInteger(n) ? n : i };
     })
     .filter(({ r }) => answered(r));
+  const good = distinctIndexed(indexed);
   if (good.length < MIN_ANSWERED) {
     const allExpired = results.length > 0 && results.every((r) => r.kind === "expired");
     await deps.store.finish(item.queueId, allExpired ? "expired" : "failed", now);

@@ -237,3 +237,16 @@ describe("access", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("the shape check", () => {
+  it("answers false, never an error, for input that is not a list", async () => {
+    for (const v of ['{"i":0}', '"x"', "5", "null", "true"]) {
+      const r = await asService(() =>
+        one<{ ok: boolean | null }>("select public.ai_audit_run_questions_ok($1::jsonb, 5) as ok", [
+          v,
+        ]),
+      );
+      expect(r.ok, v).toBe(false);
+    }
+  });
+});

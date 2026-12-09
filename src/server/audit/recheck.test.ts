@@ -8,6 +8,7 @@ import { WEB_SEARCH_USD } from "@/server/llm/prices";
 import { MemoryRecheckStore } from "./recheck-fakes";
 import {
   collectBatches,
+  distinctIndexed,
   isDue,
   recheckTick,
   submitQueued,
@@ -397,5 +398,19 @@ describe("collectBatches", () => {
     s.store.items[0]!.status = "submitted";
     await collectBatches(s.deps);
     expect(s.store.runs).toHaveLength(1);
+  });
+});
+
+describe("distinctIndexed", () => {
+  it("keeps the first answer per question place and drops places outside 0 to 14", () => {
+    const out = distinctIndexed([
+      { index: 0, id: "a" },
+      { index: 1, id: "b" },
+      { index: 1, id: "dup" },
+      { index: 15, id: "high" },
+      { index: -1, id: "low" },
+      { index: 14, id: "last" },
+    ]);
+    expect(out.map((x) => x.id)).toEqual(["a", "b", "last"]);
   });
 });

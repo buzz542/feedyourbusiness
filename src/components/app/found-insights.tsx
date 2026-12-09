@@ -53,7 +53,9 @@ export function FoundInsights({ insights }: { insights: Insights }) {
               <li key={`${p.runAt.toISOString()}-${i}`} className="flex flex-wrap gap-x-4 gap-y-1">
                 <span className="font-medium">{day(p.runAt)}</span>
                 <span>{`named in ${p.named} of ${p.asked}`}</span>
-                {p.averagePosition !== null && <span>{`average place ${p.averagePosition}`}</span>}
+                {p.averagePosition !== null && (
+                  <span>{`average place ${p.averagePosition} where listed`}</span>
+                )}
                 {p.shareOfVoice !== null && <span>{`share of voice ${p.shareOfVoice}%`}</span>}
               </li>
             ))}
@@ -81,8 +83,8 @@ export function FoundInsights({ insights }: { insights: Insights }) {
                 </tr>
               </thead>
               <tbody>
-                {history.rows.map((row) => (
-                  <tr key={row.question} className="border-t border-rule align-top">
+                {history.rows.map((row, n) => (
+                  <tr key={`${n}-${row.question}`} className="border-t border-rule align-top">
                     <th scope="row" className="max-w-xs py-2 pr-4 text-left font-normal">
                       {row.question}
                     </th>

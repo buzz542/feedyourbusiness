@@ -877,7 +877,7 @@ project only until the founder says yes to production).**
   run date and the line that answers vary and this is not a ranking. Each gap links to the Find clients feed
   searched by the question's topic word (a link, no matching model), and Find clients links back.
 
-**Per-question history (G10, 9 Dec 2026; the founder said yes to the migration; migration
+**Per-question history (G10, 9 Dec 2026; the founder said yes to the migration and to production on 9 Dec 2026; migration
 `20261209080905_ai_audit_run_questions.sql`, tested in `tests/db/ai-audit-run-questions.test.ts`, applied to
 the development project only until the founder says yes to production).** Each run also keeps
 `ai_audit_runs.per_question`: for each answered question `{ i, named, position }`, where `i` is the
