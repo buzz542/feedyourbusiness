@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { TYPE_LABELS } from "@/server/audit/get-found";
-import type { Insights } from "@/server/audit/insights";
+import type { Insights, QuestionCell } from "@/server/audit/insights";
 import { formatRunDate } from "@/server/audit/rules";
 import { topicFeedHref } from "./topic-feed-href";
 
@@ -20,12 +20,28 @@ export const FOUND_INSIGHTS_COPY = {
   targets: "Sites cited in answers that did not name you are places to get mentioned.",
   position: "Where you came in the answers that named you. 1 means first.",
   rivals: "Questions where other brands were named and you were not.",
+  questions: "Each row is one question and each column one weekly check.",
 } as const;
+
+const ordinal = (n: number) => {
+  const mod = n % 100;
+  if (mod >= 11 && mod <= 13) return `${n}th`;
+  return `${n}${["th", "st", "nd", "rd"][n % 10 > 3 ? 0 : n % 10]}`;
+};
+
+const cellText = (c: QuestionCell) =>
+  c.state === "named"
+    ? c.position === null
+      ? "named, lower down"
+      : `named, ${ordinal(c.position)}`
+    : c.state === "not_named"
+      ? "not named"
+      : "no answer";
 
 const day = (d: Date) => formatRunDate(d.toISOString().slice(0, 10));
 
 export function FoundInsights({ insights }: { insights: Insights }) {
-  const { trend, sources, position, gaps } = insights;
+  const { trend, sources, position, gaps, history } = insights;
   return (
     <div className="flex flex-col gap-10">
       {trend.length >= 2 && (
@@ -37,11 +53,49 @@ export function FoundInsights({ insights }: { insights: Insights }) {
               <li key={`${p.runAt.toISOString()}-${i}`} className="flex flex-wrap gap-x-4 gap-y-1">
                 <span className="font-medium">{day(p.runAt)}</span>
                 <span>{`named in ${p.named} of ${p.asked}`}</span>
+                {p.averagePosition !== null && <span>{`average place ${p.averagePosition}`}</span>}
                 {p.shareOfVoice !== null && <span>{`share of voice ${p.shareOfVoice}%`}</span>}
               </li>
             ))}
           </ul>
           <p className="text-xs text-muted">{FOUND_INSIGHTS_COPY.trendShare}</p>
+        </section>
+      )}
+
+      {history && (
+        <section data-found-questions="" className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Question by question</h2>
+          <p className="text-sm text-muted">{FOUND_INSIGHTS_COPY.questions}</p>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-max border-collapse text-sm">
+              <thead>
+                <tr className="text-left text-xs text-muted">
+                  <th scope="col" className="py-1 pr-4 font-medium">
+                    Question
+                  </th>
+                  {history.runs.map((r) => (
+                    <th key={r.toISOString()} scope="col" className="px-2 py-1 font-medium">
+                      {day(r)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {history.rows.map((row) => (
+                  <tr key={row.question} className="border-t border-rule align-top">
+                    <th scope="row" className="max-w-xs py-2 pr-4 text-left font-normal">
+                      {row.question}
+                    </th>
+                    {row.cells.map((c, i) => (
+                      <td key={i} className="px-2 py-2">
+                        {cellText(c)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 

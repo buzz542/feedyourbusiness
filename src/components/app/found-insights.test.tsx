@@ -78,6 +78,23 @@ describe("FoundInsights", () => {
     expect(html).toMatch(/href="\/app\/reply\?view=all&(?:amp;)?q=invoicing"/);
   });
 
+  it("shows question by question once two runs carry per-question data", () => {
+    const withQ = (day: number, position: number): AuditRun => ({
+      ...run(day, 1),
+      questions: [{ i: 0, named: true, position }],
+    });
+    const out = renderToStaticMarkup(
+      <FoundInsights
+        insights={buildInsights(report, "ledgerly.example", [withQ(13, 1), withQ(6, 2)])}
+      />,
+    );
+    expect(out).toContain("data-found-questions");
+    expect(text(out)).toContain("Best invoicing tool for freelancers?");
+    expect(text(out)).toMatch(/named, 2nd.*named, 1st/);
+    expect(html).not.toContain("data-found-questions");
+    expect(unclaimedBlocks(out, ["p"]).missing).toEqual([]);
+  });
+
   it("is claimed, has no em dash, and promises nothing", () => {
     const fixed = Object.values(FOUND_INSIGHTS_COPY)
       .map((t) => `<p>${t}</p>`)

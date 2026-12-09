@@ -14,6 +14,8 @@ export interface TrendPoint {
   runAt: Date;
   asked: number;
   named: number;
+  /** Mean place among questions that had a listed place, one decimal. Null with none. */
+  averagePosition: number | null;
   /** Share of answers that named you, whole percent. */
   namedPercent: number;
   /** Your mentions over all mentions, whole percent. Null when none or the brand list was capped. */
@@ -29,7 +31,14 @@ export function trendPoints(runs: readonly AuditRun[]): TrendPoint[] {
       const others = r.brands.filter((b) => !b.isYou).reduce((n, b) => n + b.answers, 0);
       const total = others + r.named;
       const capped = r.brands.length >= MAX_BRANDS_LISTED;
+      const places = (r.questions ?? [])
+        .map((q) => q.position)
+        .filter((p): p is number => p !== null);
       return {
+        averagePosition:
+          places.length === 0
+            ? null
+            : Math.round((places.reduce((n, p) => n + p, 0) / places.length) * 10) / 10,
         runAt: r.runAt,
         asked: r.asked,
         named: r.named,
@@ -158,6 +167,46 @@ export function competitorGaps(report: AuditReport): CompetitorGaps {
   };
 }
 
+// ------------------------------------------------------------------------- question history
+
+export type QuestionCell =
+  { state: "named"; position: number | null } | { state: "not_named" } | { state: "no_answer" };
+
+export interface QuestionHistory {
+  /** Run dates, oldest first: the columns. */
+  runs: Date[];
+  rows: { question: string; cells: QuestionCell[] }[];
+}
+
+export const HISTORY_RUNS = 8;
+
+/**
+ * One row per question, one cell per run that kept per-question data (the latest few, oldest
+ * first). A question's place in the report is its index in every run. Null until two runs have it.
+ */
+export function questionHistory(
+  report: AuditReport,
+  runs: readonly AuditRun[],
+): QuestionHistory | null {
+  const withData = runs
+    .filter((r) => (r.questions ?? []).length > 0)
+    .sort((a, b) => b.runAt.getTime() - a.runAt.getTime())
+    .slice(0, HISTORY_RUNS)
+    .reverse();
+  if (withData.length < 2) return null;
+  return {
+    runs: withData.map((r) => r.runAt),
+    rows: (report.perQuestion ?? []).map((q, idx) => ({
+      question: q.question,
+      cells: withData.map((r): QuestionCell => {
+        const e = (r.questions ?? []).find((x) => x.i === idx);
+        if (!e) return { state: "no_answer" };
+        return e.named ? { state: "named", position: e.position } : { state: "not_named" };
+      }),
+    })),
+  };
+}
+
 // ------------------------------------------------------------------------------------- bundle
 
 export interface Insights {
@@ -165,6 +214,7 @@ export interface Insights {
   sources: SourceBreakdown;
   position: PositionSummary;
   gaps: CompetitorGaps;
+  history: QuestionHistory | null;
 }
 
 export function buildInsights(
@@ -177,5 +227,6 @@ export function buildInsights(
     sources: sourceBreakdown(report, ownDomain),
     position: positionSummary(report),
     gaps: competitorGaps(report),
+    history: questionHistory(report, runs),
   };
 }

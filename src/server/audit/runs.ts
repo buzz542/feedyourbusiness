@@ -17,6 +17,14 @@ export interface RunBrand {
   isYou: boolean;
 }
 
+/** One question in one run: its place in the audit's list, whether you were named, and where. */
+export interface RunQuestion {
+  i: number;
+  named: boolean;
+  /** 1 to 6 when named and listed, otherwise null. */
+  position: number | null;
+}
+
 export interface AuditRun {
   runAt: Date;
   trigger: RunTrigger;
@@ -25,6 +33,8 @@ export interface AuditRun {
   /** Of those, the ones whose answer named the user's brand. */
   named: number;
   brands: RunBrand[];
+  /** Per question, from the migration `ai_audit_run_questions` on. Absent or empty before. */
+  questions?: RunQuestion[];
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -40,9 +50,19 @@ function toBrand(raw: unknown): RunBrand | null {
   return { name, answers, isYou };
 }
 
+function toQuestion(raw: unknown): RunQuestion | null {
+  if (!isRecord(raw)) return null;
+  const { i, named, position } = raw;
+  if (!isCount(i) || i > 14 || typeof named !== "boolean") return null;
+  if (position === null) return { i, named, position: null };
+  if (!isCount(position) || position < 1 || position > 6 || !named) return null;
+  return { i, named, position };
+}
+
 /** One stored row, or null when it cannot be read. A brand entry of the wrong shape is skipped. */
 export function toAuditRun(row: Record<string, unknown>): AuditRun | null {
-  const { run_at, trigger, questions_asked, questions_where_named, brand_counts } = row;
+  const { run_at, trigger, questions_asked, questions_where_named, brand_counts, per_question } =
+    row;
   if (typeof run_at !== "string" || Number.isNaN(Date.parse(run_at))) return null;
   if (trigger !== "claim" && trigger !== "first_paid" && trigger !== "weekly") return null;
   if (!isCount(questions_asked) || questions_asked < 1 || !isCount(questions_where_named))
@@ -54,6 +74,9 @@ export function toAuditRun(row: Record<string, unknown>): AuditRun | null {
     asked: questions_asked,
     named: questions_where_named,
     brands: brand_counts.map(toBrand).filter((b): b is RunBrand => b !== null),
+    questions: Array.isArray(per_question)
+      ? per_question.map(toQuestion).filter((q): q is RunQuestion => q !== null)
+      : [],
   };
 }
 

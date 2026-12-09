@@ -278,6 +278,9 @@ describe("collectBatches", () => {
       ]),
     );
     expect(JSON.stringify(run)).not.toMatch(/Xero and Ledgerly/);
+    // Per question: its place in the audit's list, whether you were named and where. No text.
+    expect(run.questions.map((q) => q.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(run.questions.every((q) => q.named && q.position === 2)).toBe(true);
     expect(run.runAt).toEqual(NOW);
     expect(s.store.items[0]!.status).toBe("done");
     // One reservation settled into one usage row per... all ten answers in one row, at batch price.
@@ -323,6 +326,10 @@ describe("collectBatches", () => {
     expect(out.collected).toBe(1);
     expect(s.store.runs[0]).toMatchObject({ questionsAsked: 7, questionsWhereNamed: 0 });
     expect(s.store.runs[0]!.brands).toContainEqual({ name: "Ledgerly", answers: 0, isYou: true });
+    // Only the answered questions, keyed by their place in the audit's list.
+    expect(s.store.runs[0]!.questions).toEqual(
+      [0, 1, 2, 3, 4, 5, 6].map((i) => ({ i, named: false, position: null })),
+    );
   });
 
   it("a batch with too few answers is a failed attempt: no run, history untouched, spend still settled", async () => {

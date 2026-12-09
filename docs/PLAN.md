@@ -877,6 +877,16 @@ project only until the founder says yes to production).**
   run date and the line that answers vary and this is not a ranking. Each gap links to the Find clients feed
   searched by the question's topic word (a link, no matching model), and Find clients links back.
 
+**Per-question history (G10, 9 Dec 2026; the founder said yes to the migration; migration
+`20261209080905_ai_audit_run_questions.sql`, tested in `tests/db/ai-audit-run-questions.test.ts`, applied to
+the development project only until the founder says yes to production).** Each run also keeps
+`ai_audit_runs.per_question`: for each answered question `{ i, named, position }`, where `i` is the
+question's place (0 to 14) in the audit's own list and `position` is 1 to 6 for a named question, null when it
+is not named or sits below the brands listed. No question text, answer text or brand name, at most one entry
+per question and never more entries than questions asked (`ai_audit_run_questions_ok`). Same access, retention
+and deletion as the run. `record_claim_run` writes it for the first run, a backfill fills the claim runs that
+exist, and the weekly collector writes it for later runs. The Get found tab shows it as a question by question
+table and an average place per run.
 ---
 
 ## 7. Sources and the collection pipeline

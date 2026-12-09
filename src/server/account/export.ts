@@ -68,6 +68,7 @@ export const AI_AUDIT_RUN_FIELDS = [
   "questions_asked",
   "questions_where_named",
   "brand_counts",
+  "per_question",
 ] as const;
 
 export const PROFILE_FIELDS = [

@@ -89,6 +89,8 @@ export interface NewRun {
   questionsWhereNamed: number;
   /** Brand names and how many answers named each. Never answer text. */
   brands: { name: string; answers: number; isYou: boolean }[];
+  /** Per answered question: its place in the audit's list, named or not, and the place. */
+  questions: { i: number; named: boolean; position: number | null }[];
 }
 
 export type EnqueueResult = "queued" | "exists" | "not_active" | "no_audit";
@@ -363,17 +365,16 @@ async function collectOne(
   }
 
   // The report builder counts brands the way the first audit does, and nothing else is kept.
+  const answeredItems = good.filter(({ index }) => brands.has(index));
   const report = buildReport({
     engine: ENGINE_ID,
     brand: item.brand,
     domain: item.domain,
     now: item.submittedAt,
-    items: good
-      .filter(({ index }) => brands.has(index))
-      .map(({ index }) => ({
-        question: `Question ${index + 1}`,
-        answer: { brands: brands.get(index) ?? [], citations: [], askedAt: item.submittedAt },
-      })),
+    items: answeredItems.map(({ index }) => ({
+      question: `Question ${index + 1}`,
+      answer: { brands: brands.get(index) ?? [], citations: [], askedAt: item.submittedAt },
+    })),
   });
   if (report.answered < MIN_ANSWERED) {
     await deps.store.finish(item.queueId, "failed", now);
@@ -388,6 +389,18 @@ async function collectOne(
     questionsAsked: report.answered,
     questionsWhereNamed: report.brandNamedIn,
     brands: report.brands,
+    // report.perQuestion follows answeredItems, so its place gives the question's index.
+    questions: report.perQuestion
+      .map((q, j) => ({ q, index: answeredItems[j]!.index }))
+      .filter(({ q, index }) => q.answered && index >= 0 && index <= 14)
+      .map(({ q, index }) => {
+        const place = q.brands.indexOf(item.brand) + 1;
+        return {
+          i: index,
+          named: q.youNamed,
+          position: q.youNamed && place >= 1 && place <= 6 ? place : null,
+        };
+      }),
   });
   await deps.store.finish(item.queueId, "done", now);
   return "collected";

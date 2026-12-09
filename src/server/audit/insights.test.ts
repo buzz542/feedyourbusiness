@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { competitorGaps, positionSummary, sourceBreakdown, trendPoints } from "./insights";
+import {
+  competitorGaps,
+  positionSummary,
+  questionHistory,
+  sourceBreakdown,
+  trendPoints,
+} from "./insights";
 import { buildReport } from "./rules";
 import type { AuditRun } from "./runs";
 
@@ -187,5 +193,79 @@ describe("caps and older reports", () => {
     delete old.perQuestion;
     expect(() => competitorGaps(old)).not.toThrow();
     expect(() => positionSummary(old)).not.toThrow();
+  });
+});
+
+describe("questionHistory", () => {
+  const mk = (day: number, questions: AuditRun["questions"]): AuditRun => ({
+    runAt: new Date(Date.UTC(2026, 11, day)),
+    trigger: "weekly",
+    asked: 4,
+    named: 1,
+    brands: [],
+    questions,
+  });
+  const runs = [
+    mk(20, [
+      { i: 0, named: true, position: 1 },
+      { i: 1, named: false, position: null },
+    ]),
+    mk(13, [
+      { i: 0, named: true, position: 3 },
+      { i: 1, named: false, position: null },
+      { i: 2, named: true, position: null },
+    ]),
+    mk(6, []),
+  ];
+  const h = questionHistory(report, runs);
+
+  it("gives each question its outcome per run, oldest run first, from the runs that have the data", () => {
+    expect(h).not.toBeNull();
+    expect(h!.runs.map((r) => r.getUTCDate())).toEqual([13, 20]);
+    const first = h!.rows[0]!;
+    expect(first.question).toBe("Best invoicing tool for freelancers?");
+    expect(first.cells).toEqual([
+      { state: "named", position: 3 },
+      { state: "named", position: 1 },
+    ]);
+  });
+
+  it("marks a question with no result in a run, and named below the listed brands", () => {
+    const third = h!.rows[2]!;
+    expect(third.cells).toEqual([{ state: "named", position: null }, { state: "no_answer" }]);
+    expect(h!.rows[1]!.cells[0]).toEqual({ state: "not_named" });
+  });
+
+  it("is null with fewer than two runs that carry per-question data", () => {
+    expect(questionHistory(report, [runs[0]!, runs[2]!])).toBeNull();
+    expect(questionHistory(report, [])).toBeNull();
+  });
+
+  it("ignores indexes the report has no question for", () => {
+    const odd = questionHistory(report, [
+      mk(13, [{ i: 9, named: true, position: 1 }]),
+      mk(20, [{ i: 0, named: true, position: 1 }]),
+    ]);
+    expect(odd!.rows.map((r) => r.question)).not.toContain(undefined);
+    expect(odd!.rows).toHaveLength(report.perQuestion.length);
+  });
+});
+
+describe("average position per run", () => {
+  it("is the mean place among questions with a listed position, null without one", () => {
+    const run: AuditRun = {
+      runAt: new Date("2026-12-01T00:00:00Z"),
+      trigger: "weekly",
+      asked: 3,
+      named: 3,
+      brands: [],
+      questions: [
+        { i: 0, named: true, position: 1 },
+        { i: 1, named: true, position: 2 },
+        { i: 2, named: true, position: null },
+      ],
+    };
+    expect(trendPoints([run])[0]!.averagePosition).toBe(1.5);
+    expect(trendPoints([{ ...run, questions: [] }])[0]!.averagePosition).toBeNull();
   });
 });

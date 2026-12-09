@@ -113,6 +113,7 @@ export type Database = {
           created_at: string
           id: string
           owner_id: string
+          per_question: Json
           queue_id: string | null
           questions_asked: number
           questions_where_named: number
@@ -125,6 +126,7 @@ export type Database = {
           created_at?: string
           id?: string
           owner_id: string
+          per_question?: Json
           queue_id?: string | null
           questions_asked: number
           questions_where_named: number
@@ -137,6 +139,7 @@ export type Database = {
           created_at?: string
           id?: string
           owner_id?: string
+          per_question?: Json
           queue_id?: string | null
           questions_asked?: number
           questions_where_named?: number

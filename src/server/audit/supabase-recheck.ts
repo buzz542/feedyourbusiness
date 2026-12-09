@@ -162,6 +162,7 @@ export function createSupabaseRecheckStore(db: AdminClient): RecheckStore {
         questions_asked: run.questionsAsked,
         questions_where_named: run.questionsWhereNamed,
         brand_counts: run.brands,
+        per_question: run.questions,
       });
       // The queue id is unique: a second insert for the same item is the idempotent "already done".
       if (error?.code === "23505") return false;

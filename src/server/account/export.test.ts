@@ -215,6 +215,7 @@ describe("buildAccountExport", () => {
             questions_asked: 12,
             questions_where_named: 3,
             brand_counts: [{ name: "Acme", answers: 3, isYou: true }],
+            per_question: [{ i: 0, named: true, position: 1 }],
           },
         ],
       },
@@ -227,6 +228,7 @@ describe("buildAccountExport", () => {
         questions_asked: 12,
         questions_where_named: 3,
         brand_counts: [{ name: "Acme", answers: 3, isYou: true }],
+        per_question: [{ i: 0, named: true, position: 1 }],
       },
     ]);
     expect(JSON.stringify(out.ai_audit_runs)).not.toMatch(/run-1|audit-1|user-1|queue-1/);
