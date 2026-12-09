@@ -854,7 +854,7 @@ claim page send no referrer and are not indexed). No cookie, no analytics.
 deploys: the audit store selects `claimed_at` and `owner_id`.
 
 **Weekly runs and the Get found chart (G5, 8 Dec 2026; the founder's brief; migration
-`20261208170252_ai_audit_runs.sql`, tested in `tests/db/ai-audit-runs.test.ts`, applied to the development
+`20261208213116_ai_audit_runs.sql`, tested in `tests/db/ai-audit-runs.test.ts`, applied to the development
 project only until the founder says yes to production).**
 
 - `ai_audit_runs`: one row per run of a claimed audit (`trigger` is `claim`, `first_paid` or `weekly`): when,
@@ -878,8 +878,9 @@ project only until the founder says yes to production).**
   searched by the question's topic word (a link, no matching model), and Find clients links back.
 
 **Per-question history (G10, 9 Dec 2026; the founder said yes to the migration and to production on 9 Dec 2026; migration
-`20261209080905_ai_audit_run_questions.sql`, tested in `tests/db/ai-audit-run-questions.test.ts`, applied to
-the development project only until the founder says yes to production).** Each run also keeps
+`20261209162606_ai_audit_run_questions.sql`, tested in `tests/db/ai-audit-run-questions.test.ts`, applied to
+the development project and, after the founder said yes on 9 Dec 2026, to production, together with
+`20261209175429_ai_audit_run_questions_harden.sql`).** Each run also keeps
 `ai_audit_runs.per_question`: for each answered question `{ i, named, position }`, where `i` is the
 question's place (0 to 14) in the audit's own list and `position` is 1 to 6 for a named question, null when it
 is not named or sits below the brands listed. No question text, answer text or brand name, at most one entry

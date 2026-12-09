@@ -20,7 +20,7 @@
 --      ahead of time for new Reply cards).
 --   5. Functions for the server: the weekly candidates, the idempotent enqueue (only for an active
 --      subscription), the items ready to submit, housekeeping, and the 52 week purge.
--- Not applied to production: the founder's yes comes first (docs/PLAN.md section 0, item 7).
+-- Applied to production 8 Dec 2026 after the founder said to merge everything.
 
 -- 4. jobs kinds.
 alter table public.jobs drop constraint jobs_kind_check;

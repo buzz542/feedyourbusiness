@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { SITE_CHECK_COPY, type SiteCheckOutcome } from "@/server/audit/site-check";
+import { SITE_CHECK_COPY, type SiteCheckOutcome } from "@/server/audit/site-check-copy";
 
 /**
  * The own-site checks in Get found (docs/TASKS.md G4): each basic is a pass or a fix, with fixed
