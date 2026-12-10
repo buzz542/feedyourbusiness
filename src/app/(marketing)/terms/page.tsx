@@ -53,7 +53,9 @@ export default function Page() {
       </Section>
       <Section id="price" title="Price, trial and renewal">
         <p>
-          {`Plans: ${plans}. Each price is per month, tax included where it applies. Stripe sells the subscription to you as merchant of record and handles tax.`}
+          {plans
+            ? `Plans: ${plans}. Each price is per month, tax included where it applies. Stripe sells the subscription to you as merchant of record and handles tax.`
+            : "Plans and their prices are on our pricing page, tax included where it applies. Stripe sells the subscription to you as merchant of record and handles tax."}
         </p>
         <p>
           You start with a free 3-day trial. A card is required, and nothing is charged until the

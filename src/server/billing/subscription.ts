@@ -13,7 +13,7 @@ export interface SubscriptionLike {
   items: {
     data: Array<{
       current_period_end: number;
-      price?: { id: string; unit_amount?: number | null } | null;
+      price?: { id: string; unit_amount?: number | null; currency?: string } | null;
     }>;
   };
 }
@@ -63,7 +63,10 @@ export function planOf(
   const price = sub.items.data[0]?.price;
   const byId = tierForPriceId(price?.id, priceIds);
   if (byId) return byId.plan;
-  const byAmount = TIERS.filter((t) => t.built).find((t) => t.unitAmount === price?.unit_amount);
+  const byAmount =
+    price?.currency === undefined || price.currency === "usd"
+      ? TIERS.filter((t) => t.built).find((t) => t.unitAmount === price?.unit_amount)
+      : undefined;
   if (byAmount) return byAmount.plan;
   console.error("[billing] UnknownPrice: subscription price matches no tier, given Starter");
   return "starter";

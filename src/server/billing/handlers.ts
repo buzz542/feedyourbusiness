@@ -24,6 +24,8 @@ export interface BillingDeps {
   /** The signed-in user's terms acceptance and product, read through RLS (the user's own client). */
   getAccount(userId: string): Promise<AccountState>;
   now?: () => Date;
+  /** True once production has the tiers migration (tiers-ready.ts). Absent means not checked. */
+  tiersMigrated?: () => Promise<boolean>;
 }
 
 type Handler = (request: Request) => Promise<Response>;
@@ -110,6 +112,15 @@ export function createCheckoutHandler(deps: BillingDeps): Handler {
       }
       const parsed = checkoutBody.safeParse(body);
       if (!parsed.success) return json(400, { error: "consent_required" });
+      // A tier other than Founder needs the plan value in the database first (migration
+      // audit_conversion_tiers): without it the webhook could not record what they paid for.
+      if (
+        parsed.data.tier !== "founder" &&
+        deps.tiersMigrated &&
+        !(await deps.tiersMigrated())
+      ) {
+        return json(409, { error: "tier_unavailable" });
+      }
       const { url } = await createCheckoutSession({
         start: parsed.data.plan,
         tier: parsed.data.tier,

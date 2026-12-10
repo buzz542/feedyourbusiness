@@ -11,6 +11,7 @@ import { loadBillingConfig } from "./config";
 import { createSupabaseEventStore } from "@/server/analytics/supabase-events";
 import { startFirstRunAfterEvent } from "./first-run-trigger";
 import { priceIdsFromEnv } from "./tiers";
+import { tiersMigrated } from "./tiers-ready";
 import { recordTrialStarted } from "./trial-event";
 import type { BillingDeps, createWebhookHandler } from "./handlers";
 import { createStripeAdapter } from "./stripe-adapter";
@@ -35,6 +36,7 @@ export function getBillingDeps(): BillingDeps {
   return {
     ...core(),
     isAllowed: loadAllowlist(),
+    tiersMigrated,
     getAccount: loadAccount,
     async getUser() {
       const supabase = await createSupabaseServerClient();

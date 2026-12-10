@@ -47,4 +47,13 @@ describe("terms page, price per tier", () => {
       "When the trial ends your card is charged your plan's monthly price, then the same price every month until you cancel.",
     );
   });
+
+  it("points to the pricing page when no plan is on sale, never an empty list", () => {
+    vi.stubEnv("STRIPE_PRICE_ID", "");
+    vi.stubEnv("STRIPE_PRICE_ID_FOUNDER", "");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "");
+    const t = text();
+    expect(t).not.toContain("Plans: .");
+    expect(t).toContain("Plans and their prices are on our pricing page");
+  });
 });

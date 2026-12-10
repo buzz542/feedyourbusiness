@@ -89,6 +89,21 @@ describe("consent before checkout", () => {
     expect(bad.status).toBe(400);
   });
 
+  it("refuses a Starter checkout while the database lacks the tiers migration", async () => {
+    const tiered = {
+      ...deps(),
+      config: { ...deps().config, priceIds: { founder: "price_abc123", starter: "price_s1" } },
+      tiersMigrated: async () => false,
+    };
+    stripe.prices.set("price_s1", { ...stripe.price, unitAmount: 2900 });
+    const starter = await createCheckoutHandler(tiered)(post({ consent: true, tier: "starter" }));
+    expect(starter.status).toBe(409);
+    expect(stripe.checkoutCalls).toHaveLength(0);
+    // The Founder plan is unaffected: every database already allows it.
+    const founder = await createCheckoutHandler(tiered)(post({ consent: true }));
+    expect(founder.status).toBe(200);
+  });
+
   it("refuses a second checkout when Stripe has a live subscription our copy has not seen yet", async () => {
     store.addUser("user-1", { stripe_customer_id: "cus_1" });
     stripe.customerSubscriptions.set("cus_1", ["sub_new"]);
