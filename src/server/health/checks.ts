@@ -397,6 +397,25 @@ function checkHmacSecret(env: Env): CheckResult {
   return { status: "ok" };
 }
 
+/**
+ * AI_AUDIT_EMAIL_OPTIONAL=1 before production has audit_conversion_tiers would make every audit
+ * without an email fail: the old database requires one. Reported only while the switch is on.
+ */
+async function checkAuditEmailSwitch(deps: HealthDeps, timeoutMs: number): Promise<CheckResult> {
+  if (!deps.tiersMigrated) return { status: "ok" };
+  return probe(
+    async () =>
+      (await deps.tiersMigrated!())
+        ? { status: "ok" }
+        : {
+            status: "invalid",
+            detail:
+              "AI_AUDIT_EMAIL_OPTIONAL is 1, but the database does not have migration audit_conversion_tiers yet",
+          },
+    timeoutMs,
+  );
+}
+
 export async function runHealthChecks(deps: HealthDeps): Promise<HealthReport> {
   const timeoutMs = deps.timeoutMs ?? 8000;
   const now = (deps.now ?? (() => new Date()))();
@@ -426,6 +445,9 @@ export async function runHealthChecks(deps: HealthDeps): Promise<HealthReport> {
     author_pepper: checkAuthorPepper(env),
     hmac_secret: checkHmacSecret(env),
     sources: checkSources(env),
+    ...(env.AI_AUDIT_EMAIL_OPTIONAL === "1"
+      ? { audit_email: await checkAuditEmailSwitch(deps, timeoutMs) }
+      : {}),
   };
   return {
     ok: Object.values(checks).every((c) => c.status === "ok"),

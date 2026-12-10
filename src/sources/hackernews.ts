@@ -170,9 +170,9 @@ export async function countRecentMentions(
   userAgent: string,
   terms: readonly string[],
   since: Date,
-): Promise<number | null> {
+): Promise<{ count: number; terms: string[] } | null> {
   let total = 0;
-  let answered = 0;
+  const answered: string[] = [];
   for (const term of terms.slice(0, 3)) {
     const params = new URLSearchParams({
       query: `"${term.replace(/"/g, "")}"`,
@@ -188,12 +188,13 @@ export async function countRecentMentions(
       const parsed = CountResponse.safeParse(await response.json());
       if (!parsed.success) continue;
       total += parsed.data.nbHits;
-      answered += 1;
+      answered.push(term);
     } catch {
       continue;
     }
   }
-  return answered > 0 ? total : null;
+  // Only the terms that answered, so the sentence never names a brand the count left out.
+  return answered.length > 0 ? { count: total, terms: answered } : null;
 }
 
 export const hackernews: CollectSource = {

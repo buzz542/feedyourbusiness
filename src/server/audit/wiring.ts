@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { createResendMailer } from "@/server/email/mailer";
 import { createAuditLlmFromEnv, createLlmFromEnv } from "@/server/llm";
 import { startOfUtcDay } from "@/server/llm/llm";
@@ -97,13 +98,37 @@ export function auditMailer(): RunDeps["mailer"] {
   }
 }
 
+/** How long the free report keeps its site check and count before asking again. */
+const REPORT_CACHE_SECONDS = 6 * 60 * 60;
+
 /**
- * The count behind "conversations waiting" (leads.ts): Hacker News only, through that source's own
- * safeFetch (its hosts, its kill switch), asking for a count and no posts.
+ * The count behind the report's mentions line (leads.ts): Hacker News only, through that source's
+ * own safeFetch (its hosts, its kill switch), asking for a count and no posts. Cached for 6 hours by
+ * brand list and day, so reloading a report (or another report naming the same brands) repeats no
+ * request, and free visitors cannot use up the search quota the paid feed relies on.
  */
-export function countWaiting(terms: string[], since: Date): Promise<number | null> {
-  return countRecentMentions(createSourceFetch(hackernews), SOURCE_USER_AGENT, terms, since);
+const cachedCount = unstable_cache(
+  async (terms: string[], sinceDay: string) =>
+    countRecentMentions(
+      createSourceFetch(hackernews),
+      SOURCE_USER_AGENT,
+      terms,
+      new Date(sinceDay),
+    ),
+  ["audit-report-waiting"],
+  { revalidate: REPORT_CACHE_SECONDS },
+);
+
+export function countWaiting(terms: string[], since: Date) {
+  return cachedCount(terms, since.toISOString().slice(0, 10));
 }
 
-/** The own-site checks for the free report, on the audit's own site only (fetchOwnSite). */
-export const reportSiteCheck = (siteUrl: string) => checkSite(siteUrl, { fetchPage: fetchOwnSite });
+/**
+ * The own-site checks for the free report, on the audit's own site only (fetchOwnSite), cached for
+ * 6 hours by address, so a reloaded report never fetches the site again.
+ */
+export const reportSiteCheck = unstable_cache(
+  async (siteUrl: string) => checkSite(siteUrl, { fetchPage: fetchOwnSite }),
+  ["audit-report-site-check"],
+  { revalidate: REPORT_CACHE_SECONDS },
+);

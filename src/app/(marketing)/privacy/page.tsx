@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
+import { auditEmailOptional } from "@/server/audit/config";
 import { isLaunchSource, sources, xCollecting } from "@/sources/registry";
 import type { CollectSource } from "@/sources/types";
 import { DataProviderNotice } from "../_components/data-provider-notice";
@@ -103,22 +104,25 @@ export default function Page() {
           If you run the free AI audit, we send the text of your website to Anthropic to write buyer
           questions, and those questions to Anthropic as well, whose Claude searches the web to
           answer them and names the brands and pages it finds. Anthropic also reads each answer to
-          pick out brand names. We keep your site address, your questions, a report of brand names
-          and cited links, and your email if you give it to us for the report, for 30 days, then
-          delete them. When the report opens, we read your own home page, robots.txt and sitemap to
-          check their basics, and we ask Hacker News&apos;s search how many recent posts mention the
-          brands the answers named. That search returns a count only, no posts, and we keep neither
-          the pages nor the count. If you create an account from the report and add the audit to it,
-          we keep the site address, the questions and the report, with the sites each answer cited
-          and what kind of site each is, until you delete the audit or your account. When you add
-          it, we delete the email address and the hashed connection details the audit was run with,
-          and the links to the pages each answer cited, keeping only the site names. Anyone who has
-          the report link can still open the report, but only you can delete it once it is in your
-          account. Anyone who has the link can also add the audit to their own account first, for
-          example a colleague you forwarded it to, and after that you can no longer delete it. We
-          never keep the answers themselves, and we never open the pages they cite. To avoid paying
-          twice for the same question, we keep the brand names and links an answer gave, with no
-          link to you, for 7 days, even if you delete your report.
+          pick out brand names.{" "}
+          {auditEmailOptional()
+            ? "We keep your site address, your questions, a report of brand names and cited links, and your email if you give it to us for the report, for 30 days, then delete them."
+            : "We keep your site address, your email, your questions and a report of brand names and cited links for 30 days, then delete them."}{" "}
+          When the report opens, we read your own home page, robots.txt and sitemap to check their
+          basics, and we send the brand names the answers gave to the official Hacker News search
+          (run by Algolia) to count recent posts that mention them. That search returns a count
+          only, no posts. We keep the check and the count for up to 6 hours, so reloading the report
+          does not repeat them, then discard them. If you create an account from the report and add
+          the audit to it, we keep the site address, the questions and the report, with the sites
+          each answer cited and what kind of site each is, until you delete the audit or your
+          account. When you add it, we delete the email address and the hashed connection details
+          the audit was run with, and the links to the pages each answer cited, keeping only the
+          site names. Anyone who has the report link can still open the report, but only you can
+          delete it once it is in your account. Anyone who has the link can also add the audit to
+          their own account first, for example a colleague you forwarded it to, and after that you
+          can no longer delete it. We never keep the answers themselves, and we never open the pages
+          they cite. To avoid paying twice for the same question, we keep the brand names and links
+          an answer gave, with no link to you, for 7 days, even if you delete your report.
         </p>
         <p>
           If you pay and the audit is in your account, we may ask its questions again when your

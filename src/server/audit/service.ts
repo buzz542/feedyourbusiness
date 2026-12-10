@@ -159,7 +159,10 @@ export async function emailReport(
     if (!row || row.status !== "done" || !row.result || row.claimedAt) return "not_found";
     const saved = await deps.store.setEmail(token, email, deps.clock.now(), emailLimit);
     if (saved === "email_limit") return "limited";
-    if (saved !== "ok") return saved;
+    // The same address again (a send that failed after the save): send again, same key, so it
+    // arrives once. A different address stays refused.
+    const resend = saved === "already" && row.email === email;
+    if (saved !== "ok" && !resend) return saved;
     const message = renderAuditReport({
       brand: row.result.brand,
       reportUrl: `${deps.appUrl.replace(/\/$/, "")}/ai-audit/${token}`,
@@ -170,7 +173,7 @@ export async function emailReport(
     await deps.mailer.send({
       to: email,
       ...message,
-      idempotencyKey: `ai-audit:${token.slice(0, 32)}`,
+      idempotencyKey: `ai-audit-report:${token.slice(0, 32)}`,
     });
     return "sent";
   } catch (error) {

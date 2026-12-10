@@ -1588,7 +1588,7 @@ posts), `ropa.md`, `processors.md`, `breach-plan.md`.
 
 ### 12.9a The free AI audit, anonymous and claimed
 
-Anonymous audits keep the site address, the email, an IP hash, the questions and the report for 30 days. _Changed 10 Dec 2026 (the founder's conversion brief, migration `audit_conversion_tiers`): the email is optional; it is kept only if the visitor asks for the report by email (`set_ai_audit_email`, once, under the per-email limit). The report page checks the visitor's own site basics through `fetchOwnSite()` and asks Hacker News search for a count of recent mentions of the brands named (no posts returned); neither is stored._
+Anonymous audits keep the site address, the email, an IP hash, the questions and the report for 30 days. _Changed 10 Dec 2026 (the founder's conversion brief, migration `audit_conversion_tiers`): the email is optional; it is kept only if the visitor asks for the report by email (`set_ai_audit_email`, once, under the per-email limit). The report page checks the visitor's own site basics through `fetchOwnSite()` and asks the official Hacker News search (Algolia) for a count of recent mentions of the brands named (no posts returned); both are cached up to 6 hours in the server cache, never stored in the database._
 Claimed audits (section 6.9): linked to the account, kept until the owner deletes them or the account, at most
 20 an account, with the email and IP hash cleared at the claim (approved by the founder 8 Dec 2026); per
 question, the cited sites and their page type (approved). The cited links are reduced to domains at the claim

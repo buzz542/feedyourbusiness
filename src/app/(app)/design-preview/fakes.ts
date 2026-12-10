@@ -1,3 +1,4 @@
+import { SITE_CHECK_STEPS, type SiteCheckOutcome } from "@/server/audit/site-check-copy";
 import { buildReport } from "@/server/audit/rules";
 
 /**
@@ -111,3 +112,14 @@ export function exampleFeed() {
   };
   return { items, drafts };
 }
+
+/** The own-site check for the example report: two basics to fix, invented. */
+export const exampleSiteCheck = (): SiteCheckOutcome => ({
+  kind: "checked",
+  site: "https://ledgerly.example/",
+  checks: [
+    { id: "indexable", label: "", ok: true, steps: [] },
+    { id: "sitemap", label: "", ok: false, steps: [SITE_CHECK_STEPS.sitemap] },
+    { id: "description", label: "", ok: false, steps: [SITE_CHECK_STEPS.description] },
+  ],
+});

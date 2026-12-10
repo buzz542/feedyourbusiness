@@ -122,6 +122,11 @@ describe("the report page", () => {
     const next = new URL(href, "https://app.example.test").searchParams.get("next");
     expect(safeNextPath(next)).toBe(`/app/claim-audit/${TOKEN}`);
     expect(html).toMatch(/data-sticky-cta=""[^>]*md:hidden/);
+    // The bar stays on screen, so the full price is in it too (no drip pricing).
+    const bar = html.slice(html.indexOf("data-sticky-cta"));
+    expect(text(bar)).toContain(
+      `Free for ${TRIAL_DAYS} days, then ${PRICE} a month, tax included where it applies.`,
+    );
   });
 
   it("shows the full price beside the button, tax included, so nothing is dripped", () => {

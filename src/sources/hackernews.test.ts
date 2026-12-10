@@ -220,7 +220,10 @@ describe("countRecentMentions (the free audit's conversations line)", () => {
       urls.push(url);
       return new Response(JSON.stringify({ nbHits: url.includes("Xero") ? 12 : 3, hits: [] }));
     };
-    expect(await countRecentMentions(get, "UA", ["Xero", "Wave"], since)).toBe(15);
+    expect(await countRecentMentions(get, "UA", ["Xero", "Wave"], since)).toEqual({
+      count: 15,
+      terms: ["Xero", "Wave"],
+    });
     expect(urls).toHaveLength(2);
     for (const url of urls) {
       const u = new URL(url);
@@ -250,7 +253,10 @@ describe("countRecentMentions (the free audit's conversations line)", () => {
       if (n === 1) throw new Error("down");
       return new Response(JSON.stringify({ nbHits: 4 }));
     };
-    expect(await countRecentMentions(flaky, "UA", ["a", "b"], since)).toBe(4);
+    expect(await countRecentMentions(flaky, "UA", ["a", "b"], since)).toEqual({
+      count: 4,
+      terms: ["b"],
+    });
     const down = async () => new Response("nope", { status: 503 });
     expect(await countRecentMentions(down, "UA", ["a"], since)).toBeNull();
     const odd = async () => new Response(JSON.stringify({ nbHits: "many" }));

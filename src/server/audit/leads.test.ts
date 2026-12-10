@@ -36,7 +36,7 @@ describe("conversationsWaiting", () => {
       report(brands),
       async (terms, since) => {
         asked = { terms, since };
-        return 42;
+        return { count: 42, terms };
       },
       NOW,
     );
@@ -48,8 +48,17 @@ describe("conversationsWaiting", () => {
     expect(asked!.since.toISOString()).toBe("2026-11-10T12:00:00.000Z");
   });
 
+  it("names only the brands the search answered for", async () => {
+    const out = await conversationsWaiting(
+      report(brands),
+      async () => ({ count: 5, terms: ["Xero"] }),
+      NOW,
+    );
+    expect(out?.terms).toEqual(["Xero"]);
+  });
+
   it("is null with no rival named, or when the search fails", async () => {
-    const never = async () => 1;
+    const never = async () => ({ count: 1, terms: ["x"] });
     expect(
       await conversationsWaiting(
         report([{ name: "Ledgerly", answers: 1, isYou: true }]),

@@ -24,11 +24,12 @@ const privacy = text(renderToStaticMarkup(<Privacy />));
 describe("privacy notice", () => {
   it("says how long a free audit is kept, anonymous and once claimed into an account (PAID-FIX F1)", () => {
     expect(privacy).toContain(
-      "We keep your site address, your questions, a report of brand names and cited links, and your email if you give it to us for the report, for 30 days, then delete them.",
+      "We keep your site address, your email, your questions and a report of brand names and cited links for 30 days, then delete them.",
     );
-    // The report's own-site check and Hacker News count (10 Dec 2026): read, never kept.
+    // The report's own-site check and Hacker News count (10 Dec 2026): a count only, kept 6 hours.
+    expect(privacy).toContain("(run by Algolia) to count recent posts that mention them.");
     expect(privacy).toContain(
-      "That search returns a count only, no posts, and we keep neither the pages nor the count.",
+      "We keep the check and the count for up to 6 hours, so reloading the report does not repeat them, then discard them.",
     );
     expect(privacy).toContain(
       "If you create an account from the report and add the audit to it, we keep the site address, the questions and the report, with the sites each answer cited and what kind of site each is, until you delete the audit or your account. When you add it, we delete the email address and the hashed connection details the audit was run with, and the links to the pages each answer cited, keeping only the site names.",
@@ -118,7 +119,7 @@ describe("every legal page", () => {
       const t = text(renderToStaticMarkup(<Page />));
       expect(t, name).not.toContain("Draft for legal review");
       expect(t, name).not.toMatch(/before launch|solicitor|to be confirmed/i);
-      expect(t, name).toContain("Last updated 8 December 2026.");
+      expect(t, name).toContain("Last updated 10 December 2026.");
       expect(checkCopy([{ text: t, line: 1 }], name, loadDenylist(), claims), name).toEqual([]);
     }
   });

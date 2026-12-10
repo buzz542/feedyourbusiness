@@ -317,6 +317,16 @@ describe("runHealthChecks", () => {
       });
     });
 
+    it("flags the optional-email switch while the database lacks the migration", async () => {
+      const d = deps({ env: withEnv({ AI_AUDIT_EMAIL_OPTIONAL: "1" }) });
+      d.tiersMigrated = async () => false;
+      const report = await runHealthChecks(d);
+      expect(report.checks.audit_email?.status).toBe("invalid");
+      d.tiersMigrated = async () => true;
+      expect((await runHealthChecks(d)).checks.audit_email).toEqual({ status: "ok" });
+      expect((await runHealthChecks(deps())).checks.audit_email).toBeUndefined();
+    });
+
     it("refuses a Starter price while the database lacks the tiers migration", async () => {
       const d = deps({ env: withEnv({ STRIPE_PRICE_ID_STARTER: "price_starter1" }) });
       d.tiersMigrated = async () => false;

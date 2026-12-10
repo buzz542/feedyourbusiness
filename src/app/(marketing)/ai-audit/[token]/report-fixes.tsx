@@ -157,7 +157,7 @@ export function WaitingView({ waiting }: { waiting: Waiting | null }) {
   return (
     <section aria-labelledby="audit-waiting" className="flex flex-col gap-4">
       <h2 id="audit-waiting" className="text-2xl tracking-tight sm:text-3xl">
-        Conversations waiting
+        Recent mentions on {waiting.platform}
       </h2>
       <p className="leading-relaxed">
         {`A quick search found ${waiting.count} ${waiting.count === 1 ? "mention" : "mentions"} on ${waiting.platform} in the last 30 days of brands the answers named: ${waiting.terms.join(", ")}.`}

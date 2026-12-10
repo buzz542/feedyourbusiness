@@ -31,12 +31,12 @@ export function waitingTerms(report: AuditReport): string[] {
 
 export async function conversationsWaiting(
   report: AuditReport,
-  count: (terms: string[], since: Date) => Promise<number | null>,
+  count: (terms: string[], since: Date) => Promise<{ count: number; terms: string[] } | null>,
   now: Date,
 ): Promise<Waiting | null> {
   const terms = waitingTerms(report);
   if (terms.length === 0) return null;
   const since = new Date(now.getTime() - WAITING_DAYS * 86_400_000);
-  const n = await count(terms, since).catch(() => null);
-  return n === null ? null : { count: n, platform: WAITING_PLATFORM, terms };
+  const found = await count(terms, since).catch(() => null);
+  return found ? { count: found.count, platform: WAITING_PLATFORM, terms: found.terms } : null;
 }

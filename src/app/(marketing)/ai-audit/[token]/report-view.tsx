@@ -22,6 +22,12 @@ import { signupFromReport } from "./paywall";
  * action. Every bar is decoration: the words beside it carry the same number.
  */
 
+/** The page, with room at the bottom for the phone bar when it shows (className keys: plumbing). */
+const PAGE = {
+  withBar: { className: "flex flex-col gap-14 pb-32 md:pb-0" },
+  plain: { className: "flex flex-col gap-14" },
+} as const;
+
 /** "6 of 9 answers": the text every bar repeats. */
 const ofAnswers = (n: number, answered: number) => `${n} of ${answered} answers`;
 
@@ -76,11 +82,16 @@ export function ReportView({
     trialDays > 0 ? `Start ${trialDays}-day free trial` : "Start the Founder plan";
   const priceLine =
     trialDays > 0
-      ? `The audit is free. Every fix is in the Founder plan: a free ${trialDays}-day trial, then ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`
+      ? `The audit is free. Every fix is in the Founder plan: a free ${trialDays}-day trial, then ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies. A card is required to start the trial.`
       : `The audit is free. Every fix is in the Founder plan: ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`;
 
+  // The bar stays on screen, so the full price travels with it (no drip pricing).
+  const stickyPrice =
+    trialDays > 0
+      ? `Free for ${trialDays} days, then ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`
+      : `${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`;
   return (
-    <div className={offer ? "flex flex-col gap-14 pb-24 md:pb-0" : "flex flex-col gap-14"}>
+    <div {...(offer ? PAGE.withBar : PAGE.plain)}>
       <section aria-labelledby="audit-result" className="flex flex-col gap-6">
         <AuditSteps current="report" />
         <AuditHeader
@@ -229,6 +240,7 @@ export function ReportView({
           >
             {unlockLabel}
           </UnlockLink>
+          <p className="mt-1.5 text-center text-xs text-muted">{stickyPrice}</p>
         </div>
       ) : null}
     </div>

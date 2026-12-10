@@ -10,14 +10,13 @@ import {
 import { ReportView } from "@/app/(marketing)/ai-audit/[token]/report-view";
 import { FixesView, WaitingView } from "@/app/(marketing)/ai-audit/[token]/report-fixes";
 import { buildFixes, publicFixes } from "@/server/audit/fixes";
-import { SITE_CHECK_STEPS } from "@/server/audit/site-check-copy";
 import { SiteFooter } from "@/app/(marketing)/_components/site-footer";
 import { SiteHeader } from "@/app/(marketing)/_components/site-header";
 import { AppFrame } from "@/components/app/app-frame";
 import { MAX_QUESTIONS, MIN_QUESTIONS } from "@/server/audit/rules";
 import { STALLED_AFTER_MS } from "@/server/audit/service";
 import { FooterPreview, QuestionsPreview, StartPreview } from "../audit-preview";
-import { EXAMPLE_QUESTIONS, exampleReport } from "../fakes";
+import { EXAMPLE_QUESTIONS, exampleReport, exampleSiteCheck } from "../fakes";
 import { ReplyPreview } from "../reply-preview";
 
 /**
@@ -93,22 +92,7 @@ const SCREENS: Record<string, () => ReactNode> = {
         token={"0".repeat(64)}
         fixes={
           <FixesView
-            fixes={publicFixes(
-              buildFixes(exampleReport(), "ledgerly.example", {
-                kind: "checked",
-                site: "https://ledgerly.example/",
-                checks: [
-                  { id: "indexable", label: "", ok: true, steps: [] },
-                  { id: "sitemap", label: "", ok: false, steps: [SITE_CHECK_STEPS.sitemap] },
-                  {
-                    id: "description",
-                    label: "",
-                    ok: false,
-                    steps: [SITE_CHECK_STEPS.description],
-                  },
-                ],
-              }),
-            )}
+            fixes={publicFixes(buildFixes(exampleReport(), "ledgerly.example", exampleSiteCheck()))}
             site="checked"
             unlockHref="/signup"
             unlockLabel="Start 3-day free trial"
@@ -116,7 +100,9 @@ const SCREENS: Record<string, () => ReactNode> = {
           />
         }
         waiting={
-          <WaitingView waiting={{ count: 37, platform: "Hacker News", terms: ["Xero", "Wave"] }} />
+          <WaitingView
+            waiting={{ count: 37, platform: "Hacker News", terms: ["Paydrift", "Billnest"] }}
+          />
         }
       />
       <FooterPreview />
