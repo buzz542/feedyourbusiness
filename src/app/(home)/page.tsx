@@ -99,14 +99,13 @@ const faq = (xOn: boolean): Array<[string, ReactNode]> => [
     "No. Read the context and decide whether your product is relevant. You can hide anything that is not a fit.",
   ],
   [
-    "Where does Reddit data come from?",
+    "Where do the conversations come from?",
     <>
-      From Bright Data, a web data company that collects public Reddit pages for us. This is not a
-      data license from Reddit. Our{" "}
+      Hacker News and Bluesky through their official APIs, and Reddit through a data provider. Our{" "}
       <Link href="/sources" className="underline underline-offset-2 hover:no-underline">
         sources page
       </Link>{" "}
-      has the details.
+      names the provider and says what it collects.
     </>,
   ],
   [

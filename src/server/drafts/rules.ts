@@ -25,9 +25,9 @@ export const DRAFT_LIMITS: Readonly<
 > = {
   x: { help: 180, productLine: 96, total: 278 },
   bluesky: { help: 200, productLine: 98, total: 300 },
-  // Short on purpose (the founder, 10 Dec 2026: replies were far too long): about three short
-  // sentences of help and one line about the product.
-  reddit: { help: 320, productLine: 150, total: 472 },
+  // Short on purpose (the founder, 10 Dec 2026: replies were far too long): two short
+  // sentences of help and one line about the product, no longer than a Bluesky post.
+  reddit: { help: 200, productLine: 110, total: 312 },
 };
 
 export interface DraftParts {
