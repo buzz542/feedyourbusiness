@@ -33,7 +33,14 @@ const STATES = {
   missing: renderToStaticMarkup(<AuditMissing />),
   noResult: renderToStaticMarkup(<AuditNoResult />),
   closed: renderToStaticMarkup(
-    <AuditStart open={false} min={10} max={15} start={async () => ({ ok: false, error: "x" })} />,
+    <AuditStart
+      open={false}
+      min={10}
+      max={15}
+      start={async () => ({ ok: false, error: "x" })}
+      runDraft={async () => ({ ok: false, error: "x" })}
+      emailRequired={false}
+    />,
   ),
   questionsClosed: renderToStaticMarkup(<AuditQuestionsClosed domain="example.com" />),
 };

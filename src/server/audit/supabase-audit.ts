@@ -53,6 +53,27 @@ export function createSupabaseAuditStore(db: AdminClient): AuditStore {
       throw new AuditStoreError();
     },
 
+    async setEmail(token, email, now, emailLimit) {
+      if (!/^[0-9a-f]{64}$/.test(token)) return "not_found";
+      const result = must(
+        await db.rpc("set_ai_audit_email", {
+          p_token: token,
+          p_email: email,
+          p_now: now.toISOString(),
+          p_email_limit: emailLimit,
+        }),
+      );
+      if (
+        result === "ok" ||
+        result === "invalid" ||
+        result === "not_found" ||
+        result === "already" ||
+        result === "email_limit"
+      )
+        return result;
+      throw new AuditStoreError();
+    },
+
     async load(token) {
       if (!/^[0-9a-f]{64}$/.test(token)) return null;
       const data = must(

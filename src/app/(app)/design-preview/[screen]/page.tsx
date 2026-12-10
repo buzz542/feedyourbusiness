@@ -8,6 +8,9 @@ import {
   AuditRunning,
 } from "@/app/(marketing)/ai-audit/[token]/audit-states";
 import { ReportView } from "@/app/(marketing)/ai-audit/[token]/report-view";
+import { FixesView, WaitingView } from "@/app/(marketing)/ai-audit/[token]/report-fixes";
+import { buildFixes, publicFixes } from "@/server/audit/fixes";
+import { SITE_CHECK_STEPS } from "@/server/audit/site-check-copy";
 import { SiteFooter } from "@/app/(marketing)/_components/site-footer";
 import { SiteHeader } from "@/app/(marketing)/_components/site-header";
 import { AppFrame } from "@/components/app/app-frame";
@@ -84,7 +87,38 @@ const SCREENS: Record<string, () => ReactNode> = {
   ),
   report: () => (
     <Site>
-      <ReportView report={exampleReport()} domain="ledgerly.example" />
+      <ReportView
+        report={exampleReport()}
+        domain="ledgerly.example"
+        token={"0".repeat(64)}
+        fixes={
+          <FixesView
+            fixes={publicFixes(
+              buildFixes(exampleReport(), "ledgerly.example", {
+                kind: "checked",
+                site: "https://ledgerly.example/",
+                checks: [
+                  { id: "indexable", label: "", ok: true, steps: [] },
+                  { id: "sitemap", label: "", ok: false, steps: [SITE_CHECK_STEPS.sitemap] },
+                  {
+                    id: "description",
+                    label: "",
+                    ok: false,
+                    steps: [SITE_CHECK_STEPS.description],
+                  },
+                ],
+              }),
+            )}
+            site="checked"
+            unlockHref="/signup"
+            unlockLabel="Start 3-day free trial"
+            priceLine="Free for 3 days, then $69 a month on the Founder plan, tax included where it applies. A card is required to start the trial."
+          />
+        }
+        waiting={
+          <WaitingView waiting={{ count: 37, platform: "Hacker News", terms: ["Xero", "Wave"] }} />
+        }
+      />
       <FooterPreview />
     </Site>
   ),

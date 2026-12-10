@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * The homepage's two events (the founder's redesign brief, 27 Nov 2026): the primary CTA clicked,
+ * The public events: the homepage's two (the founder's redesign brief, 27 Nov 2026): the primary CTA clicked,
  * labeled by where it sits, and the example viewed. The visitor is not signed in, so they are
  * recorded with no user, no cookie, no IP and nothing else (docs/PLAN.md 12.6). Called from a
  * server action, which Next checks is from our own origin; only these two names and these fields,
@@ -23,6 +23,15 @@ const Body = z.discriminatedUnion("name", [
     placement: z.enum(["nav", "hero", "pricing", "final"]),
   }),
   z.strictObject({ name: z.literal("example_viewed") }),
+  // The free audit's funnel (the founder's brief, 10 Dec 2026). No domain, token or email: the
+  // started and completed events are written by the audit's server actions, the click from the
+  // report page, labeled by which button.
+  z.strictObject({ name: z.literal("audit_started") }),
+  z.strictObject({ name: z.literal("audit_completed") }),
+  z.strictObject({
+    name: z.literal("fix_unlock_clicked"),
+    placement: z.enum(["report", "locked", "sticky"]),
+  }),
 ]);
 
 export type PublicEvent = z.infer<typeof Body>;

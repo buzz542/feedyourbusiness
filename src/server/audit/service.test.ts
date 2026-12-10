@@ -7,7 +7,9 @@ import { FakeEngine, MemoryAuditStore } from "./fakes";
 import {
   claimAudit,
   deleteAudit,
+  emailReport,
   loadAudit,
+  runFromDraft,
   startAudit,
   startRun,
   type StartDeps,
@@ -421,5 +423,143 @@ describe("claiming an audit into an account (PAID-FIX F1)", () => {
       },
     });
     expect(await claimAudit(broken, token, USER, NOW)).toBe("unavailable");
+  });
+});
+
+describe("the email is optional (the founder's brief, 10 Dec 2026)", () => {
+  it("starts an audit with no email once the optional switch is on", async () => {
+    const { deps, store } = make({ emailOptional: true }, [
+      reply({ brand: "Ledgerly", questions: QUESTIONS }),
+    ]);
+    const result = await startAudit(deps, { url: "ledgerly.com", email: "", ip: "1" });
+    expect(result.ok).toBe(true);
+    if (result.ok) expect((await store.load(result.token))!.email).toBeNull();
+  });
+
+  it("still checks an email that is given", async () => {
+    const { deps } = make({ emailOptional: true });
+    expect(await startAudit(deps, { url: "ledgerly.com", email: "nope", ip: "1" })).toEqual({
+      ok: false,
+      error: "invalid_email",
+    });
+  });
+
+  it("still requires one while the switch is off (production before the migration)", async () => {
+    const { deps } = make();
+    expect(await startAudit(deps, { url: "ledgerly.com", email: "", ip: "1" })).toEqual({
+      ok: false,
+      error: "invalid_email",
+    });
+  });
+});
+
+describe("running straight from the drafted questions", () => {
+  async function drafted(questions = QUESTIONS) {
+    const base = make({ emailOptional: true }, [reply({ brand: "Ledgerly", questions })]);
+    const started = await startAudit(base.deps, { url: "ledgerly.com", email: "", ip: "1" });
+    if (!started.ok) throw new Error("setup");
+    const extractor = (req: LlmRequest): LlmReply => {
+      const { answers } = JSON.parse(req.input) as { answers: { id: number }[] };
+      return reply({ answers: answers.map((a) => ({ id: a.id, brands: ["Xero"] })) });
+    };
+    const engine = new FakeEngine("test-engine", () => ({ text: "Xero", citations: [] }));
+    const run: RunDeps = {
+      engine,
+      llm: createLlm({
+        client: new FakeLlmClient([extractor]),
+        usage: new FakeUsageStore(),
+        clock: { now: () => NOW },
+        caps: { productMonthlyUsd: 3, dailyUsd: 25 },
+      }),
+      store: base.store,
+      mailer: null,
+      clock: { now: () => NOW },
+      nowMs: () => 0,
+      appUrl: "https://app.example.test",
+      maySpend: async () => true,
+    };
+    return { run, token: started.token, engine, store: base.store };
+  }
+
+  it("asks the questions the site reading wrote, with no form in between", async () => {
+    const { run, token, engine, store } = await drafted();
+    expect(await runFromDraft({ run, clock: { now: () => NOW } }, token)).toEqual({
+      ok: true,
+      outcome: "done",
+    });
+    expect(engine.asked.sort()).toEqual([...QUESTIONS].sort());
+    expect((await store.load(token))!.status).toBe("done");
+  });
+
+  it("says too_few when the site gave too few questions, so the visitor writes their own", async () => {
+    const { run, token, engine } = await drafted(QUESTIONS.slice(0, 3));
+    expect(await runFromDraft({ run, clock: { now: () => NOW } }, token)).toEqual({
+      ok: false,
+      error: "too_few",
+    });
+    expect(engine.asked).toEqual([]);
+  });
+
+  it("refuses an unknown token", async () => {
+    const { run } = await drafted();
+    expect(await runFromDraft({ run, clock: { now: () => NOW } }, "f".repeat(64))).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+  });
+});
+
+describe("emailing a finished report", () => {
+  const done = async () => {
+    const store = new MemoryAuditStore();
+    const made = await store.create({
+      url: "https://ledgerly.com/",
+      domain: "ledgerly.com",
+      email: null,
+      ipHash: "h",
+      now: NOW,
+      limits: { ip: 3, email: 2, global: 40 },
+    });
+    if (made.status !== "ok") throw new Error("setup");
+    await store.claim(made.token, "Ledgerly", QUESTIONS, NOW);
+    const report = buildReport({
+      engine: "test-engine",
+      brand: "Ledgerly",
+      domain: "ledgerly.com",
+      items: QUESTIONS.map((question) => ({
+        question,
+        answer: { brands: ["Xero"], citations: [], askedAt: NOW },
+      })),
+      now: NOW,
+    });
+    await store.finish(made.token, report, NOW);
+    return { store, token: made.token };
+  };
+
+  it("saves the email once and sends the report link, with no answer text", async () => {
+    const { store, token } = await done();
+    const sent: { to: string; text: string }[] = [];
+    const mailer = { send: async (m: { to: string; text: string }) => void sent.push(m) };
+    const deps = { store, mailer, appUrl: "https://app.example.test", clock: { now: () => NOW } };
+    expect(await emailReport(deps, token, "Me@Example.test", 2)).toBe("sent");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.to).toBe("me@example.test");
+    expect(sent[0]!.text).toContain(`https://app.example.test/ai-audit/${token}`);
+    expect(await emailReport(deps, token, "other@example.test", 2)).toBe("already");
+    expect(sent).toHaveLength(1);
+  });
+
+  it("refuses a bad email and an unfinished audit, and says when email is not set up", async () => {
+    const { store, token } = await done();
+    const deps = {
+      store,
+      mailer: null,
+      appUrl: "https://app.example.test",
+      clock: { now: () => NOW },
+    };
+    expect(await emailReport(deps, token, "x@example.test", 2)).toBe("unavailable");
+    const withMail = { ...deps, mailer: { send: async () => undefined } };
+    expect(await emailReport(withMail, token, "not an email", 2)).toBe("invalid");
+    expect(await emailReport(withMail, "f".repeat(64), "x@example.test", 2)).toBe("not_found");
   });
 });

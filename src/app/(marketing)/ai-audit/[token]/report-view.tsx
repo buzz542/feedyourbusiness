@@ -1,22 +1,25 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { visibilityScore } from "@/server/audit/fixes";
 import type { AuditReport } from "@/server/audit/rules";
 import { formatRunDate } from "@/server/audit/rules";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
+import { UNLOCK } from "./report-fixes";
+import { UnlockLink } from "./unlock-link";
 import { PRICE } from "../../_components/price";
 import { AuditHeader, AuditSteps } from "./audit-states";
 import { signupFromReport } from "./paywall";
 
 /**
- * The finished report (founder, 8 Dec 2026): only the headline result, then one action. The result
- * is the headline (named in X of N answers), one mark per answer, the honest one-assistant,
- * one-day note with the run date, and the brands the answers named as a ranked list with bars. Brands
- * only, as our own labels: never an answer's text, and no cited pages or question-by-question detail
- * here (those live in the app's Get found tab once the audit is in an account).
+ * The finished report (the founder's brief, 10 Dec 2026: free and in full). The score out of 100
+ * (the share of answers that named the brand), every buyer question with who was named, and the
+ * brands as a ranked list. Then, for a report not in an account, the fix list (one fix in full,
+ * the rest as titles, `fixes`), the conversations teaser (`waiting`), one trial button with the full
+ * price beside it, the optional email form, and on a phone a bar that keeps the button in reach.
+ * Brands and questions only, as our own labels: never an answer's text.
  *
- * The one action is "Fix this", which goes to sign-up carrying the claim step, with the full price
- * beside it (no drip pricing). A claimed report shows its signed-in owner the way to Get found
- * instead, and anyone else no action. Every bar is decoration: the words beside it carry the same
- * number.
+ * A claimed report shows its signed-in owner the way to Get found instead, and anyone else no
+ * action. Every bar is decoration: the words beside it carry the same number.
  */
 
 /** "6 of 9 answers": the text every bar repeats. */
@@ -37,6 +40,9 @@ export function ReportView({
   claimed = false,
   owner = false,
   trialDays = TRIAL_DAYS,
+  fixes,
+  waiting,
+  emailForm,
 }: {
   report: AuditReport;
   domain?: string;
@@ -48,6 +54,12 @@ export function ReportView({
   owner?: boolean;
   /** From the billing constants; a prop so the no-trial wording is tested. */
   trialDays?: number;
+  /** The fix list, streamed in while the site checks run (report-fixes.tsx). */
+  fixes?: ReactNode;
+  /** The conversations teaser (report-fixes.tsx). */
+  waiting?: ReactNode;
+  /** "Email me this report", only while the audit has no email. */
+  emailForm?: ReactNode;
 }) {
   const headline =
     report.answered === 0
@@ -57,17 +69,32 @@ export function ReportView({
   const top = Math.max(0, ...report.brands.map((b) => b.answers));
   const you = report.brands.find((b) => b.isYou);
   const counts = report.brands.map((b) => b.answers);
+  const score = visibilityScore(report);
+  const offer = !claimed;
+  const unlockHref = signupFromReport(token);
+  const unlockLabel =
+    trialDays > 0 ? `Start ${trialDays}-day free trial` : "Start the Founder plan";
+  const priceLine =
+    trialDays > 0
+      ? `The audit is free. Every fix is in the Founder plan: a free ${trialDays}-day trial, then ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`
+      : `The audit is free. Every fix is in the Founder plan: ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`;
 
   return (
-    <div className="flex flex-col gap-14">
+    <div className={offer ? "flex flex-col gap-14 pb-24 md:pb-0" : "flex flex-col gap-14"}>
       <section aria-labelledby="audit-result" className="flex flex-col gap-6">
         <AuditSteps current="report" />
         <AuditHeader
-          eyebrow={domain ? `Audit for ${domain}` : "Your result"}
-          title={<span id="audit-result">{headline}</span>}
+          eyebrow={domain ? `AI visibility score for ${domain}` : "AI visibility score"}
+          title={
+            <span id="audit-result" data-score="">
+              <span className="text-negative">{score}</span>
+              <span className="text-muted"> out of 100</span>
+            </span>
+          }
         />
+        <p className="text-xl leading-snug tracking-tight">{headline}</p>
         {report.answered > 0 ? (
-          // One mark per answer, filled where the answer named you. The headline says the same.
+          // One mark per answer, filled where the answer named you. The sentence says the same.
           <div aria-hidden="true" data-answer-marks="" className="flex flex-wrap gap-1.5">
             {Array.from({ length: report.answered }, (_, i) => (
               <span
@@ -79,12 +106,49 @@ export function ReportView({
           </div>
         ) : null}
         <div className="flex flex-col gap-1 text-sm text-muted">
+          <p>The score is the share of answers that named you, out of 100. It is not a ranking.</p>
           {missed > 0 ? (
             <p>{`${missed} of your ${report.questionCount} questions got no answer.`}</p>
           ) : null}
           <p data-audit-note="">{report.note}</p>
           <p>{`Run on ${formatRunDate(report.runDate)} with ${report.engine}.`}</p>
         </div>
+      </section>
+
+      <section aria-labelledby="audit-questions" className="flex flex-col gap-4">
+        <h2 id="audit-questions" className="text-2xl tracking-tight sm:text-3xl">
+          The buyer questions we asked
+        </h2>
+        <ol
+          data-question-list=""
+          className="flex flex-col divide-y divide-rule border-y border-rule"
+        >
+          {report.perQuestion.map((q, i) => {
+            const others = q.brands.filter((b) => b !== report.brand);
+            return (
+              <li key={`${i}-${q.question}`} className="flex flex-col gap-1.5 py-4">
+                <span className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                  <span className="font-medium">{q.question}</span>
+                  <span
+                    data-named={q.youNamed ? "" : undefined}
+                    className="shrink-0 text-sm text-muted data-named:font-semibold data-named:text-ink"
+                  >
+                    {!q.answered ? "No answer" : q.youNamed ? "Named you" : "Not named"}
+                  </span>
+                </span>
+                {q.answered ? (
+                  <span className="text-sm text-muted">
+                    {others.length === 0
+                      ? q.youNamed
+                        ? "No other brand named."
+                        : "No brand named."
+                      : `${q.youNamed ? "Also named" : "Named instead"}: ${others.join(", ")}`}
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
       </section>
 
       <section aria-labelledby="audit-brands" className="flex flex-col gap-4">
@@ -127,6 +191,9 @@ export function ReportView({
         ) : null}
       </section>
 
+      {offer ? fixes : null}
+      {offer ? waiting : null}
+
       {claimed ? (
         owner ? (
           <div data-audit-action="" className="flex flex-col gap-3">
@@ -140,20 +207,30 @@ export function ReportView({
         ) : null
       ) : (
         <div data-audit-action="" className="flex flex-col gap-3">
-          <Link
-            href={signupFromReport(token)}
-            data-audit-fix=""
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink hover:opacity-90 sm:w-fit"
-          >
-            Fix this
-          </Link>
-          <p className="text-sm text-muted">
-            {trialDays > 0
-              ? `The audit is free. The product has a free ${trialDays}-day trial, then ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`
-              : `The audit is free. The product is ${PRICE} a ${ADVERTISED_PRICE.interval}, tax included where it applies.`}
-          </p>
+          <UnlockLink href={unlockHref} placement="report" className={UNLOCK.className}>
+            {unlockLabel}
+          </UnlockLink>
+          <p className="text-sm text-muted">{priceLine}</p>
         </div>
       )}
+
+      {offer ? emailForm : null}
+
+      {offer ? (
+        // On a phone the trial button stays in reach at the bottom of the screen.
+        <div
+          data-sticky-cta=""
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:hidden"
+        >
+          <UnlockLink
+            href={unlockHref}
+            placement="sticky"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink"
+          >
+            {unlockLabel}
+          </UnlockLink>
+        </div>
+      ) : null}
     </div>
   );
 }

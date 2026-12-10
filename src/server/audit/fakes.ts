@@ -58,6 +58,19 @@ export class MemoryAuditStore implements AuditStore {
   async load(token: string) {
     return this.rows.get(token) ?? null;
   }
+  emailsToday = new Map<string, number>();
+  async setEmail(token: string, email: string, _now: Date, limit: number) {
+    const clean = email.trim().toLowerCase();
+    if (clean.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) return "invalid" as const;
+    const row = this.rows.get(token);
+    if (!row || row.claimedAt) return "not_found" as const;
+    if (row.email) return "already" as const;
+    const n = this.emailsToday.get(clean) ?? 0;
+    if (n >= limit) return "email_limit" as const;
+    this.emailsToday.set(clean, n + 1);
+    this.rows.set(token, { ...row, email: clean });
+    return "ok" as const;
+  }
   async saveDraft(token: string, draft: { brand: string; questions: string[] }) {
     const row = this.rows.get(token);
     if (row) this.rows.set(token, { ...row, ...draft });

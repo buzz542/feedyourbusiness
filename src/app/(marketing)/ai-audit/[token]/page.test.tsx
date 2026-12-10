@@ -22,12 +22,17 @@ vi.mock("@/server/audit/service", () => ({
 vi.mock("@/server/audit/wiring", () => ({
   auditOpen: () => state.open,
   auditStore: () => ({}),
+  auditMailer: () => null,
+  countWaiting: async () => null,
+  reportSiteCheck: async () => ({ kind: "unreachable", message: "x" }),
 }));
 vi.mock("@/server/audit/viewer", () => ({ currentUserId: async () => state.viewer }));
 vi.mock("../actions", () => ({
   deleteAuditAction: vi.fn(),
   deleteOwnedAuditAction: vi.fn(),
   runAuditAction: vi.fn(),
+  emailReportAction: vi.fn(),
+  recordUnlockClick: vi.fn(),
 }));
 
 const { default: Page } = await import("./page");
@@ -105,14 +110,14 @@ describe("/ai-audit/[token]", () => {
     expect(text(await render(row({ status: "failed" })))).toContain("This audit did not finish");
   });
 
-  it("a done audit shows only the headline result, one Fix this button and Delete", async () => {
+  it("a done audit shows the score, the questions, the trial button and Delete", async () => {
     const html = await render(row({ status: "done", result: report, runAt: new Date() }));
+    expect(text(html)).toContain("100 out of 100");
     expect(text(html)).toContain("Ledgerly was named in 10 of 10 answers.");
+    expect(html).toContain("data-question-list");
     expect(html).toContain("data-audit-fix");
-    expect(html).toMatch(/>Fix this<\/a>/);
-    expect(html).not.toContain("Question by question");
+    expect(html).toMatch(/>Start 3-day free trial<\/a>/);
     expect(html).not.toContain("Pages the engine cited");
-    expect(html).not.toContain("data-audit-signup");
     expect(html).toContain("AI answers vary from run to run and by location.");
     expect(html).toContain("Delete this audit");
   });
@@ -138,7 +143,7 @@ describe("/ai-audit/[token]", () => {
 
   it("a claimed audit offers no sign-up, and says the link still opens it and who can delete it", async () => {
     const html = await render(claimedRow());
-    expect(html).not.toContain("Fix this");
+    expect(html).not.toContain("free trial");
     expect(html).not.toContain("/app/get-found");
     expect(html).not.toContain("claim-audit");
     const t = text(html);

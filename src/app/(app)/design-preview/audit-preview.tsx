@@ -20,6 +20,8 @@ export function StartPreview({ open, min, max }: { open: boolean; min: number; m
       min={min}
       max={max}
       start={async () => ({ ok: false, error: "unavailable" })}
+      runDraft={async () => ({ ok: false, error: "unavailable" })}
+      emailRequired={false}
     />
   );
 }

@@ -59,3 +59,32 @@ describe("recordPublicEvent", () => {
     expect(accepted).toBe(cap);
   });
 });
+
+describe("the free audit's events (10 Dec 2026)", () => {
+  it("records started, completed and the unlock click with its button, and nothing more", async () => {
+    const store = new Store();
+    expect(await recordPublicEvent(store, { name: "audit_started" }, NOW)).toBe(true);
+    expect(await recordPublicEvent(store, { name: "audit_completed" }, NOW)).toBe(true);
+    expect(
+      await recordPublicEvent(store, { name: "fix_unlock_clicked", placement: "sticky" }, NOW),
+    ).toBe(true);
+    expect(store.rows).toEqual([
+      { name: "audit_started", props: {} },
+      { name: "audit_completed", props: {} },
+      { name: "fix_unlock_clicked", props: { placement: "sticky" } },
+    ]);
+  });
+
+  it("refuses a domain, a token, an email or an unknown button", async () => {
+    const store = new Store();
+    for (const raw of [
+      { name: "audit_started", domain: "ledgerly.com" },
+      { name: "audit_completed", token: "a".repeat(64) },
+      { name: "audit_started", email: "a@example.test" },
+      { name: "fix_unlock_clicked", placement: "hero" },
+      { name: "fix_unlock_clicked" },
+    ])
+      expect(await recordPublicEvent(store, raw, NOW)).toBe(false);
+    expect(store.rows).toEqual([]);
+  });
+});

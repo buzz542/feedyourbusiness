@@ -11,6 +11,9 @@ import { TRIAL_DAYS } from "@/server/billing/constants";
 import { PRICE } from "../../_components/price";
 import { SIGNUP_FROM_REPORT, signupFromReport } from "./paywall";
 import { rankOf, ReportView } from "./report-view";
+import { FixesView, WaitingView } from "./report-fixes";
+import { buildFixes, publicFixes } from "@/server/audit/fixes";
+import { SITE_CHECK_STEPS } from "@/server/audit/site-check-copy";
 
 const TOKEN = "a".repeat(64);
 const questions = Array.from(
@@ -49,16 +52,21 @@ describe("the report page", () => {
     expect(html).toContain("test-engine");
   });
 
-  it("leads with the result as the one heading, and marks the user's own brand", () => {
+  it("leads with the score out of 100 as the one heading, then the plain sentence", () => {
     expect(html.match(/<h1\b/g)).toHaveLength(1);
-    expect(html).toMatch(/<h1[^>]*>(<[^>]+>)*Ledgerly was named in 5 of 9 answers\./);
+    // 5 of 9 answers named Ledgerly: 56 out of 100.
+    expect(text(/<h1[\s\S]*?<\/h1>/.exec(html)![0])).toContain("56 out of 100");
+    expect(text(html)).toContain("Ledgerly was named in 5 of 9 answers.");
+    expect(text(html)).toContain(
+      "The score is the share of answers that named you, out of 100. It is not a ranking.",
+    );
     // Only the name truncates; the "you" badge sits outside the clipped element.
     expect(html).toMatch(
       /data-you=""[\s\S]*?<span class="[^"]*\btruncate\b[^"]*">Ledgerly<\/span><span[^>]*>you<\/span>/,
     );
     expect(html).toContain("1 of your 10 questions got no answer.");
     expect(renderToStaticMarkup(<ReportView report={report} domain="ledgerly.com" />)).toContain(
-      "Audit for ledgerly.com",
+      "AI visibility score for ledgerly.com",
     );
   });
 
@@ -85,40 +93,46 @@ describe("the report page", () => {
     expect(marks.match(/data-named=""/g)).toHaveLength(5);
   });
 
-  it("shows only the headline result: no cited pages, no question-by-question detail, no paywall card", () => {
-    expect(html).not.toContain("Pages the engine cited");
-    expect(html).not.toContain("Question by question");
-    expect(html).not.toContain("data-source");
-    expect(html).not.toContain("<details");
-    expect(html).not.toContain("data-audit-signup");
-    expect(html).not.toContain("How the trial works");
+  it("lists every buyer question, whether it named you, and who was named instead", () => {
+    const start = html.indexOf("data-question-list");
+    const list = html.slice(start, html.indexOf("</ol>", start));
+    const rows = [...list.matchAll(/<li\b[\s\S]*?<\/li>/g)].map((m) => text(m[0]));
+    expect(rows).toHaveLength(10);
+    expect(rows[0]).toContain("Named you");
+    expect(rows[0]).toContain("Also named: Xero");
+    expect(rows[1]).toContain("Not named");
+    expect(rows[1]).toContain("Named instead: Xero");
+    expect(rows[9]).toContain("No answer");
+  });
+
+  it("never shows a cited page or an answer's text", () => {
     expect(html).not.toContain("reddit.com");
     expect(html).not.toContain("ledgerly.com/pricing");
+    expect(html).not.toContain("data-source");
   });
 
-  it("has exactly one action, Fix this, which goes to sign-up carrying the claim step", () => {
+  it("has one trial button, twice on a phone (the sticky bar), both to sign-up with the claim step", () => {
     const all = links(html);
-    expect(all).toHaveLength(1);
-    expect(all[0]).toMatch(/>Fix this<\/a>$/);
-    expect(all[0]).toContain("data-audit-fix");
+    expect(all).toHaveLength(2);
     const href = signupFromReport(TOKEN);
-    expect(all[0]).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    for (const a of all) {
+      expect(a).toMatch(/>Start 3-day free trial<\/a>$/);
+      expect(a).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
+    }
     const next = new URL(href, "https://app.example.test").searchParams.get("next");
     expect(safeNextPath(next)).toBe(`/app/claim-audit/${TOKEN}`);
-    expect(html.indexOf("data-brand-list")).toBeLessThan(html.indexOf("Fix this"));
+    expect(html).toMatch(/data-sticky-cta=""[^>]*md:hidden/);
   });
 
-  it("shows the full price beside Fix this, tax included, so nothing is dripped", () => {
-    if (TRIAL_DAYS > 0) {
-      expect(text(html)).toContain(
-        `The audit is free. The product has a free ${TRIAL_DAYS}-day trial, then ${PRICE} a month, tax included where it applies.`,
-      );
-    }
+  it("shows the full price beside the button, tax included, so nothing is dripped", () => {
+    expect(text(html)).toContain(
+      `The audit is free. Every fix is in the Founder plan: a free ${TRIAL_DAYS}-day trial, then ${PRICE} a month, tax included where it applies.`,
+    );
     const none = text(
       renderToStaticMarkup(<ReportView report={report} token={TOKEN} trialDays={0} />),
     );
     expect(none).toContain(
-      `The audit is free. The product is ${PRICE} a month, tax included where it applies.`,
+      `The audit is free. Every fix is in the Founder plan: ${PRICE} a month, tax included where it applies.`,
     );
     expect(none).not.toMatch(/trial/i);
   });
@@ -142,7 +156,7 @@ describe("the report page", () => {
     expect(claims).toMatch(/\| audit-report-fix +\|/);
   });
 
-  it("without a valid token, Fix this still goes to plain sign-up", () => {
+  it("without a valid token, the trial button still goes to plain sign-up", () => {
     const out = renderToStaticMarkup(<ReportView report={report} />);
     expect(out).toContain(`href="${SIGNUP_FROM_REPORT.replace(/&/g, "&amp;")}"`);
     expect(signupFromReport("../../admin")).toBe(SIGNUP_FROM_REPORT);
@@ -153,15 +167,16 @@ describe("the report page", () => {
     const all = links(out);
     expect(all).toHaveLength(1);
     expect(all[0]).toContain('href="/app/get-found"');
-    expect(out).not.toContain("Fix this");
+    expect(out).not.toContain("free trial");
     expect(out).not.toContain("/signup");
     expect(out).not.toContain("tax included");
+    expect(out).not.toContain("data-sticky-cta");
   });
 
   it("a claimed report shows anyone else no action at all", () => {
     const out = renderToStaticMarkup(<ReportView report={report} token={TOKEN} claimed />);
     expect(links(out)).toHaveLength(0);
-    expect(out).not.toContain("Fix this");
+    expect(out).not.toContain("free trial");
   });
 
   it("ranks ties the same (competition ranking) and leaves brands with no answers unranked", () => {
@@ -221,5 +236,83 @@ describe("the report email", () => {
       answered: 5,
     });
     expect(e.html).not.toContain("<script>");
+  });
+});
+
+describe("the fix list on the free report", () => {
+  const all = buildFixes(report, "ledgerly.com", {
+    kind: "checked",
+    site: "https://ledgerly.com/",
+    checks: [
+      { id: "indexable", label: "x", ok: false, steps: [SITE_CHECK_STEPS.noindex] },
+      { id: "sitemap", label: "x", ok: false, steps: [SITE_CHECK_STEPS.sitemap] },
+      { id: "title", label: "x", ok: true, steps: [] },
+    ],
+  });
+  const view = (site: "checked" | "unreachable" = "checked") =>
+    renderToStaticMarkup(
+      <FixesView
+        fixes={publicFixes(all)}
+        site={site}
+        unlockHref={signupFromReport(TOKEN)}
+        unlockLabel="Start 3-day free trial"
+        priceLine={`Free for 3 days, then ${PRICE} a month on the Founder plan, tax included where it applies. A card is required to start the trial.`}
+      />,
+    );
+
+  it("shows one fix in full, and the count, titles and impact of the rest", () => {
+    const out = view();
+    expect(text(out)).toContain(`${all.length} fixes from your answers and your site`);
+    expect(out).toContain("data-sample-fix");
+    expect(text(out)).toContain(SITE_CHECK_STEPS.noindex);
+    expect(text(out)).toContain(`${all.length - 1} more fixes`);
+    expect(text(out)).toContain("Search engines cannot find your sitemap");
+    expect(out.match(/data-locked-shape/g)).toHaveLength(all.length - 1);
+  });
+
+  it("never sends a locked fix's steps to the browser, not even hidden", () => {
+    const out = view();
+    for (const fix of all.slice(1)) for (const step of fix.steps) expect(out).not.toContain(step);
+    expect(out).not.toMatch(/blur-|sr-only|class="[^"]*\bhidden\b/);
+  });
+
+  it("says when the site could not be checked", () => {
+    expect(text(view("unreachable"))).toContain(
+      "We could not check your site just now, so this list has no site fixes.",
+    );
+  });
+
+  it("has a claims row for every fixed sentence and passes the copy gate", () => {
+    const claims = readFileSync("docs/claims.md", "utf8");
+    const out = view("unreachable");
+    // Fix titles and steps are fixed copy with their own rows; the counts are live data.
+    const fixed = out.replace(/<ol data-locked-fixes[\s\S]*?<\/ol>/, "");
+    expect(
+      unclaimedBlocks(fixed).missing.filter((m) => !/^\d+ fixes from|^Remove the noindex/.test(m)),
+    ).toEqual([]);
+    // The counts are live data from the run, not claims.
+    const words = text(out).replace(/\b\d+ (more )?(fix|fixes)\b/g, "");
+    expect(
+      checkCopy([{ text: words, line: 1 }], "report", loadDenylist(), claimNumbers(claims)),
+    ).toEqual([]);
+  });
+});
+
+describe("the conversations teaser", () => {
+  const out = renderToStaticMarkup(
+    <WaitingView waiting={{ count: 37, platform: "Hacker News", terms: ["Xero", "Wave"] }} />,
+  );
+
+  it("shows the count from a quick search, says it is unchecked, and links nowhere", () => {
+    expect(text(out)).toContain(
+      "A quick search found 37 mentions on Hacker News in the last 30 days of brands the answers named: Xero, Wave.",
+    );
+    expect(text(out)).toContain("We have not checked them for fit.");
+    expect(links(out)).toHaveLength(0);
+    expect(out.match(/data-waiting-shape/g)).toHaveLength(2);
+  });
+
+  it("shows nothing when there is no count", () => {
+    expect(renderToStaticMarkup(<WaitingView waiting={null} />)).toBe("");
   });
 });

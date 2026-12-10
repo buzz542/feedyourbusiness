@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditDailyUsd, auditEnabled, auditLimits } from "./config";
+import { auditDailyUsd, auditEmailOptional, auditEnabled, auditLimits } from "./config";
 
 describe("audit config", () => {
   it("is off unless AI_AUDIT_ENABLED is exactly 1", () => {
@@ -36,5 +36,13 @@ describe("the audit's own daily dollars", () => {
     expect(auditDailyUsd({ AI_AUDIT_DAILY_USD: "3.5" })).toBe(3.5);
     for (const bad of ["0", "-1", "abc", "5000", ""])
       expect(auditDailyUsd({ AI_AUDIT_DAILY_USD: bad })).toBeNull();
+  });
+});
+
+describe("the optional email switch", () => {
+  it("is on only for exactly 1", () => {
+    expect(auditEmailOptional({ AI_AUDIT_EMAIL_OPTIONAL: "1" })).toBe(true);
+    for (const v of [undefined, "", "0", "true"])
+      expect(auditEmailOptional({ AI_AUDIT_EMAIL_OPTIONAL: v })).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { MAX_QUESTIONS, MIN_QUESTIONS } from "@/server/audit/rules";
 import { auditOpen } from "@/server/audit/wiring";
-import { startAuditAction } from "./actions";
+import { auditEmailOptional } from "@/server/audit/config";
+import { runDraftAction, startAuditAction } from "./actions";
 import { AuditStart } from "./audit-start";
 
 /** Reading the site and writing the questions can take a while; Vercel Hobby allows 60 seconds. */
@@ -23,6 +24,8 @@ export default function Page() {
       min={MIN_QUESTIONS}
       max={MAX_QUESTIONS}
       start={startAuditAction}
+      runDraft={runDraftAction}
+      emailRequired={!auditEmailOptional()}
     />
   );
 }

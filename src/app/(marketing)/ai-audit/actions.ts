@@ -2,12 +2,22 @@
 
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { auditLimits } from "@/server/audit/config";
+import { recordPublicEvent } from "@/server/analytics/public-events";
+import { createSupabasePublicEventStore } from "@/server/analytics/supabase-events";
+import { auditEmailOptional, auditLimits } from "@/server/audit/config";
 import { deleteOwnedAudit } from "@/server/audit/owned";
-import { deleteAudit, startAudit, startRun } from "@/server/audit/service";
+import {
+  deleteAudit,
+  emailReport,
+  runFromDraft,
+  startAudit,
+  startRun,
+  type EmailReportResult,
+} from "@/server/audit/service";
 import { currentUserId } from "@/server/audit/viewer";
 import {
   auditIpHash,
+  auditMailer,
   auditOpen,
   auditStore,
   createRunDeps,
@@ -29,12 +39,16 @@ export type RunOutcomeResult = { ok: true } | { ok: false; error: string };
 
 const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 
+/** First-party and cookieless (PLAN 12.6): the name only, never the site, token or email. */
+const record = (name: "audit_started" | "audit_completed") =>
+  recordPublicEvent(createSupabasePublicEventStore(), { name }, new Date()).catch(() => false);
+
 export async function startAuditAction(form: {
   url: string;
-  email: string;
+  email?: string;
 }): Promise<StartOutcome> {
   try {
-    return await startAudit(
+    const result = await startAudit(
       {
         open: auditOpen(),
         store: auditStore(),
@@ -43,6 +57,7 @@ export async function startAuditAction(form: {
         clock: { now: () => new Date() },
         limits: auditLimits(),
         hashIp: auditIpHash,
+        emailOptional: auditEmailOptional(),
       },
       {
         url: String(form.url ?? "").slice(0, 2048),
@@ -50,6 +65,8 @@ export async function startAuditAction(form: {
         ip: clientIp(await headers()),
       },
     );
+    if (result.ok) await record("audit_started");
+    return result;
   } catch (error) {
     console.error(`[audit] start failed: ${error instanceof Error ? error.name : "Error"}`);
     return { ok: false, error: "unavailable" };
@@ -73,11 +90,58 @@ export async function runAuditAction(
     );
     if (/^[0-9a-f]{64}$/.test(token)) revalidatePath(`/ai-audit/${token}`);
     if (!result.ok) return result;
+    if (result.outcome === "done") await record("audit_completed");
     return result.outcome === "done" ? { ok: true } : { ok: false, error: "failed" };
   } catch (error) {
     console.error(`[audit] run failed: ${error instanceof Error ? error.name : "Error"}`);
     return { ok: false, error: "unavailable" };
   }
+}
+
+/**
+ * The one-step flow's second call (10 Dec 2026): asks the questions the site reading drafted. The
+ * page shows this step while it runs, so the progress the visitor sees is the server's own.
+ */
+export async function runDraftAction(token: string): Promise<RunOutcomeResult> {
+  const id = String(token);
+  if (!/^[0-9a-f]{64}$/.test(id)) return { ok: false, error: "not_found" };
+  try {
+    const result = await runFromDraft(
+      { run: createRunDeps(siteUrl()), clock: { now: () => new Date() } },
+      id,
+    );
+    revalidatePath(`/ai-audit/${id}`);
+    if (!result.ok) return result;
+    if (result.outcome === "done") await record("audit_completed");
+    return result.outcome === "done" ? { ok: true } : { ok: false, error: "failed" };
+  } catch (error) {
+    console.error(`[audit] run failed: ${error instanceof Error ? error.name : "Error"}`);
+    return { ok: false, error: "unavailable" };
+  }
+}
+
+/** "Email me this report": optional, once per audit, under the per-email daily limit. */
+export async function emailReportAction(token: string, email: string): Promise<EmailReportResult> {
+  return emailReport(
+    {
+      store: auditStore(),
+      mailer: auditMailer(),
+      appUrl: siteUrl(),
+      clock: { now: () => new Date() },
+    },
+    String(token),
+    String(email ?? "").slice(0, 320),
+    auditLimits().email,
+  );
+}
+
+/** A click on a "Start 3-day free trial" button of the report, by which button. */
+export async function recordUnlockClick(placement: unknown): Promise<void> {
+  await recordPublicEvent(
+    createSupabasePublicEventStore(),
+    { name: "fix_unlock_clicked", placement },
+    new Date(),
+  ).catch(() => false);
 }
 
 export async function deleteAuditAction(token: string): Promise<{ ok: boolean }> {

@@ -1,12 +1,80 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { auditEmailOptional } from "@/server/audit/config";
+import { buildFixes, publicFixes } from "@/server/audit/fixes";
+import { conversationsWaiting } from "@/server/audit/leads";
+import type { AuditReport } from "@/server/audit/rules";
+import { TRIAL_DAYS } from "@/server/billing/constants";
 import { MAX_QUESTIONS, MIN_QUESTIONS } from "@/server/audit/rules";
 import { loadAudit, STALLED_AFTER_MS } from "@/server/audit/service";
-import { auditOpen, auditStore } from "@/server/audit/wiring";
+import {
+  auditMailer,
+  auditOpen,
+  auditStore,
+  countWaiting,
+  reportSiteCheck,
+} from "@/server/audit/wiring";
 import { currentUserId } from "@/server/audit/viewer";
-import { deleteAuditAction, deleteOwnedAuditAction, runAuditAction } from "../actions";
+import {
+  deleteAuditAction,
+  deleteOwnedAuditAction,
+  emailReportAction,
+  runAuditAction,
+} from "../actions";
 import { AuditFailed, AuditMissing, AuditNoResult, AuditRunning } from "./audit-states";
 import { AuditQuestions, AuditFooter, AuditQuestionsClosed } from "./audit-views";
+import { EmailReportForm } from "./email-report-form";
+import { signupFromReport } from "./paywall";
+import { FixesPending, FixesView, WaitingView } from "./report-fixes";
 import { ReportView } from "./report-view";
+import { PRICE } from "../../_components/price";
+
+/** Give up on a slow dependency and show the report without it. */
+function within<T>(ms: number, work: Promise<T>): Promise<T | null> {
+  return Promise.race([
+    work.catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ]);
+}
+
+/**
+ * The fix list: the own-site checks (fetchOwnSite, the audit's own site only, at most 5 requests,
+ * nothing stored) plus the questions that did not name the brand. Only publicFixes reaches the view,
+ * so a locked fix's steps never leave the server.
+ */
+async function ReportFixes({
+  report,
+  domain,
+  siteUrl,
+  token,
+}: {
+  report: AuditReport;
+  domain: string;
+  siteUrl: string;
+  token: string;
+}) {
+  const site = await within(20_000, reportSiteCheck(siteUrl));
+  const fixes = publicFixes(buildFixes(report, domain, site));
+  return (
+    <FixesView
+      fixes={fixes}
+      site={site?.kind === "checked" ? "checked" : "unreachable"}
+      unlockHref={signupFromReport(token)}
+      unlockLabel={TRIAL_DAYS > 0 ? `Start ${TRIAL_DAYS}-day free trial` : "Start the Founder plan"}
+      priceLine={
+        TRIAL_DAYS > 0
+          ? `Free for ${TRIAL_DAYS} days, then ${PRICE} a month on the Founder plan, tax included where it applies. A card is required to start the trial.`
+          : `${PRICE} a month on the Founder plan, tax included where it applies.`
+      }
+    />
+  );
+}
+
+/** The conversations teaser: a count from Hacker News, asked for no posts (leads.ts). */
+async function ReportWaiting({ report }: { report: AuditReport }) {
+  const waiting = await within(6_000, conversationsWaiting(report, countWaiting, new Date()));
+  return <WaitingView waiting={waiting} />;
+}
 
 /** The run asks every question, so it needs the full minute Vercel Hobby allows. */
 export const maxDuration = 60;
@@ -80,6 +148,26 @@ export default async function Page({ params }: { params: Promise<{ token: string
             token={row.token}
             claimed={claimed}
             owner={isOwner}
+            fixes={
+              <Suspense fallback={<FixesPending />}>
+                <ReportFixes
+                  report={row.result}
+                  domain={row.domain}
+                  siteUrl={row.url}
+                  token={row.token}
+                />
+              </Suspense>
+            }
+            waiting={
+              <Suspense fallback={null}>
+                <ReportWaiting report={row.result} />
+              </Suspense>
+            }
+            emailForm={
+              !row.email && auditEmailOptional() && auditMailer() ? (
+                <EmailReportForm send={emailReportAction.bind(null, row.token)} />
+              ) : null
+            }
           />
           {footer}
         </>

@@ -156,6 +156,46 @@ async function checkDeleted(
   return gone;
 }
 
+const CountResponse = z.object({ nbHits: z.number().int().min(0) });
+
+/**
+ * How many public Hacker News stories and comments since `since` mention each term, for the free
+ * audit's "conversations waiting" line (the founder's brief, 10 Dec 2026). Asks Algolia for zero
+ * hits (`hitsPerPage=0`), so no post, author, text or link is ever received: only a count. Nothing
+ * is stored. `get` is this source's own safeFetch (createSourceFetch). One request per term, at most 3 terms, one at a time. A term that fails is skipped;
+ * null when every term failed.
+ */
+export async function countRecentMentions(
+  get: (url: string, init: { headers: Record<string, string> }) => Promise<Response>,
+  userAgent: string,
+  terms: readonly string[],
+  since: Date,
+): Promise<number | null> {
+  let total = 0;
+  let answered = 0;
+  for (const term of terms.slice(0, 3)) {
+    const params = new URLSearchParams({
+      query: `"${term.replace(/"/g, "")}"`,
+      tags: "(story,comment)",
+      numericFilters: `created_at_i>${Math.floor(since.getTime() / 1000)}`,
+      hitsPerPage: "0",
+    });
+    try {
+      const response = await get(`${SEARCH_URL}?${params}`, {
+        headers: { "user-agent": userAgent, accept: "application/json" },
+      });
+      if (!response.ok) continue;
+      const parsed = CountResponse.safeParse(await response.json());
+      if (!parsed.success) continue;
+      total += parsed.data.nbHits;
+      answered += 1;
+    } catch {
+      continue;
+    }
+  }
+  return answered > 0 ? total : null;
+}
+
 export const hackernews: CollectSource = {
   id: "hackernews",
   displayName: "Hacker News",

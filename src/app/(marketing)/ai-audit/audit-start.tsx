@@ -3,6 +3,7 @@ import { AuditHeader, ClosedNote } from "./[token]/audit-states";
 import { StartForm } from "./start-form";
 
 type StartResult = { ok: true; token: string } | { ok: false; error: string };
+type RunResult = { ok: true } | { ok: false; error: string };
 
 /**
  * The free audit's front page as a plain view (docs/DESIGN-V2.md 4.1 and 7): one heading, one short
@@ -14,12 +15,17 @@ export function AuditStart({
   min,
   max,
   start,
+  runDraft,
+  emailRequired,
 }: {
   open: boolean;
   /** The question limits, from the audit rules (passed in, so this view has no server import). */
   min: number;
   max: number;
-  start: (form: { url: string; email: string }) => Promise<StartResult>;
+  start: (form: { url: string; email?: string }) => Promise<StartResult>;
+  runDraft: (token: string) => Promise<RunResult>;
+  /** True until production has the migration that makes the email optional. */
+  emailRequired: boolean;
 }) {
   return (
     <article className="flex flex-col gap-10">
@@ -30,7 +36,11 @@ export function AuditStart({
             Anthropic&apos;s AI assistant, with web search on, the questions your buyers might ask.
           </p>
         </AuditHeader>
-        {open ? <StartForm start={start} /> : <ClosedNote />}
+        {open ? (
+          <StartForm start={start} runDraft={runDraft} emailRequired={emailRequired} />
+        ) : (
+          <ClosedNote />
+        )}
       </div>
 
       <section aria-labelledby="audit-how" className="flex flex-col gap-4">
@@ -40,8 +50,8 @@ export function AuditStart({
         <ol className="grid gap-3 [counter-reset:step] sm:grid-cols-3">
           {[
             `We read your site and write ${min} to ${max} questions a buyer might ask.`,
-            "You change any of them, remove some or add your own.",
-            "Claude answers them, and the report lists the brands it names and the pages it cites.",
+            "Claude answers them with web search on, and we note which brands it names.",
+            "You get your score, every question and one fix in full. No account needed.",
           ].map((step) => (
             <li
               key={step}
@@ -58,8 +68,10 @@ export function AuditStart({
       </section>
 
       <p className="border-t border-rule pt-6 text-sm leading-relaxed text-muted">
-        We keep your site address, your email, your questions and the report for 30 days, then
-        delete them. You can delete the report sooner on its page. More in our{" "}
+        {emailRequired
+          ? "We keep your site address, your email, your questions and the report for 30 days, then delete them."
+          : "We keep your site address, your questions and the report for 30 days, then delete them. Your email too, only if you ask us to send you the report."}{" "}
+        You can delete the report sooner on its page. More in our{" "}
         <Link href="/privacy" className="underline underline-offset-4">
           privacy notice
         </Link>

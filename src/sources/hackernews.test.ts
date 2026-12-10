@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { hackernews } from "./hackernews";
+import { countRecentMentions, hackernews } from "./hackernews";
 import type { CollectContext, CollectedPost } from "./types";
 
 /** Hacker News through Algolia HN Search and the Firebase item API (docs/PLAN.md 7.4). */
@@ -208,5 +208,52 @@ describe("hackernews fixtures", () => {
     }
     for (const name of ["item-live.json", "item-dead.json"])
       expect((JSON.parse(fixture(name)) as { by: string }).by).toMatch(/^example_[a-z_]+$/);
+  });
+});
+
+describe("countRecentMentions (the free audit's conversations line)", () => {
+  const since = new Date("2026-11-10T00:00:00Z");
+
+  it("asks for zero hits per term and adds up the counts", async () => {
+    const urls: string[] = [];
+    const get = async (url: string) => {
+      urls.push(url);
+      return new Response(JSON.stringify({ nbHits: url.includes("Xero") ? 12 : 3, hits: [] }));
+    };
+    expect(await countRecentMentions(get, "UA", ["Xero", "Wave"], since)).toBe(15);
+    expect(urls).toHaveLength(2);
+    for (const url of urls) {
+      const u = new URL(url);
+      expect(u.host).toBe("hn.algolia.com");
+      expect(u.searchParams.get("hitsPerPage")).toBe("0");
+      expect(u.searchParams.get("numericFilters")).toBe(
+        `created_at_i>${Math.floor(since.getTime() / 1000)}`,
+      );
+    }
+    expect(new URL(urls[0]!).searchParams.get("query")).toBe('"Xero"');
+  });
+
+  it("asks about 3 terms at most", async () => {
+    let calls = 0;
+    const get = async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ nbHits: 1 }));
+    };
+    await countRecentMentions(get, "UA", ["a", "b", "c", "d"], since);
+    expect(calls).toBe(3);
+  });
+
+  it("skips a term that fails, and is null when every term failed", async () => {
+    let n = 0;
+    const flaky = async () => {
+      n += 1;
+      if (n === 1) throw new Error("down");
+      return new Response(JSON.stringify({ nbHits: 4 }));
+    };
+    expect(await countRecentMentions(flaky, "UA", ["a", "b"], since)).toBe(4);
+    const down = async () => new Response("nope", { status: 503 });
+    expect(await countRecentMentions(down, "UA", ["a"], since)).toBeNull();
+    const odd = async () => new Response(JSON.stringify({ nbHits: "many" }));
+    expect(await countRecentMentions(odd, "UA", ["a"], since)).toBeNull();
   });
 });

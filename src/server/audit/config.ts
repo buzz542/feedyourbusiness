@@ -14,6 +14,13 @@ const whole = (raw: string | undefined, fallback: number, max: number) => {
 export const auditEnabled = (env: Env = process.env): boolean => env.AI_AUDIT_ENABLED === "1";
 
 /**
+ * The email is optional to run the audit (the founder's brief, 10 Dec 2026). "1" only once
+ * production has the migration audit_conversion_tiers: before it the database requires an email.
+ */
+export const auditEmailOptional = (env: Env = process.env): boolean =>
+  env.AI_AUDIT_EMAIL_OPTIONAL === "1";
+
+/**
  * The audit's own daily dollar limit (AI_AUDIT_DAILY_USD). Unset means none, the founder's call on
  * 7 Dec 2026: only the site-wide audit count and the shared LLM_DAILY_USD_CAP still apply.
  */

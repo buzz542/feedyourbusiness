@@ -24,7 +24,11 @@ const privacy = text(renderToStaticMarkup(<Privacy />));
 describe("privacy notice", () => {
   it("says how long a free audit is kept, anonymous and once claimed into an account (PAID-FIX F1)", () => {
     expect(privacy).toContain(
-      "We keep your site address, your email, your questions and a report of brand names and cited links for 30 days, then delete them.",
+      "We keep your site address, your questions, a report of brand names and cited links, and your email if you give it to us for the report, for 30 days, then delete them.",
+    );
+    // The report's own-site check and Hacker News count (10 Dec 2026): read, never kept.
+    expect(privacy).toContain(
+      "That search returns a count only, no posts, and we keep neither the pages nor the count.",
     );
     expect(privacy).toContain(
       "If you create an account from the report and add the audit to it, we keep the site address, the questions and the report, with the sites each answer cited and what kind of site each is, until you delete the audit or your account. When you add it, we delete the email address and the hashed connection details the audit was run with, and the links to the pages each answer cited, keeping only the site names.",

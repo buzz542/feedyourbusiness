@@ -6,6 +6,10 @@ import { createSupabaseUsageStore } from "@/server/llm/supabase-usage";
 import { fetchOwnSite } from "@/server/net/own-site";
 import { ipHash } from "@/server/privacy/removal-server";
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
+import { createSourceFetch } from "@/server/net/source-fetch";
+import { SOURCE_USER_AGENT } from "@/server/pipeline/config";
+import { countRecentMentions, hackernews } from "@/sources/hackernews";
+import { checkSite } from "./site-check";
 import { createClaudeEngine } from "./claude-engine";
 import { auditDailyUsd, auditEnabled } from "./config";
 import type { AnswerEngine, AuditStore } from "./ports";
@@ -83,3 +87,23 @@ export function createRunDeps(appUrl: string): RunDeps | null {
 
 /** The reader the question writer uses: the visitor's own site through fetchOwnSite(). */
 export const siteReader = () => ({ fetchPage: fetchOwnSite, now: () => Date.now() });
+
+/** The report's email form: the same mailer as the run's, or null when email is not set up. */
+export function auditMailer(): RunDeps["mailer"] {
+  try {
+    return createResendMailer();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The count behind "conversations waiting" (leads.ts): Hacker News only, through that source's own
+ * safeFetch (its hosts, its kill switch), asking for a count and no posts.
+ */
+export function countWaiting(terms: string[], since: Date): Promise<number | null> {
+  return countRecentMentions(createSourceFetch(hackernews), SOURCE_USER_AGENT, terms, since);
+}
+
+/** The own-site checks for the free report, on the audit's own site only (fetchOwnSite). */
+export const reportSiteCheck = (siteUrl: string) => checkSite(siteUrl, { fetchPage: fetchOwnSite });

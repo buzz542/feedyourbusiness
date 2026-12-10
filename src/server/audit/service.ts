@@ -5,7 +5,9 @@ import type { SiteReaderDeps } from "@/server/onboarding/site-reader";
 import { fallbackBrand, generateQuestions } from "./generate";
 import type { AuditStore, ClaimResult } from "./ports";
 import { runAudit, type RunDeps, type RunOutcome } from "./run";
-import { checkQuestions } from "./rules";
+import { renderAuditReport } from "../../../emails/audit-report";
+import type { Mailer } from "@/server/billing/trial-reminders";
+import { checkQuestions, formatRunDate } from "./rules";
 
 /**
  * What the audit's two pages do, with their dependencies passed in. Nothing here knows about
@@ -20,6 +22,11 @@ export interface StartDeps {
   clock: { now: () => Date };
   limits: { ip: number; email: number; global: number };
   hashIp: (ip: string, now: Date) => string;
+  /**
+   * The email may be left out (the founder's brief, 10 Dec 2026). On only once production has the
+   * migration audit_conversion_tiers (AI_AUDIT_EMAIL_OPTIONAL=1): before it the database requires one.
+   */
+  emailOptional?: boolean;
 }
 
 export type StartResult =
@@ -37,8 +44,10 @@ export async function startAudit(
   input: { url: string; email: string; ip: string },
 ): Promise<StartResult> {
   if (!deps.open) return { ok: false, error: "closed" };
-  const email = input.email.trim().toLowerCase();
-  if (email.length > 254 || !EMAIL.test(email)) return { ok: false, error: "invalid_email" };
+  const typed = input.email.trim().toLowerCase();
+  const email = typed === "" && deps.emailOptional ? null : typed;
+  if (email !== null && (email.length > 254 || !EMAIL.test(email)))
+    return { ok: false, error: "invalid_email" };
   // A site of the visitor's own: platforms, profiles and other people's pages are refused.
   const checked = classifyInput(input.url.trim());
   if (checked.kind !== "url") return { ok: false, error: "invalid_url" };
@@ -104,6 +113,70 @@ export async function startRun(
   if (!(await deps.run.store.claim(token, brand, checked.questions, deps.clock.now())))
     return { ok: false, error: "already_started" };
   return { ok: true, outcome: await runAudit(deps.run, token) };
+}
+
+/**
+ * The one-step flow (10 Dec 2026): run the audit with the brand and questions the site reading
+ * drafted, with no form in between. Too few drafted questions (the site could not be read) answers
+ * too_few, and the visitor writes their own on the audit's page.
+ */
+export async function runFromDraft(
+  deps: { run: RunDeps | null; clock: { now: () => Date } },
+  token: string,
+): Promise<RunStartResult> {
+  if (!deps.run) return { ok: false, error: "closed" };
+  const row = await deps.run.store.load(token).catch(() => null);
+  if (!row) return { ok: false, error: "not_found" };
+  if (row.status !== "draft") return { ok: false, error: "already_started" };
+  return startRun(deps, token, { brand: row.brand ?? "", questions: row.questions });
+}
+
+export type EmailReportResult =
+  "sent" | "already" | "invalid" | "not_found" | "limited" | "unavailable";
+
+/**
+ * "Email me this report" (optional, 10 Dec 2026): saves the visitor's email on a finished,
+ * unclaimed audit, once, under the per-email limit, and sends the report link. The email carries
+ * the link and our own counts, never an answer's text.
+ */
+export async function emailReport(
+  deps: {
+    store: AuditStore;
+    mailer: Mailer | null;
+    appUrl: string;
+    clock: { now: () => Date };
+  },
+  token: string,
+  rawEmail: string,
+  emailLimit: number,
+): Promise<EmailReportResult> {
+  if (!deps.mailer) return "unavailable";
+  const email = rawEmail.trim().toLowerCase();
+  if (email.length > 254 || !EMAIL.test(email)) return "invalid";
+  if (!TOKEN.test(token)) return "not_found";
+  try {
+    const row = await deps.store.load(token);
+    if (!row || row.status !== "done" || !row.result || row.claimedAt) return "not_found";
+    const saved = await deps.store.setEmail(token, email, deps.clock.now(), emailLimit);
+    if (saved === "email_limit") return "limited";
+    if (saved !== "ok") return saved;
+    const message = renderAuditReport({
+      brand: row.result.brand,
+      reportUrl: `${deps.appUrl.replace(/\/$/, "")}/ai-audit/${token}`,
+      runDateText: formatRunDate(row.result.runDate),
+      named: row.result.brandNamedIn,
+      answered: row.result.answered,
+    });
+    await deps.mailer.send({
+      to: email,
+      ...message,
+      idempotencyKey: `ai-audit:${token.slice(0, 32)}`,
+    });
+    return "sent";
+  } catch (error) {
+    console.error(`[audit] report email failed: ${error instanceof Error ? error.name : "Error"}`);
+    return "unavailable";
+  }
 }
 
 /** Deletes the audit for whoever holds the link. */

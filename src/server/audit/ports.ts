@@ -48,6 +48,8 @@ export interface AuditRow {
 export type ClaimResult =
   "claimed" | "already_yours" | "taken" | "not_found" | "not_ready" | "limit";
 
+export type SetEmailResult = "ok" | "invalid" | "not_found" | "already" | "email_limit";
+
 export type CreateResult =
   { status: "ok"; token: string } | { status: "ip_limit" | "email_limit" | "global_limit" };
 
@@ -61,12 +63,18 @@ export interface AuditStore {
   create(input: {
     url: string;
     domain: string;
-    email: string;
+    /** Null when the visitor gave none (optional since 10 Dec 2026, migration audit_conversion_tiers). */
+    email: string | null;
     ipHash: string;
     now: Date;
     limits: { ip: number; email: number; global: number };
   }): Promise<CreateResult>;
   load(token: string): Promise<AuditRow | null>;
+  /**
+   * set_ai_audit_email: adds the visitor's email to an unclaimed audit that has none, once, under
+   * the per-email daily limit.
+   */
+  setEmail(token: string, email: string, now: Date, emailLimit: number): Promise<SetEmailResult>;
   /** The questions and brand written for a draft audit (the visitor may change them). */
   saveDraft(token: string, draft: { brand: string; questions: string[] }): Promise<void>;
   /** draft to running, once: true only for the call that made the change. */
