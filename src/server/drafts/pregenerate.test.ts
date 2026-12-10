@@ -82,12 +82,22 @@ describe("createDraftJobHandler", () => {
     expect(JSON.stringify(result)).not.toContain(TEXT);
   });
 
-  it("stops cleanly at the daily cap: done, not retried", async () => {
+  it("comes back in 6 hours when today's cap is reached, so the card still gets a suggestion", async () => {
     const draft = async (): Promise<DraftResult> => ({ kind: "cap", cap: 50 });
     expect(await createDraftJobHandler({ draft })(job(), ctx())).toEqual({
-      status: "done",
-      payload: { result: "cap" },
+      status: "waiting",
+      runAfter: new Date(NOW.getTime() + 6 * 3_600_000),
     });
+  });
+
+  it("comes back in 30 minutes after a model outage or the global spend cap", async () => {
+    for (const reason of ["unavailable", "spend_cap"] as const) {
+      const draft = async (): Promise<DraftResult> => ({ kind: "failed", reason });
+      expect(await createDraftJobHandler({ draft })(job(), ctx())).toEqual({
+        status: "waiting",
+        runAfter: new Date(NOW.getTime() + 30 * 60_000),
+      });
+    }
   });
 
   it("finishes a refused or budget-stopped draft without retrying it", async () => {
@@ -144,7 +154,7 @@ describe("createDraftQueue", () => {
     ]);
     const queue = createDraftQueue({ store, enabled: () => true, cards });
     expect(await queue("p1", NOW)).toBe(1);
-    expect(cards).toHaveBeenCalledWith("p1", new Date(NOW.getTime() - 24 * 3_600_000));
+    expect(cards).toHaveBeenCalledWith("p1", new Date(NOW.getTime() - 7 * 24 * 3_600_000));
     expect(store.jobs.map((j) => j.dedupeKey)).toEqual(["draft_replies:card-1"]);
   });
 });

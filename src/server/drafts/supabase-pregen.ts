@@ -9,11 +9,11 @@ import type { DraftCardRef } from "./pregenerate";
  * Returns ids and sources only.
  */
 /**
- * Only the most relevant cards of a run are written ahead of time (code review, 8 Dec 2026): a
+ * Only the 40 most relevant cards of a run are written ahead of time (code review, 8 Dec 2026): a
  * suggestion costs about half a cent, and a first run can store hundreds of cards. The rest are
  * written when the user asks, from the same cap and budget.
  */
-export const MAX_PREGENERATED_PER_RUN = 12;
+export const MAX_PREGENERATED_PER_RUN = 40;
 
 export async function newDraftableCards(
   admin: AdminClient,

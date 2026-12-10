@@ -16,6 +16,8 @@ export const MIN_DRAFT_MS = 50_000;
 
 /** A waiting draft job comes back after this, so the runner never claims it again at once. */
 const WAIT_MS = 5 * 60_000;
+const RETRY_WAIT_MS = 30 * 60_000;
+const CAP_WAIT_MS = 6 * 3_600_000;
 
 export interface DraftCardRef {
   id: string;
@@ -56,6 +58,15 @@ export function createDraftJobHandler(deps: {
     if (ctx.deadline - ctx.now().getTime() < MIN_DRAFT_MS)
       return { status: "waiting", runAfter: new Date(ctx.now().getTime() + WAIT_MS) };
     const result = await deps.draft(productPostId);
+    // A model outage, the global spend cap or today's per-platform cap are not the card's fault:
+    // try again later instead of leaving the card without a suggestion.
+    if (result.kind === "cap")
+      return { status: "waiting", runAfter: new Date(ctx.now().getTime() + CAP_WAIT_MS) };
+    if (
+      result.kind === "failed" &&
+      (result.reason === "unavailable" || result.reason === "spend_cap")
+    )
+      return { status: "waiting", runAfter: new Date(ctx.now().getTime() + RETRY_WAIT_MS) };
     return {
       status: "done",
       payload: { result: result.kind === "failed" ? result.reason : result.kind },
@@ -63,7 +74,9 @@ export function createDraftJobHandler(deps: {
   };
 }
 
-const DAY_MS = 24 * 3_600_000;
+// Seven days, the Reddit and X retention window: cards stored before suggestions were written
+// ahead of time get one too, and a card already queued is skipped by its dedupe key.
+const WINDOW_MS = 7 * 24 * 3_600_000;
 
 /**
  * The collect job's hook: queue drafts for the cards a product stored in the last day. Nothing is
@@ -77,7 +90,7 @@ export function createDraftQueue(deps: {
 }) {
   return async (productId: string, now: Date): Promise<number> => {
     if (!deps.enabled()) return 0;
-    const cards = await deps.cards(productId, new Date(now.getTime() - DAY_MS));
+    const cards = await deps.cards(productId, new Date(now.getTime() - WINDOW_MS));
     return enqueueCardDrafts({ store: deps.store, productId, cards, now });
   };
 }
