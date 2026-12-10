@@ -15,6 +15,7 @@ export const RUN_COLUMNS = [
   "questions_asked",
   "questions_where_named",
   "brand_counts",
+  "per_question",
 ] as const;
 
 /** The history is kept 52 weeks; the chart needs only the latest two, the export all of them. */

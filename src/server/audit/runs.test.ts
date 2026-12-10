@@ -32,7 +32,30 @@ describe("toAuditRun", () => {
       asked: 12,
       named: 3,
       brands: [{ name: "Ledgerly", answers: 3, isYou: true }],
+      questions: [],
     });
+  });
+
+  it("reads the per-question list, skipping entries of the wrong shape", () => {
+    const out = toAuditRun({
+      ...row,
+      per_question: [
+        { i: 0, named: true, position: 2 },
+        { i: 1, named: false, position: null },
+        { i: 2, named: true, position: null },
+        { i: "3", named: true, position: 1 },
+        { i: 4, named: "yes", position: 1 },
+        { i: 5, named: true, position: 0 },
+        { i: 20, named: true, position: 1 },
+        null,
+      ],
+    });
+    expect(out!.questions).toEqual([
+      { i: 0, named: true, position: 2 },
+      { i: 1, named: false, position: null },
+      { i: 2, named: true, position: null },
+    ]);
+    expect(toAuditRun({ ...row, per_question: "x" })!.questions).toEqual([]);
   });
 
   it("drops a row it cannot read, and a brand entry with the wrong shape", () => {
