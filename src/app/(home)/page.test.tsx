@@ -190,8 +190,16 @@ describe("landing page", () => {
     } finally {
       vi.unstubAllEnvs();
     }
-    expect(open).toContain("A free AI audit");
-    expect(open).toContain("No account needed.");
+    // The audit has its own sections now (10 Dec 2026): proof strip, problem, Audit, Fix, Find
+    // buyers, and a sample report; the features lead with finding buyers.
+    expect(open).toContain("The audit needs no account and no card");
+    expect(open).toContain("See what the audit shows.");
+    expect(open).toContain("Example report");
+    const features = open.slice(open.indexOf('aria-labelledby="features"'));
+    expect(features.indexOf(">A daily feed of buyers<")).toBeLessThan(
+      features.indexOf(">Get found<"),
+    );
+    expect(open).not.toContain("See an example");
     // The hero says both halves: get found (audit, search basics), then find customers (Reply feed).
     expect(open).toContain("Get found. Find them.");
     expect(open).toContain("fix the basics that help search engines read your site");

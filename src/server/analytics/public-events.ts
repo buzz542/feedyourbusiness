@@ -20,7 +20,7 @@ export interface PublicEventStore {
 const Body = z.discriminatedUnion("name", [
   z.strictObject({
     name: z.literal("cta_clicked"),
-    placement: z.enum(["nav", "hero", "pricing", "final"]),
+    placement: z.enum(["nav", "hero", "sample", "pricing", "final"]),
   }),
   z.strictObject({ name: z.literal("example_viewed") }),
   // The free audit's funnel (the founder's brief, 10 Dec 2026). No domain, token or email: the

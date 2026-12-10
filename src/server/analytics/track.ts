@@ -64,7 +64,7 @@ const Props = z.strictObject({
   count: z.number().int().min(0).max(1_000_000).optional(),
   first: z.boolean().optional(),
   /** Where the primary CTA sits on the homepage. */
-  placement: z.enum(["nav", "hero", "pricing", "final"]).optional(),
+  placement: z.enum(["nav", "hero", "sample", "pricing", "final"]).optional(),
   /** The price tier a trial started on (src/server/billing/tiers.ts). */
   tier: z.enum(["starter", "founder", "growth", "agency"]).optional(),
 });

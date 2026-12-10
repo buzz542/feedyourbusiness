@@ -9,6 +9,7 @@ import { auditLinkOpen } from "@/server/audit/wiring";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
 import { PRICE } from "@/app/(marketing)/_components/price";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
+import { dollars, isSellable, priceIdsFromEnv, TIERS } from "@/server/billing/tiers";
 
 const DESCRIPTION =
   "FeedYourBusiness finds public conversations about the problem your product solves. See why each one matches, then reply in your own words.";
@@ -64,6 +65,105 @@ const features = (xOn: boolean, audit: boolean): Array<[string, string]> => [
     "Note which conversations became customers, with revenue if you want it, and see the results in one place. We keep no name and no email.",
   ],
 ];
+
+/**
+ * With the audit open, the features lead with finding buyers (the founder's brief, 10 Dec 2026):
+ * the daily feed first, then replies, rivals, Get found and results. Each line has a claims row
+ * (landing-features, landing-features-open).
+ */
+const featuresOpen = (xOn: boolean): Array<[string, string]> => [
+  [
+    "A daily feed of buyers",
+    "Each day, public posts where someone asks for a tool like yours or describes the problem you solve, with why each one matched.",
+  ],
+  ...features(xOn, false).filter(
+    ([title]) => title !== "Tracked links" && title !== "Mark a customer",
+  ),
+  [
+    "Get found",
+    "Keep your audit in your account with every fix, see which brands are named for each buyer question, and check your own site's basics.",
+  ],
+  ...features(xOn, false).filter(
+    ([title]) => title === "Tracked links" || title === "Mark a customer",
+  ),
+];
+
+/** The proof strip: facts about what the product does, as text. No logos, counts or badges. */
+const PROOF = [
+  "Claude answers your buyers' questions, with web search on",
+  "Hacker News, Bluesky and Reddit, read for you each day",
+  "The audit needs no account and no card",
+  "Cancel in Settings in two clicks",
+] as const;
+
+/** The three steps once the audit is open: Audit, Fix, Find buyers. */
+const STEPS_OPEN: Array<[string, string]> = [
+  [
+    "Audit",
+    "Run the free audit. See your score out of 100 and which brands an AI assistant names when your buyers ask.",
+  ],
+  [
+    "Fix",
+    "Work through your fixes, ranked by impact: the answers that left you out and your site's basics.",
+  ],
+  [
+    "Find buyers",
+    "Get a daily feed of public conversations where people ask for what you built, and reply in your own words.",
+  ],
+];
+
+/** The sample report, invented, in the report's own shapes (labeled "Example, invented"). */
+function SampleReport() {
+  const rows: Array<[string, string, string]> = [
+    ["What is a good invoicing app for freelancers?", "Named you", "Also named: Paydrift"],
+    ["How do I stop chasing late invoices?", "Not named", "Named instead: Paydrift, Billnest"],
+    ["Which invoice tool sends reminders by itself?", "Not named", "Named instead: Billnest"],
+  ];
+  return (
+    <figure aria-label="Example report" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-6 rounded-3xl border border-rule bg-surface p-6 sm:p-8">
+        <p className="text-xs font-medium tracking-wide text-muted uppercase">Example, invented</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
+            AI visibility score
+          </p>
+          <p className="font-display text-5xl tracking-tight">
+            <span className="text-negative">33</span>
+            <span className="text-muted"> out of 100</span>
+          </p>
+          <p className="text-muted">Ledgerly was named in 1 of 3 answers.</p>
+        </div>
+        <div role="list" className="flex flex-col divide-y divide-rule border-y border-rule">
+          {rows.map(([q, named, who]) => (
+            <div role="listitem" key={q} className="flex flex-col gap-1 py-3 text-[15px]">
+              <span className="flex flex-wrap justify-between gap-x-4">
+                <span className="font-medium">{q}</span>
+                <span className="text-sm text-muted">{named}</span>
+              </span>
+              <span className="text-sm text-muted">{who}</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="rounded-full bg-negative px-2.5 py-0.5 text-xs font-semibold text-paper">
+              High impact
+            </span>
+            <span className="text-muted">Steps in your trial</span>
+          </div>
+          <p className="font-medium">Search engines cannot find your sitemap</p>
+          <span aria-hidden="true" className="flex flex-col gap-2">
+            <span className="h-2.5 w-11/12 rounded-full bg-selected" />
+            <span className="h-2.5 w-2/3 rounded-full bg-selected" />
+          </span>
+        </div>
+      </div>
+      <p className="text-sm text-muted">
+        Your report shows every question, one fix in full, and the rest of your fixes by title.
+      </p>
+    </figure>
+  );
+}
 
 /** The questions; `xOn` says whether X is collected now, which changes the retention line. */
 const faq = (xOn: boolean): Array<[string, ReactNode]> => [
@@ -133,7 +233,7 @@ function PrimaryCta({
   placement,
   audit,
 }: {
-  placement: "hero" | "pricing" | "final";
+  placement: "hero" | "sample" | "pricing" | "final";
   audit: boolean;
 }) {
   return (
@@ -261,6 +361,9 @@ function AppPreview() {
 export default function Home() {
   const xOn = xCollecting();
   const audit = auditLinkOpen();
+  // Plans on sale (src/server/billing/tiers.ts): one shows the Founder block as before.
+  const priceIds = priceIdsFromEnv();
+  const onSale = TIERS.filter((t) => isSellable(t, priceIds));
   return (
     <div className="flex flex-col gap-24 pb-8 sm:gap-32">
       {/* What the product is, for search engines (src/lib/seo.ts). Our own constant, not user input. */}
@@ -288,12 +391,23 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap gap-3">
             <PrimaryCta placement="hero" audit={audit} />
-            <a
-              href="#example"
-              className="inline-flex min-h-12 items-center justify-center rounded-full border border-control bg-surface px-6 text-base font-medium transition-colors duration-150 hover:border-ink"
-            >
-              See an example
-            </a>
+            {/* One primary button once the audit is open (10 Dec 2026): the example is a quiet
+                text link, not a second button. */}
+            {audit ? (
+              <a
+                href="#sample"
+                className="inline-flex min-h-12 items-center text-base font-medium underline underline-offset-4"
+              >
+                See a sample report
+              </a>
+            ) : (
+              <a
+                href="#example"
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-control bg-surface px-6 text-base font-medium transition-colors duration-150 hover:border-ink"
+              >
+                See an example
+              </a>
+            )}
           </div>
           <AuditLine audit={audit} />
           <Terms audit={audit} />
@@ -303,24 +417,63 @@ export default function Home() {
         </ExampleViewed>
       </section>
 
+      {audit ? (
+        <section aria-label="What you get" className="-mt-12 sm:-mt-20">
+          <ul className="grid gap-3 border-y border-rule py-5 text-[15px] sm:grid-cols-2 lg:grid-cols-4">
+            {PROOF.map((line) => (
+              <li key={line} className="flex items-start gap-2.5">
+                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />
+                {line}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {audit ? (
+        <section aria-labelledby="problem" className="flex max-w-3xl flex-col gap-6">
+          <SectionHeading id="problem">
+            Your buyers ask AI. Then they ask each other.
+          </SectionHeading>
+          <p className="text-lg leading-relaxed">
+            More buyers now ask an AI assistant which product to pick. If the answer names your
+            rivals and not you, you never hear about it.
+          </p>
+          <p className="text-lg leading-relaxed text-muted">
+            The same people ask for recommendations in public threads every day. Most of those
+            threads end before you ever see them.
+          </p>
+        </section>
+      ) : null}
+
       <section aria-labelledby="how" className="flex scroll-mt-28 flex-col gap-10">
-        <SectionHeading id="how">Less searching. More useful conversations.</SectionHeading>
+        <SectionHeading id="how">
+          {audit ? "How it works" : "Less searching. More useful conversations."}
+        </SectionHeading>
         <div className="grid gap-4 md:grid-cols-3">
-          {[
-            [
-              "Paste your website",
-              "We draft the searches, the problem you solve and who it is for. You can edit anything.",
-            ],
-            [
-              "Fix how you show up",
-              "See which brands an AI assistant names for your buyers' questions, and the basics to fix on your site.",
-            ],
-            [
-              "Find and reply",
-              "Read the original question, see why it matches, then reply as yourself: be helpful and say you built it.",
-            ],
-          ].map(([title, body]) => (
+          {(audit
+            ? STEPS_OPEN
+            : [
+                [
+                  "Paste your website",
+                  "We draft the searches, the problem you solve and who it is for. You can edit anything.",
+                ],
+                [
+                  "Fix how you show up",
+                  "See which brands an AI assistant names for your buyers' questions, and the basics to fix on your site.",
+                ],
+                [
+                  "Find and reply",
+                  "Read the original question, see why it matches, then reply as yourself: be helpful and say you built it.",
+                ],
+              ]
+          ).map(([title, body], i) => (
             <article key={title} className="flex flex-col gap-3 rounded-3xl border border-rule p-7">
+              {audit ? (
+                <span aria-hidden="true" className="font-display text-3xl text-muted">
+                  {i + 1}
+                </span>
+              ) : null}
               <h3 className="text-xl tracking-tight">{title}</h3>
               <p className="leading-relaxed text-muted">{body}</p>
             </article>
@@ -328,10 +481,31 @@ export default function Home() {
         </div>
       </section>
 
+      {audit ? (
+        <section
+          aria-labelledby="sample"
+          className="grid scroll-mt-28 gap-10 lg:grid-cols-2 lg:items-start"
+        >
+          <div className="flex flex-col gap-6">
+            <SectionHeading id="sample">See what the audit shows.</SectionHeading>
+            <p className="text-lg leading-relaxed text-muted">
+              A score out of 100, every buyer question with the brands named instead of you, and
+              your fixes ranked by impact.
+            </p>
+            <div>
+              <PrimaryCta placement="sample" audit />
+            </div>
+          </div>
+          <SampleReport />
+        </section>
+      ) : null}
+
       <section aria-labelledby="features" className="flex scroll-mt-28 flex-col gap-10">
-        <SectionHeading id="features">More than a list of posts.</SectionHeading>
+        <SectionHeading id="features">
+          {audit ? "Find buyers first. Get found too." : "More than a list of posts."}
+        </SectionHeading>
         <div className="grid gap-4 md:grid-cols-2">
-          {features(xOn, audit).map(([title, body]) => (
+          {(audit ? featuresOpen(xOn) : features(xOn, audit)).map(([title, body]) => (
             <article key={title} className="flex flex-col gap-3 rounded-3xl border border-rule p-7">
               <h3 className="text-xl tracking-tight">{title}</h3>
               <p className="leading-relaxed text-muted">{body}</p>
@@ -357,55 +531,57 @@ export default function Home() {
         <p className="font-medium">Toby, founder</p>
       </section>
 
-      <section aria-labelledby="value" className="grid gap-10 lg:grid-cols-2 lg:items-start">
-        <div className="flex flex-col gap-6">
-          <SectionHeading id="value">
-            Know why each conversation matched before you reply.
-          </SectionHeading>
-          <p className="text-lg leading-relaxed text-muted">
-            See the question and the reason it matched, so you can decide whether your product is
-            genuinely relevant.
-          </p>
-          <ul className="flex flex-col gap-3">
-            {[
-              "Read the original context.",
-              "Understand the match.",
-              "Choose whether to reply.",
-            ].map((line) => (
-              <li key={line} className="flex items-center gap-3 font-medium">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ink" />
-                {line}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <figure
-          aria-label="Example match, explained"
-          className="flex flex-col gap-3 rounded-3xl border border-rule p-6 sm:p-8"
-        >
-          <p className="text-xs font-medium tracking-wide text-muted uppercase">
-            Example, invented
-          </p>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-semibold">The conversation</p>
-            <p className="rounded-2xl bg-panel p-4 leading-relaxed">
-              {EXAMPLE_BEFORE}
-              {EXAMPLE_MARK}
-              {EXAMPLE_AFTER}
+      {audit ? null : (
+        <section aria-labelledby="value" className="grid gap-10 lg:grid-cols-2 lg:items-start">
+          <div className="flex flex-col gap-6">
+            <SectionHeading id="value">
+              Know why each conversation matched before you reply.
+            </SectionHeading>
+            <p className="text-lg leading-relaxed text-muted">
+              See the question and the reason it matched, so you can decide whether your product is
+              genuinely relevant.
             </p>
+            <ul className="flex flex-col gap-3">
+              {[
+                "Read the original context.",
+                "Understand the match.",
+                "Choose whether to reply.",
+              ].map((line) => (
+                <li key={line} className="flex items-center gap-3 font-medium">
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-ink" />
+                  {line}
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-semibold">Why it matched</p>
-            <p className="leading-relaxed text-muted">{EXAMPLE_WHY}</p>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <p className="text-sm font-semibold">What you do</p>
-            <p className="leading-relaxed text-muted">
-              Open the conversation, be helpful, and say you built it.
+          <figure
+            aria-label="Example match, explained"
+            className="flex flex-col gap-3 rounded-3xl border border-rule p-6 sm:p-8"
+          >
+            <p className="text-xs font-medium tracking-wide text-muted uppercase">
+              Example, invented
             </p>
-          </div>
-        </figure>
-      </section>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-semibold">The conversation</p>
+              <p className="rounded-2xl bg-panel p-4 leading-relaxed">
+                {EXAMPLE_BEFORE}
+                {EXAMPLE_MARK}
+                {EXAMPLE_AFTER}
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-semibold">Why it matched</p>
+              <p className="leading-relaxed text-muted">{EXAMPLE_WHY}</p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-sm font-semibold">What you do</p>
+              <p className="leading-relaxed text-muted">
+                Open the conversation, be helpful, and say you built it.
+              </p>
+            </div>
+          </figure>
+        </section>
+      )}
 
       <section aria-labelledby="sources" className="flex flex-col gap-8">
         <SectionHeading id="sources">Where conversations come from</SectionHeading>
@@ -437,32 +613,76 @@ export default function Home() {
 
       <section aria-labelledby="pricing" className="flex flex-col gap-10">
         <SectionHeading id="pricing">Clear pricing. No surprises.</SectionHeading>
-        <div className="grid max-w-3xl gap-6 rounded-3xl border border-rule p-7 sm:p-10">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-5xl font-semibold tracking-tight">$69</span>
-            <span className="text-muted">a month</span>
-            <span className="w-fit rounded-full bg-selected px-3 py-1 text-sm font-semibold text-ink">
-              Free for 3 days
-            </span>
+        {onSale.length > 1 ? (
+          <div className="flex max-w-4xl flex-col gap-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {onSale.map((tier) => (
+                <article
+                  key={tier.id}
+                  className="flex flex-col gap-3 rounded-3xl border border-rule p-7"
+                >
+                  <h3 className="text-xl font-semibold">{tier.name}</h3>
+                  <p>
+                    <span className="text-4xl font-semibold tracking-tight">
+                      {dollars(tier.unitAmount)}
+                    </span>
+                    <span className="text-muted"> a month</span>
+                  </p>
+                  <p className="leading-relaxed text-muted">{tier.summary}</p>
+                </article>
+              ))}
+            </div>
+            <ul className="flex flex-col gap-3 leading-relaxed">
+              <li>
+                Every plan starts with a free 3-day trial. A card is required to start it, and
+                nothing is charged today.
+              </li>
+              <li>
+                When the trial ends, your card is charged your plan&apos;s monthly price, then every
+                month until you cancel.
+              </li>
+              <li>We email you at least 48 hours before the first charge.</li>
+              <li>Cancel in Settings in two clicks.</li>
+              <li>Prices in US dollars, tax included where it applies.</li>
+            </ul>
+            <p>
+              <Link href="/pricing" className="font-medium underline underline-offset-4">
+                Compare every plan
+              </Link>
+            </p>
+            <div>
+              <PrimaryCta placement="pricing" audit={false} />
+            </div>
           </div>
-          <ul className="flex flex-col gap-3 leading-relaxed">
-            <li>
-              Start with a free 3-day trial. A card is required to start it, and nothing is charged
-              today.
-            </li>
-            <li>
-              When the trial ends, your card is charged $69, then $69 every month until you cancel.
-            </li>
-            <li>We email you at least 48 hours before the first $69 charge.</li>
-            <li>Prefer to skip the trial? Start the plan now and pay $69 today.</li>
-            <li>Cancel in Settings in two clicks.</li>
-            <li>$69 a month, tax included where it applies. Prices in US dollars.</li>
-          </ul>
-          <div>
-            {/* The pricing block sells the trial, never the audit (docs/DESIGN-V2.md 4.3). */}
-            <PrimaryCta placement="pricing" audit={false} />
+        ) : (
+          <div className="grid max-w-3xl gap-6 rounded-3xl border border-rule p-7 sm:p-10">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-5xl font-semibold tracking-tight">$69</span>
+              <span className="text-muted">a month</span>
+              <span className="w-fit rounded-full bg-selected px-3 py-1 text-sm font-semibold text-ink">
+                Free for 3 days
+              </span>
+            </div>
+            <ul className="flex flex-col gap-3 leading-relaxed">
+              <li>
+                Start with a free 3-day trial. A card is required to start it, and nothing is
+                charged today.
+              </li>
+              <li>
+                When the trial ends, your card is charged $69, then $69 every month until you
+                cancel.
+              </li>
+              <li>We email you at least 48 hours before the first $69 charge.</li>
+              <li>Prefer to skip the trial? Start the plan now and pay $69 today.</li>
+              <li>Cancel in Settings in two clicks.</li>
+              <li>$69 a month, tax included where it applies. Prices in US dollars.</li>
+            </ul>
+            <div>
+              {/* The pricing block sells the trial, never the audit (docs/DESIGN-V2.md 4.3). */}
+              <PrimaryCta placement="pricing" audit={false} />
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       <section aria-labelledby="faq" className="flex flex-col gap-8">

@@ -5,7 +5,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { recordHomeEvent } from "./actions";
 
 type PublicEvent =
-  | { name: "cta_clicked"; placement: "nav" | "hero" | "pricing" | "final" }
+  | { name: "cta_clicked"; placement: "nav" | "hero" | "sample" | "pricing" | "final" }
   | { name: "example_viewed" };
 
 /**
@@ -23,7 +23,7 @@ export function CtaLink({
   className,
   children,
 }: {
-  placement: "nav" | "hero" | "pricing" | "final";
+  placement: "nav" | "hero" | "sample" | "pricing" | "final";
   href: string;
   className: string;
   children: ReactNode;
