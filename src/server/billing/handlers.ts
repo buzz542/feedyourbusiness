@@ -114,11 +114,7 @@ export function createCheckoutHandler(deps: BillingDeps): Handler {
       if (!parsed.success) return json(400, { error: "consent_required" });
       // A tier other than Founder needs the plan value in the database first (migration
       // audit_conversion_tiers): without it the webhook could not record what they paid for.
-      if (
-        parsed.data.tier !== "founder" &&
-        deps.tiersMigrated &&
-        !(await deps.tiersMigrated())
-      ) {
+      if (parsed.data.tier !== "founder" && deps.tiersMigrated && !(await deps.tiersMigrated())) {
         return json(409, { error: "tier_unavailable" });
       }
       const { url } = await createCheckoutSession({
