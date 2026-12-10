@@ -20,12 +20,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * The hero says both halves of the product once the free audit is open (the founder, 10 Dec 2026):
+ * The hero says both halves of the product once the free audit is open (the founder, 10 Dec 2026: "get found and find them", a short punch line):
  * the audit and the search basics help people find you, the Reply feed helps you find customers.
  * While the audit is closed the hero stays about the Reply feed alone. Neither promises a result.
  */
 const HERO_TITLE = "Find people already asking for what you built.";
-const HERO_TITLE_WITH_AUDIT = "Get found, then find people already asking for what you built.";
+const HERO_TITLE_WITH_AUDIT = "Get found. Find them.";
 const HERO_SUB_WITH_AUDIT =
   "See which brands an AI assistant names when your buyers ask, and fix the basics that help search engines read your site. Then find the public conversations where people are asking for what you built.";
 

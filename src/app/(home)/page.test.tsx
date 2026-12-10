@@ -193,9 +193,9 @@ describe("landing page", () => {
     expect(open).toContain("A free AI audit");
     expect(open).toContain("No account needed.");
     // The hero says both halves: get found (audit, search basics), then find customers (Reply feed).
-    expect(open).toContain("Get found, then find people already asking for what you built.");
+    expect(open).toContain("Get found. Find them.");
     expect(open).toContain("fix the basics that help search engines read your site");
-    expect(html).not.toContain("Get found, then find");
+    expect(html).not.toContain("Get found. Find them.");
     expect(unclaimedBlocks(open).missing).toEqual([]);
     const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="example"'));
     expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Run the free AI audit<\/a>/);
