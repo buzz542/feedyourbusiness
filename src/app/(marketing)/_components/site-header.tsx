@@ -7,7 +7,7 @@ import { CtaLink } from "./tracked";
 /**
  * The site navigation (the founder's redesign brief, 27 Nov 2026; design v2): a centered, rounded,
  * pale-grey bar with the icon and name, How it works, Example, Pricing, Sign in and, once sign-up
- * is open, Start your trial. Below 360px the name gives way to the icon alone.
+ * is open, Start free trial (from md up). Below 360px the name gives way to the icon alone.
  */
 export function SiteHeader() {
   const open = isLaunchOpen();
@@ -44,12 +44,14 @@ export function SiteHeader() {
           Sign in
         </Link>
         {/* To pricing, never straight to checkout: every page shows this button, and the full
-            price and trial terms must sit beside the action that starts a paid trial. */}
+            price and trial terms must sit beside the action that starts a paid trial. Hidden below
+            md (the founder, 10 Dec 2026): on a phone it was clipped at the right edge, and the page's
+            own primary button (the free audit) should not compete with it. */}
         {open ? (
           <CtaLink
             placement="nav"
             href="/pricing"
-            className="inline-flex min-h-9 items-center rounded-full bg-accent-fill px-4 text-sm font-medium whitespace-nowrap text-accent-ink hover:opacity-90"
+            className="hidden min-h-9 items-center rounded-full bg-accent-fill px-4 text-sm font-medium whitespace-nowrap text-accent-ink hover:opacity-90 md:inline-flex"
           >
             Start free trial
           </CtaLink>

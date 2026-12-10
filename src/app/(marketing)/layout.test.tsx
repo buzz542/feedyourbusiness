@@ -14,6 +14,16 @@ describe("the site navigation", () => {
     expect(nav).not.toContain('href="/login?next=%2Fapp"');
   });
 
+  it("keeps the trial button off phone widths, so it can never be clipped (375px and 390px)", async () => {
+    vi.stubEnv("LAUNCH_OPEN", "true");
+    const { default: Layout } = await import("./layout");
+    const nav = /<nav aria-label="Site"[\s\S]*?<\/nav>/.exec(
+      renderToStaticMarkup(<Layout>{null}</Layout>),
+    )![0];
+    const cls = /<a class="([^"]*)"[^>]*>Start free trial<\/a>/.exec(nav)![1]!;
+    expect(cls.split(" ")).toEqual(expect.arrayContaining(["hidden", "md:inline-flex"]));
+  });
+
   it("leads with the icon and name as one link home, with no second copy of the name", async () => {
     const { default: Layout } = await import("./layout");
     const nav = /<nav aria-label="Site"[\s\S]*?<\/nav>/.exec(
