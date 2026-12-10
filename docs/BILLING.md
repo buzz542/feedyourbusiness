@@ -21,6 +21,46 @@ Nothing here needs a live key, and Claude should never ask for one.
 
 Access follows `profiles.plan`, which only the webhook can change. `trialing` and `active` unlock the product.
 
+## Tiers (the founder, 10 Dec 2026)
+
+Four tiers live in `src/server/billing/tiers.ts`; docs/research/pricing-tiers.md has the reasoning.
+
+| Tier    | Price        | Stored as `profiles.plan` | Env var                                         | On sale when                          |
+| ------- | ------------ | ------------------------- | ----------------------------------------------- | ------------------------------------- |
+| Starter | $29 a month  | `starter`                 | `STRIPE_PRICE_ID_STARTER`                       | the env var is set                    |
+| Founder | $69 a month  | `pro` (its old name)      | `STRIPE_PRICE_ID_FOUNDER`, or `STRIPE_PRICE_ID` | always (every existing customer)      |
+| Growth  | $149 a month | `growth`                  | `STRIPE_PRICE_ID_GROWTH`                        | never yet: nothing is built behind it |
+| Agency  | $349 a month | `agency`                  | `STRIPE_PRICE_ID_AGENCY`                        | never yet: nothing is built behind it |
+
+- Starter has Find clients only. Get found shows an upgrade note, and the weekly audit re-run skips Starter.
+- Checkout charges the tier's price and refuses any Stripe price that is not exactly its advertised amount,
+  tax-inclusive, USD, monthly. `/api/health` checks every tier whose env var is set.
+- The webhook maps the subscription's price back to its tier and writes `plan`. A price that is none of ours
+  is treated as Founder (`pro`), which is what every subscription was before tiers.
+- Growth and Agency are `built: false` in code. Setting their env vars does nothing until the features exist
+  and someone changes that flag with a test. The pricing page shows them as "Coming soon" with an email link.
+- Before Starter goes on sale, run the migration `audit_conversion_tiers` on production (it adds `starter`
+  to the allowed plans). Until then a Starter subscription could not be written.
+
+### Stripe steps for the tiers (you do these; Claude never creates Stripe objects)
+
+1. **Starter price.** In Stripe (test mode first, then live), on a product named "FeedYourBusiness Starter"
+   (or on the existing product, your choice), add a recurring price: **$29.00 USD, monthly, tax behavior
+   "inclusive"**. Copy its `price_...` ID.
+2. **Founder price.** Nothing new: the existing $69 price stays. Optionally copy it into
+   `STRIPE_PRICE_ID_FOUNDER` too; `STRIPE_PRICE_ID` keeps working.
+3. **Growth and Agency.** Do not create prices yet. If you do, nothing sells them until the features exist.
+4. **Customer portal: plan switching.** In Settings, Billing, Customer portal, turn on "Customers can switch
+   plans" and add the Starter and Founder prices (only those two). Choose how proration works; the pricing
+   page only says Settings opens the Stripe billing page where people can switch plans. The webhook already
+   listens for `customer.subscription.updated`, so a switch updates `profiles.plan` by itself.
+5. **Vercel.** Add `STRIPE_PRICE_ID_STARTER` (Production, and Preview if you test there). Paste the ID to
+   Claude and it can add it with the Vercel connector (it is not a secret), then redeploy: the pricing page
+   reads the env at build time.
+6. **Check.** `curl -H "Authorization: Bearer $CRON_SECRET" https://feedyourbusiness.app/api/health`:
+   `stripe_price` should end with "tiers priced: starter, founder". Then a test checkout from
+   `/pricing`, Starter button: the Stripe page shows $29, and `profiles.plan` becomes `starter`.
+
 ## Steps
 
 1. **Authorize Stripe.** In claude.ai, open Settings, then Connectors, and authorize Stripe. Until then Claude
@@ -44,18 +84,19 @@ Access follows `profiles.plan`, which only the webhook can change. `trialing` an
    session use the development Supabase project and Stripe test keys (`docs/PLAN.md`, F12), never the
    production Supabase secret key. Never commit them.
 
-   | Variable                               | Value                                                    |
-   | -------------------------------------- | -------------------------------------------------------- |
-   | `STRIPE_SECRET_KEY`                    | `sk_test_...`                                            |
-   | `STRIPE_WEBHOOK_SECRET`                | `whsec_...`                                              |
-   | `STRIPE_PRICE_ID`                      | `price_...` ($69 a month, USD)                           |
-   | `STRIPE_MANAGED_PAYMENTS`              | `true` (the default)                                     |
-   | `NEXT_PUBLIC_SITE_URL`                 | your deployed URL, or `http://localhost:3000`            |
-   | `NEXT_PUBLIC_SUPABASE_URL`             | `https://hoqbflkszzoojdswbrgy.supabase.co`               |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from the Supabase dashboard, API keys                    |
-   | `SUPABASE_SECRET_KEY`                  | from the Supabase dashboard, API keys. Server only.      |
-   | `RESEND_API_KEY`, `EMAIL_FROM`         | from Resend, with the sending domain verified            |
-   | `CRON_SECRET`                          | a long random string (Vercel sends it as a Bearer token) |
+   | Variable                               | Value                                                     |
+   | -------------------------------------- | --------------------------------------------------------- |
+   | `STRIPE_SECRET_KEY`                    | `sk_test_...`                                             |
+   | `STRIPE_WEBHOOK_SECRET`                | `whsec_...`                                               |
+   | `STRIPE_PRICE_ID`                      | `price_...` ($69 a month, USD, the Founder tier)          |
+   | `STRIPE_PRICE_ID_STARTER`              | `price_...` ($29 a month, USD), when Starter goes on sale |
+   | `STRIPE_MANAGED_PAYMENTS`              | `true` (the default)                                      |
+   | `NEXT_PUBLIC_SITE_URL`                 | your deployed URL, or `http://localhost:3000`             |
+   | `NEXT_PUBLIC_SUPABASE_URL`             | `https://hoqbflkszzoojdswbrgy.supabase.co`                |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | from the Supabase dashboard, API keys                     |
+   | `SUPABASE_SECRET_KEY`                  | from the Supabase dashboard, API keys. Server only.       |
+   | `RESEND_API_KEY`, `EMAIL_FROM`         | from Resend, with the sending domain verified             |
+   | `CRON_SECRET`                          | a long random string (Vercel sends it as a Bearer token)  |
 
 7. **Check the wiring** with one request (`docs/PLAN.md`, section 16):
    `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/health`. `stripe_config`,

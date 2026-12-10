@@ -1,13 +1,18 @@
 import type Stripe from "stripe";
 import type { BillingConfig } from "./config";
-import { ADVERTISED_PRICE, BILLING_PATHS, TRIAL_DAYS } from "./constants";
+import { BILLING_PATHS, TRIAL_DAYS } from "./constants";
 import type { BillingStripe } from "./ports";
 import { renewalTerms } from "./terms";
+import { DEFAULT_TIER, isSellable, tierById, type TierId } from "./tiers";
 
 export class BillingError extends Error {
   constructor(
     readonly code:
-      "price_unavailable" | "price_not_tax_inclusive" | "price_not_advertised" | "no_checkout_url",
+      | "price_unavailable"
+      | "price_not_tax_inclusive"
+      | "price_not_advertised"
+      | "no_checkout_url"
+      | "tier_unavailable",
     message: string,
   ) {
     super(message);
@@ -21,7 +26,7 @@ export interface CheckoutUser {
 }
 
 /**
- * Build and create a Stripe Checkout Session for the one plan.
+ * Build and create a Stripe Checkout Session for one tier (the Founder plan unless another is given).
  *
  * Defaults (D7): 3-day trial for a one-off fee, card required, renewal terms shown before payment,
  * merchant of record on. If the trial ends without a payment method the subscription cancels
@@ -36,10 +41,19 @@ export async function createCheckoutSession(args: {
   consentAt: Date;
   /** "trial" (the default): a free 3-day trial first. "now": the plan starts and is charged today. */
   start?: "trial" | "now";
+  /** The tier being bought (src/server/billing/tiers.ts); the Founder plan when not given. */
+  tier?: TierId;
 }): Promise<{ url: string }> {
   const { stripe, config, user, customerId } = args;
+  const tier = tierById(args.tier ?? DEFAULT_TIER);
+  // A tier is sold only when its features are built and its price exists (never "coming soon").
+  const priceIds = config.priceIds ?? { founder: config.priceId };
+  const priceId = priceIds[tier.id];
+  if (!priceId || !isSellable(tier, priceIds)) {
+    throw new BillingError("tier_unavailable", "This tier is not on sale");
+  }
 
-  const price = await stripe.getPrice(config.priceId);
+  const price = await stripe.getPrice(priceId);
   if (!price.active || price.unitAmount == null || !price.interval) {
     throw new BillingError("price_unavailable", "Configured price is inactive or not recurring");
   }
@@ -47,11 +61,12 @@ export async function createCheckoutSession(args: {
   if (price.taxBehavior !== "inclusive") {
     throw new BillingError("price_not_tax_inclusive", "Configured price is not tax-inclusive");
   }
-  // The pricing page states ADVERTISED_PRICE (docs/claims.md "plan-price"): never charge another.
+  // The pricing page states the tier's price (docs/claims.md "plan-price", "tier-prices"): never
+  // charge another.
   if (
-    price.unitAmount !== ADVERTISED_PRICE.unitAmount ||
-    price.currency !== ADVERTISED_PRICE.currency ||
-    price.interval !== ADVERTISED_PRICE.interval ||
+    price.unitAmount !== tier.unitAmount ||
+    price.currency !== "usd" ||
+    price.interval !== "month" ||
     (price.intervalCount ?? 1) !== 1
   ) {
     throw new BillingError("price_not_advertised", "Configured price is not the advertised price");
@@ -75,7 +90,7 @@ export async function createCheckoutSession(args: {
     mode: "subscription",
     // The trial is free (the founder, 2 Dec 2026): nothing is charged at checkout, and the card
     // is still collected, so the first charge happens when the trial ends.
-    line_items: [{ price: config.priceId, quantity: 1 }],
+    line_items: [{ price: priceId, quantity: 1 }],
     payment_method_collection: "always",
     subscription_data: {
       ...(trialing
@@ -84,7 +99,11 @@ export async function createCheckoutSession(args: {
             trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } },
           }
         : {}),
-      metadata: { user_id: user.id, service_consent_at: args.consentAt.toISOString() },
+      metadata: {
+        user_id: user.id,
+        service_consent_at: args.consentAt.toISOString(),
+        tier: tier.id,
+      },
     },
     client_reference_id: user.id,
     metadata: { user_id: user.id },

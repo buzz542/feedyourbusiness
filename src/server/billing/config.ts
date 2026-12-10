@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { REMINDER_CRON_PERIOD_HOURS } from "./constants";
+import { priceIdsFromEnv, type TierId } from "./tiers";
 
 export class BillingConfigError extends Error {
   constructor(message: string) {
@@ -11,7 +12,10 @@ export class BillingConfigError extends Error {
 export interface BillingConfig {
   secretKey: string;
   webhookSecret: string;
+  /** The Founder tier's price (STRIPE_PRICE_ID_FOUNDER, or STRIPE_PRICE_ID as before tiers). */
   priceId: string;
+  /** Every tier's price that is set (src/server/billing/tiers.ts). Founder is always present. */
+  priceIds: Partial<Record<TierId, string>>;
   siteUrl: string;
   /** Stripe Managed Payments (merchant of record). Defaults to on, as the brief requires. */
   managedPayments: boolean;
@@ -25,7 +29,14 @@ const schema = z.object({
     .string()
     .regex(/^(sk|rk)_(test|live)_[A-Za-z0-9]+$/, "must be a Stripe secret or restricted key"),
   STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_[A-Za-z0-9]+$/, "must start with whsec_"),
-  STRIPE_PRICE_ID: z.string().regex(/^price_[A-Za-z0-9]+$/, "must start with price_"),
+  STRIPE_PRICE_ID: z
+    .string()
+    .regex(/^price_[A-Za-z0-9]+$/, "must start with price_")
+    .optional(),
+  STRIPE_PRICE_ID_FOUNDER: z
+    .string()
+    .regex(/^price_[A-Za-z0-9]+$/, "must start with price_")
+    .optional(),
   NEXT_PUBLIC_SITE_URL: z.url(),
   STRIPE_MANAGED_PAYMENTS: z.enum(["true", "false"]).default("true"),
   BILLING_LIVE_ENABLED: bool,
@@ -49,6 +60,11 @@ export function loadBillingConfig(
     throw new BillingConfigError(`Invalid billing configuration: ${fields}`);
   }
   const e = parsed.data;
+  // The Founder price is the one every existing customer is on: billing needs it.
+  const priceIds = priceIdsFromEnv(env);
+  if (!priceIds.founder) {
+    throw new BillingConfigError("Invalid billing configuration: STRIPE_PRICE_ID");
+  }
   const mode = e.STRIPE_SECRET_KEY.includes("_live_") ? "live" : "test";
   const managedPayments = e.STRIPE_MANAGED_PAYMENTS === "true";
 
@@ -71,7 +87,8 @@ export function loadBillingConfig(
   return {
     secretKey: e.STRIPE_SECRET_KEY,
     webhookSecret: e.STRIPE_WEBHOOK_SECRET,
-    priceId: e.STRIPE_PRICE_ID,
+    priceId: priceIds.founder,
+    priceIds,
     siteUrl: e.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, ""),
     managedPayments,
     mode,

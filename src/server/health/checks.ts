@@ -1,3 +1,4 @@
+import { dollars, priceEnvVar, TIERS } from "@/server/billing/tiers";
 import { BillingConfigError, loadBillingConfig, type BillingConfig } from "@/server/billing/config";
 import { checkSources } from "./sources";
 import { ADVERTISED_PRICE } from "@/server/billing/constants";
@@ -189,8 +190,31 @@ async function checkStripePrice(
       // The pricing page states ADVERTISED_PRICE; Checkout must charge exactly that.
       return { status: "invalid", detail: "STRIPE_PRICE_ID does not match the advertised price" };
     }
+    // Every other tier with a price set must charge exactly its advertised amount too.
+    for (const tier of TIERS) {
+      const id = config.priceIds?.[tier.id];
+      if (tier.id === "founder" || !id) continue;
+      const other = await stripe.getPrice(id);
+      if (
+        !other.active ||
+        other.taxBehavior !== "inclusive" ||
+        other.unitAmount !== tier.unitAmount ||
+        other.currency !== "usd" ||
+        other.interval !== "month" ||
+        (other.intervalCount ?? 1) !== 1
+      ) {
+        return {
+          status: "invalid",
+          detail: `${priceEnvVar(tier.id)} must be an active, tax-inclusive ${dollars(tier.unitAmount)} USD monthly price`,
+        };
+      }
+    }
     const every = `${price.intervalCount ?? 1} ${price.interval}`;
-    return { status: "ok", detail: `${price.unitAmount} ${price.currency} every ${every}` };
+    const tiers = TIERS.filter((t) => config.priceIds?.[t.id]).map((t) => t.id);
+    return {
+      status: "ok",
+      detail: `${price.unitAmount} ${price.currency} every ${every}; tiers priced: ${tiers.join(", ")}`,
+    };
   }, timeoutMs);
 }
 

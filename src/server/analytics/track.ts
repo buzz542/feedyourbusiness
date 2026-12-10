@@ -30,6 +30,11 @@ export const EVENT_NAMES = [
   "example_viewed",
   "first_conversation_opened",
   "first_conversation_saved",
+  // The founder's conversion brief, 10 Dec 2026 (migration audit_conversion_tiers). The audit events
+  // have no user (public-events.ts); trial_started comes from the Stripe webhook (trial-event.ts).
+  "audit_started",
+  "audit_completed",
+  "fix_unlock_clicked",
 ] as const;
 
 export type EventName = (typeof EVENT_NAMES)[number];
@@ -60,6 +65,8 @@ const Props = z.strictObject({
   first: z.boolean().optional(),
   /** Where the primary CTA sits on the homepage. */
   placement: z.enum(["nav", "hero", "pricing", "final"]).optional(),
+  /** The price tier a trial started on (src/server/billing/tiers.ts). */
+  tier: z.enum(["starter", "founder", "growth", "agency"]).optional(),
 });
 
 export type EventProps = z.input<typeof Props>;

@@ -107,9 +107,14 @@ const insertRun = (audit: string, owner: string, over: Record<string, unknown> =
   );
 };
 
+/** As the webhook writes it: an entitled status comes with a paid plan (the Founder plan, 'pro'). */
 const setStatus = (user: string, status: string) =>
   asService(() =>
-    db.query("update public.profiles set subscription_status = $2 where id = $1", [user, status]),
+    db.query(
+      `update public.profiles set subscription_status = $2,
+         plan = case when $2 in ('trialing', 'active') then 'pro' else 'none' end where id = $1`,
+      [user, status],
+    ),
   );
 
 beforeAll(async () => {

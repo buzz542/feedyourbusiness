@@ -1,5 +1,6 @@
 import { ENTITLED_STATUSES, LIVE_SUBSCRIPTION_STATUSES } from "./constants";
 import type { BillingPatch, SubscriptionStatus } from "./ports";
+import { priceIdsFromEnv, tierForPriceId, type TierId } from "./tiers";
 
 /** The parts of a Stripe subscription we read. stripe.Subscription satisfies this structurally. */
 export interface SubscriptionLike {
@@ -9,7 +10,7 @@ export interface SubscriptionLike {
   trial_end: number | null;
   cancel_at_period_end: boolean;
   metadata: Record<string, string>;
-  items: { data: Array<{ current_period_end: number }> };
+  items: { data: Array<{ current_period_end: number; price?: { id: string } | null }> };
 }
 
 const KNOWN_STATUSES: readonly SubscriptionStatus[] = [
@@ -44,10 +45,25 @@ export const customerIdOf = (customer: string | { id: string }): string =>
 const iso = (unixSeconds: number | null | undefined): string | null =>
   unixSeconds == null ? null : new Date(unixSeconds * 1000).toISOString();
 
-export function profilePatchFromSubscription(sub: SubscriptionLike): BillingPatch {
+/**
+ * The plan a subscription buys: its price's tier (src/server/billing/tiers.ts). A price that is none
+ * of ours (one made by hand in the Dashboard, or a tier whose env var was removed) keeps the Founder
+ * plan, 'pro', which is what every subscription was before tiers.
+ */
+export function planOf(
+  sub: SubscriptionLike,
+  priceIds: Partial<Record<TierId, string>> = priceIdsFromEnv(),
+): "starter" | "pro" | "growth" | "agency" {
+  return tierForPriceId(sub.items.data[0]?.price?.id, priceIds)?.plan ?? "pro";
+}
+
+export function profilePatchFromSubscription(
+  sub: SubscriptionLike,
+  priceIds: Partial<Record<TierId, string>> = priceIdsFromEnv(),
+): BillingPatch {
   const status = normalizeStatus(sub.status);
   return {
-    plan: isEntitled(status) ? "pro" : "none",
+    plan: isEntitled(status) ? planOf(sub, priceIds) : "none",
     subscription_status: status,
     stripe_customer_id: customerIdOf(sub.customer),
     stripe_subscription_id: sub.id,

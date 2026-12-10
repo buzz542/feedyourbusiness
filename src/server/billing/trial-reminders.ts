@@ -7,7 +7,8 @@ import {
   REMINDER_MISSED_RUNS_TOLERATED,
   REMINDER_SCHEDULER_SLACK_HOURS,
 } from "./constants";
-import type { BillingStripe, ProfileStore, TrialingProfile } from "./ports";
+import type { BillingStripe, PriceInfo, ProfileStore, TrialingProfile } from "./ports";
+import { tierOfPlan } from "./tiers";
 
 export interface Mailer {
   send(message: {
@@ -117,20 +118,32 @@ export async function runTrialReminders(args: {
   };
   if (due.length === 0) return result;
 
-  const price = await stripe.getPrice(config.priceId);
-  if (!price.active || price.unitAmount == null || !price.interval) {
-    // Without the real amount we must not send a reminder that omits the price.
-    return { ...result, failed: due.length };
+  // Each subscriber's own tier price (src/server/billing/tiers.ts), fetched once per price. A plan
+  // with no price set falls back to the Founder price, which is every subscription before tiers.
+  const prices = new Map<string, Promise<PriceInfo | null>>();
+  function priceFor(profile: TrialingProfile): Promise<PriceInfo | null> {
+    const tier = tierOfPlan(profile.plan);
+    const id = (tier && config.priceIds?.[tier.id]) || config.priceId;
+    if (!prices.has(id)) {
+      prices.set(
+        id,
+        stripe.getPrice(id).then(
+          (p) => (p.active && p.unitAmount != null && p.interval ? p : null),
+          () => null,
+        ),
+      );
+    }
+    return prices.get(id)!;
   }
-  const { unitAmount, interval } = price;
 
   /**
    * The full amount of the first charge, tax included where it applies (10.5): the price itself
    * when it is tax-inclusive, otherwise the total of Stripe's invoice preview for the subscription.
    * Null when it cannot be known, and then no reminder is sent: one without the amount would not do.
    */
-  async function chargeAmount(profile: TrialingProfile) {
-    if (price.taxBehavior === "inclusive") return { unitAmount, currency: price.currency };
+  async function chargeAmount(profile: TrialingProfile, price: PriceInfo) {
+    if (price.taxBehavior === "inclusive")
+      return { unitAmount: price.unitAmount!, currency: price.currency };
     if (!profile.subscriptionId) return null;
     const preview = await stripe.previewNextInvoiceTotal(profile.subscriptionId);
     return preview ? { unitAmount: preview.total, currency: preview.currency } : null;
@@ -142,13 +155,15 @@ export async function runTrialReminders(args: {
       break;
     }
     // The amount first, before any claim: a slow or failed preview leaves nothing to release.
+    // Without the real amount we must not send a reminder that omits the price.
+    const price = await priceFor(profile);
     let amount;
     try {
-      amount = await withTimeout(chargeAmount(profile), sendTimeoutMs);
+      amount = price ? await withTimeout(chargeAmount(profile, price), sendTimeoutMs) : null;
     } catch {
       amount = null;
     }
-    if (!amount) {
+    if (!amount || !price) {
       result.failed++;
       continue;
     }
@@ -164,7 +179,7 @@ export async function runTrialReminders(args: {
         chargeDate: profile.trialEnd,
         price: {
           ...amount,
-          interval,
+          interval: price.interval!,
           intervalCount: price.intervalCount ?? 1,
         },
         settingsUrl: `${config.siteUrl}${BILLING_PATHS.settings}`,

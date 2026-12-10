@@ -1,14 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  ADVERTISED_PRICE,
   FULL_REFUND_HOURS,
   REMINDER_HOURS_BEFORE_CHARGE,
   TRIAL_DAYS,
 } from "@/server/billing/constants";
-import { formatMoney } from "@/server/billing/terms";
+import { dollars, TIERS } from "@/server/billing/tiers";
 import { sources } from "@/sources/registry";
 import { unclaimedBlocks } from "../../../../compliance/lib/claims-blocks";
 import PricingPage, { metadata } from "./page";
@@ -24,41 +23,54 @@ const claims = readFileSync(
 );
 
 describe("pricing page", () => {
-  it("shows the full price with tax, the trial, the card, the reminder and two-click cancel", () => {
-    expect(html).toContain("$69 a month, tax included where it applies.");
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("shows every tier with its full price, tax included, and the trial terms", () => {
+    expect(html).toContain("Prices in US dollars, tax included where it applies.");
+    for (const [name, price] of [
+      ["Starter", "$29"],
+      ["Founder", "$69"],
+      ["Growth", "$149"],
+      ["Agency", "$349"],
+    ]) {
+      expect(html).toContain(`${name}`);
+      expect(html).toContain(`${price} a month`);
+    }
     expect(html).toContain("A card is required to start it, and nothing is charged today.");
-    expect(html).not.toContain("£1");
-    expect(html).toContain("at least 48 hours before the first $69 charge");
+    expect(html).toContain("We email you at least 48 hours before the first charge.");
     expect(html).toContain("Cancel online in Settings in two clicks.");
   });
 
-  it("offers two ways in, the free trial first and unmissable, or straight into the plan (2 Dec 2026)", () => {
-    expect(html).toContain("Recommended");
-    expect(html).toContain("Free 3-day trial");
-    expect(html).toContain("$0 today");
-    expect(html).toContain("Start the plan now");
-    expect(html).toContain("$69 today");
-    expect(html).toContain("$69 is charged today, then $69 every month until you cancel.");
-    expect(html).toContain("No trial: your first month starts today.");
-    // Both ways in start at sign-in; the choice is confirmed on the billing page.
-    expect(
-      renderToStaticMarkup(<PricingPage />).match(/href="\/login\?next=%2Fapp"/g)?.length,
-    ).toBeGreaterThanOrEqual(2);
-    expect(html).toContain("Start your free 3-day trial");
+  it("sells a tier only when it is built and priced; the rest say Coming soon, with no checkout", () => {
+    vi.stubEnv("STRIPE_PRICE_ID", "price_f1");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "");
+    vi.stubEnv("STRIPE_PRICE_ID_GROWTH", "price_g1");
+    const raw = renderToStaticMarkup(<PricingPage />);
+    expect(raw).toContain(`href="/login?next=${encodeURIComponent("/app/billing?tier=founder")}"`);
+    expect(raw).not.toContain("tier%3Dstarter");
+    expect(raw).not.toContain("tier%3Dgrowth");
+    expect(raw).not.toContain("tier%3Dagency");
+    expect(raw.match(/Coming soon/g)?.length).toBe(3);
+    expect(raw).toContain("Email me when it is ready");
+  });
+
+  it("sells Starter once its price is set", () => {
+    vi.stubEnv("STRIPE_PRICE_ID", "price_f1");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "price_s1");
+    const raw = renderToStaticMarkup(<PricingPage />);
+    expect(raw).toContain(encodeURIComponent("/app/billing?tier=starter"));
+    expect(raw.match(/Coming soon/g)?.length).toBe(2);
   });
 
   it("states the numbers the billing code uses", () => {
-    const whole = formatMoney(ADVERTISED_PRICE.unitAmount, ADVERTISED_PRICE.currency).replace(
-      /\.00$/,
-      "",
-    );
-    expect(whole).toBe("$69");
-    expect(html).toContain(`${whole} a ${ADVERTISED_PRICE.interval}`);
+    for (const tier of TIERS) expect(html).toContain(`${dollars(tier.unitAmount)} a month`);
     expect(html).toContain(`free ${TRIAL_DAYS}-day trial`);
     expect(html).toContain(`${REMINDER_HOURS_BEFORE_CHARGE} hours`);
   });
 
   it("has a claims row with the exact wording of every list item and paragraph", () => {
+    vi.stubEnv("STRIPE_PRICE_ID", "price_f1");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "price_s1");
     const { blocks, missing } = unclaimedBlocks(renderToStaticMarkup(<PricingPage />));
     expect(blocks.length).toBeGreaterThanOrEqual(10);
     expect(missing).toEqual([]);
@@ -71,9 +83,9 @@ describe("pricing page", () => {
     expect(sentence.split(/, | and /).sort()).toEqual([...new Set(names)].sort());
   });
 
-  it("states the full refund from the billing constants, beside the price (docs/DESIGN-V2.md 4.1)", () => {
+  it("states the full refund from the billing constants", () => {
     expect(html).toContain(
-      `If you ask within ${FULL_REFUND_HOURS} hours of your first $69 payment, we refund that payment in full.`,
+      `If you ask within ${FULL_REFUND_HOURS} hours of your first payment, we refund that payment in full.`,
     );
   });
 

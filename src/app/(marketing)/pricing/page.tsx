@@ -2,17 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/ui/icons";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { isLaunchOpen } from "@/lib/launch";
-import { FULL_REFUND_HOURS } from "@/server/billing/constants";
-import { PRICE } from "../_components/price";
+import { FULL_REFUND_HOURS, TRIAL_DAYS } from "@/server/billing/constants";
+import { dollars, isSellable, priceIdsFromEnv, TIERS, type Tier } from "@/server/billing/tiers";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "One plan, $69 a month, tax included where it applies, with a free 3-day trial.",
+  description:
+    "Plans from $29 a month, tax included where it applies. Every plan starts with a free 3-day trial.",
   alternates: { canonical: "/pricing" },
 };
 
-const REFUND = `If you ask within ${FULL_REFUND_HOURS} hours of your first ${PRICE} payment, we refund that payment in full.`;
+const REFUND = `If you ask within ${FULL_REFUND_HOURS} hours of your first payment, we refund that payment in full.`;
 
 /** Cancellation, tax and refunds, the questions people ask before they pay (docs/DESIGN-V2.md 4.1). */
 const QUESTIONS: Array<[string, ReactNode]> = [
@@ -22,7 +24,11 @@ const QUESTIONS: Array<[string, ReactNode]> = [
   ],
   [
     "Is tax included in the price?",
-    `Yes. ${PRICE} a month is the full price, tax included where it applies.`,
+    "Yes. The price you see is the full price, tax included where it applies.",
+  ],
+  [
+    "Can I change plan later?",
+    "Yes. Settings opens your billing page at Stripe, where you can switch plans.",
   ],
   [
     "Can I get a refund?",
@@ -38,80 +44,115 @@ const QUESTIONS: Array<[string, ReactNode]> = [
 
 const Tick = ({ children }: { children: ReactNode }) => (
   <li className="flex gap-2.5">
-    <CheckIcon size={16} className="mt-1" />
+    <CheckIcon size={16} className="mt-1 shrink-0" />
     <span>{children}</span>
   </li>
 );
 
+/** Where a tier's button goes: sign-in, then the billing page for that tier. */
+const startHref = (tier: Tier) =>
+  `/login?next=${encodeURIComponent(`/app/billing?tier=${tier.id}`)}`;
+
+/** Class names as `className` keys, which the copy gate reads as plumbing, not words. */
+const CARD = {
+  featured: { className: "flex flex-col gap-4 rounded-3xl border-2 border-ink bg-surface p-6" },
+  plain: { className: "flex flex-col gap-4 rounded-3xl border border-rule bg-surface p-6" },
+};
+const START = {
+  featured: {
+    className:
+      "mt-auto inline-flex min-h-11 items-center justify-center rounded-full bg-accent-fill px-5 text-sm font-medium text-accent-ink hover:opacity-90",
+  },
+  plain: {
+    className:
+      "mt-auto inline-flex min-h-11 items-center justify-center rounded-full border border-control px-5 text-sm font-medium hover:border-ink",
+  },
+};
+
+function TierCard({ tier, onSale, featured }: { tier: Tier; onSale: boolean; featured: boolean }) {
+  const price = dollars(tier.unitAmount);
+  return (
+    <article aria-labelledby={`tier-${tier.id}`} {...CARD[featured ? "featured" : "plain"]}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={`tier-${tier.id}`} className="text-xl font-semibold">
+          {tier.name}
+        </h3>
+        {onSale ? null : (
+          <span className="rounded-full bg-selected px-2.5 py-0.5 text-xs font-medium">
+            Coming soon
+          </span>
+        )}
+      </div>
+      <p>
+        <span className="text-4xl font-semibold tracking-tight">{price}</span>
+        <span className="text-muted"> a month</span>
+      </p>
+      <p className="text-[15px] leading-relaxed text-muted">{tier.summary}</p>
+      <ul className="flex flex-col gap-2 text-[15px] leading-relaxed">
+        {tier.features.map((f) => (
+          <Tick key={f}>{f}</Tick>
+        ))}
+      </ul>
+      {onSale ? (
+        <Link href={startHref(tier)} {...START[featured ? "featured" : "plain"]}>
+          Start your free {TRIAL_DAYS}-day trial
+        </Link>
+      ) : (
+        // Never take money for a tier that does not exist yet: an email to the founder instead.
+        <a
+          href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(`${tier.name} plan`)}`}
+          className="mt-auto inline-flex min-h-11 items-center justify-center rounded-full border border-control px-5 text-sm font-medium hover:border-ink"
+        >
+          Email me when it is ready
+        </a>
+      )}
+    </article>
+  );
+}
+
 /**
- * Public pricing (docs/PLAN.md 2.4, 9.6 item 5, D7; docs/DESIGN-V2.md 4.1): one plan, the full price
- * with tax included where it applies, the trial, the card, the reminder, the refund and how to
- * cancel, all before checkout. Every sentence is a row in docs/claims.md (the test checks each
- * list item and paragraph); the price is ADVERTISED_PRICE, which checkout and /api/health compare
- * with Stripe's, and the refund hours are FULL_REFUND_HOURS.
+ * Public pricing (docs/PLAN.md 2.4, D7 as amended 10 Dec 2026; docs/research/pricing-tiers.md): four
+ * tiers, each with its full price, tax included where it applies. A tier is sold only when it is built
+ * and its Stripe price is set (src/server/billing/tiers.ts); otherwise it says "Coming soon" and
+ * offers an email, never a checkout. Every sentence is a row in docs/claims.md (the test checks).
  */
 export default function PricingPage() {
+  const priceIds = priceIdsFromEnv();
   return (
     <>
       <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">Pricing</h1>
-      <section aria-labelledby="plan-heading" className="mt-10 flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <h2 id="plan-heading" className="text-2xl tracking-tight">
-            One plan, two ways to start
-          </h2>
-          <p>
-            <span className="text-3xl font-semibold tracking-tight">$69 a month</span>
-            <span className="text-muted">
-              , tax included where it applies. Prices in US dollars.
-            </span>
-          </p>
-        </div>
-        {/* Two ways in (the founder, 2 Dec 2026): the free trial first, as the way most people
-            start, or straight into the plan. Both go to sign-in; /app/billing asks again. */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-4 rounded-3xl border-2 border-ink bg-surface p-6 sm:p-7">
-            <p className="w-fit rounded-full bg-accent-fill px-2.5 py-0.5 text-xs font-medium text-accent-ink">
-              Recommended
-            </p>
-            <h3 className="text-xl font-semibold">Free 3-day trial</h3>
-            <p className="text-4xl font-semibold tracking-tight">$0 today</p>
-            <ul className="flex flex-col gap-2.5 text-[15px] leading-relaxed">
-              <Tick>A card is required to start it, and nothing is charged today.</Tick>
-              <Tick>We email you at least 48 hours before the first $69 charge.</Tick>
-              <Tick>
-                When the trial ends, your card is charged $69, then $69 every month until you
-                cancel.
-              </Tick>
-            </ul>
-            <Link
-              href="/login?next=%2Fapp"
-              className="mt-auto inline-flex min-h-11 items-center justify-center rounded-full bg-accent-fill px-5 text-sm font-medium text-accent-ink hover:opacity-90"
-            >
-              Start your free 3-day trial
-            </Link>
-          </div>
-          <div className="flex flex-col gap-4 rounded-3xl border border-rule bg-surface p-6 sm:p-7">
-            <h3 className="text-xl font-semibold">Start the plan now</h3>
-            <p className="text-4xl font-semibold tracking-tight">$69 today</p>
-            <ul className="flex flex-col gap-2.5 text-[15px] leading-relaxed">
-              <Tick>$69 is charged today, then $69 every month until you cancel.</Tick>
-              <Tick>No trial: your first month starts today.</Tick>
-            </ul>
-            <Link
-              href="/login?next=%2Fapp"
-              className="mt-auto inline-flex min-h-11 items-center justify-center rounded-full border border-control px-5 text-sm font-medium hover:border-ink"
-            >
-              Start the plan now
-            </Link>
-          </div>
-        </div>
+      <p className="mt-4 max-w-[38rem] text-lg leading-relaxed text-muted">
+        Every plan starts with a free 3-day trial. Prices in US dollars, tax included where it
+        applies.
+      </p>
+      <section aria-label="Plans" className="mt-10 grid gap-4 sm:grid-cols-2">
+        {TIERS.map((tier) => (
+          <TierCard
+            key={tier.id}
+            tier={tier}
+            onSale={isSellable(tier, priceIds)}
+            featured={tier.id === "founder"}
+          />
+        ))}
+      </section>
+
+      <section aria-labelledby="trial-heading" className="mt-10 flex flex-col gap-4">
+        <h2 id="trial-heading" className="text-2xl tracking-tight">
+          How the trial works
+        </h2>
         <ul className="flex flex-col gap-2.5 rounded-3xl bg-panel p-6 leading-relaxed sm:p-7">
+          <Tick>A card is required to start it, and nothing is charged today.</Tick>
+          <Tick>
+            When the trial ends, your card is charged your plan&apos;s monthly price, then every
+            month until you cancel.
+          </Tick>
+          <Tick>We email you at least 48 hours before the first charge.</Tick>
+          <Tick>Prefer to skip the trial? You can start the plan now and pay today instead.</Tick>
           <Tick>
             Cancel online in Settings in two clicks. You keep access until the end of your trial or
             the month you paid for.
           </Tick>
           <Tick>{REFUND}</Tick>
-          <Tick>No other plans and no add-ons.</Tick>
         </ul>
         {isLaunchOpen() ? null : (
           <p className="text-sm text-muted">
@@ -122,7 +163,7 @@ export default function PricingPage() {
 
       <section aria-labelledby="included-heading" className="mt-16 flex flex-col gap-5">
         <h2 id="included-heading" className="text-3xl tracking-tight">
-          What you get
+          In every plan
         </h2>
         <ul className="flex flex-col gap-3 leading-relaxed">
           <Tick>

@@ -3,6 +3,7 @@ import { createSupabaseServerClient } from "@/server/supabase/server";
 import { getBillingDeps } from "./deps";
 import type { PlanProfile } from "./plan-status";
 import type { PriceInfo } from "./ports";
+import { DEFAULT_TIER, type TierId } from "./tiers";
 
 class PlanLoadError extends Error {
   override name = "PlanLoadError";
@@ -31,11 +32,16 @@ export async function loadPlanProfile(userId: string): Promise<PlanProfile> {
   };
 }
 
-/** The plan's price from Stripe, or null when billing is not configured or Stripe is down. */
-export async function loadPlanPrice(): Promise<PriceInfo | null> {
+/**
+ * A tier's price from Stripe (the Founder plan when none is named), or null when billing is not
+ * configured, the tier has no price set, or Stripe is down.
+ */
+export async function loadPlanPrice(tier: TierId = DEFAULT_TIER): Promise<PriceInfo | null> {
   try {
     const deps = getBillingDeps();
-    return await deps.stripe.getPrice(deps.config.priceId);
+    const id = deps.config.priceIds[tier];
+    if (!id) return null;
+    return await deps.stripe.getPrice(id);
   } catch (error) {
     console.error(
       `[billing] price lookup failed: ${error instanceof Error ? error.name : "UnknownError"}`,

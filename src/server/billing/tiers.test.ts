@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import {
+  dollars,
+  entitlementsFor,
+  isSellable,
+  priceIdsFromEnv,
+  tierById,
+  tierForPriceId,
+  tierOfPlan,
+  TIERS,
+} from "./tiers";
+
+describe("the tiers", () => {
+  it("are the founder's four prices, in order", () => {
+    expect(TIERS.map((t) => [t.id, dollars(t.unitAmount)])).toEqual([
+      ["starter", "$29"],
+      ["founder", "$69"],
+      ["growth", "$149"],
+      ["agency", "$349"],
+    ]);
+  });
+
+  it("keep the Founder plan stored as 'pro', so existing customers keep everything", () => {
+    expect(tierOfPlan("pro")?.id).toBe("founder");
+    expect(entitlementsFor("pro")).toEqual({ findClients: true, getFound: true });
+  });
+
+  it("give Starter Find clients and never Get found", () => {
+    expect(entitlementsFor("starter")).toEqual({ findClients: true, getFound: false });
+  });
+
+  it("never grant Get found for 'none', null or an unknown plan", () => {
+    for (const plan of ["none", null, undefined, "platinum", ""]) {
+      expect(entitlementsFor(plan).getFound).toBe(false);
+    }
+  });
+});
+
+describe("selling a tier", () => {
+  const all = {
+    STRIPE_PRICE_ID_STARTER: "price_starter1",
+    STRIPE_PRICE_ID_FOUNDER: "price_founder1",
+    STRIPE_PRICE_ID_GROWTH: "price_growth1",
+    STRIPE_PRICE_ID_AGENCY: "price_agency1",
+  };
+
+  it("reads each tier's price ID, and the Founder one from STRIPE_PRICE_ID as before", () => {
+    expect(priceIdsFromEnv(all)).toEqual({
+      starter: "price_starter1",
+      founder: "price_founder1",
+      growth: "price_growth1",
+      agency: "price_agency1",
+    });
+    expect(priceIdsFromEnv({ STRIPE_PRICE_ID: "price_old" })).toEqual({ founder: "price_old" });
+  });
+
+  it("ignores a malformed price ID", () => {
+    expect(priceIdsFromEnv({ STRIPE_PRICE_ID_STARTER: "prod_123" })).toEqual({});
+  });
+
+  it("never sells Growth or Agency, even with a price ID: nothing is built behind them", () => {
+    const ids = priceIdsFromEnv(all);
+    expect(isSellable(tierById("growth"), ids)).toBe(false);
+    expect(isSellable(tierById("agency"), ids)).toBe(false);
+    expect(isSellable(tierById("starter"), ids)).toBe(true);
+    expect(isSellable(tierById("founder"), ids)).toBe(true);
+  });
+
+  it("never sells a built tier without its price ID", () => {
+    expect(isSellable(tierById("starter"), { founder: "price_f" })).toBe(false);
+  });
+
+  it("maps a Stripe price back to its tier, and an unknown price to none", () => {
+    const ids = priceIdsFromEnv(all);
+    expect(tierForPriceId("price_starter1", ids)?.plan).toBe("starter");
+    expect(tierForPriceId("price_founder1", ids)?.plan).toBe("pro");
+    expect(tierForPriceId("price_other", ids)).toBeNull();
+    expect(tierForPriceId(null, ids)).toBeNull();
+  });
+});

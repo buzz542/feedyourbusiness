@@ -4,7 +4,7 @@
 // written); feed_items columns from non-null table columns are non-null; first_linked_product can
 // return null; these arguments accept null: ingest_post.p_community, llm_begin_call.p_product_id and
 // p_task_daily_calls, llm_finish_call.p_product_id, llm_usage_since.p_product_id and p_task,
-// remove_and_suppress.p_external_id, start_product_draft.p_url.
+// remove_and_suppress.p_external_id, start_product_draft.p_url, create_ai_audit.p_email.
 
 export type Json =
   | string
@@ -1354,7 +1354,7 @@ export type Database = {
       create_ai_audit: {
         Args: {
           p_domain: string
-          p_email: string
+          p_email: string | null
           p_global_limit: number
           p_ip_hash: string
           p_ip_limit: number
@@ -1445,6 +1445,15 @@ export type Database = {
           p_terms: Json
         }
         Returns: undefined
+      }
+      set_ai_audit_email: {
+        Args: {
+          p_email: string
+          p_email_limit: number
+          p_now: string
+          p_token: string
+        }
+        Returns: string
       }
       settle_budget: {
         Args: {

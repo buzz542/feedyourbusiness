@@ -53,6 +53,9 @@ describe("track", () => {
         "example_viewed",
         "first_conversation_opened",
         "first_conversation_saved",
+        "audit_started",
+        "audit_completed",
+        "fix_unlock_clicked",
       ].sort(),
     );
   });

@@ -69,7 +69,24 @@ describe("consent before checkout", () => {
     expect(stripe.checkoutCalls[0]!.subscription_data?.metadata).toEqual({
       user_id: "user-1",
       service_consent_at: NOW.toISOString(),
+      tier: "founder",
     });
+  });
+
+  it("checks out the tier the body names, and refuses one that is not on sale", async () => {
+    const tiered = {
+      ...deps(),
+      config: { ...deps().config, priceIds: { founder: "price_abc123", starter: "price_s1" } },
+    };
+    stripe.prices.set("price_s1", { ...stripe.price, unitAmount: 2900 });
+    const ok = await createCheckoutHandler(tiered)(post({ consent: true, tier: "starter" }));
+    expect(ok.status).toBe(200);
+    expect(stripe.checkoutCalls[0]!.line_items).toEqual([{ price: "price_s1", quantity: 1 }]);
+    const refused = await createCheckoutHandler(tiered)(post({ consent: true, tier: "agency" }));
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: "tier_unavailable" });
+    const bad = await createCheckoutHandler(tiered)(post({ consent: true, tier: "platinum" }));
+    expect(bad.status).toBe(400);
   });
 
   it("refuses a second checkout when Stripe has a live subscription our copy has not seen yet", async () => {

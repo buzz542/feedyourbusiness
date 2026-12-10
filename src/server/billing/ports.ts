@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import type { SubscriptionLike } from "./subscription";
+import type { StoredPlan } from "./tiers";
 
 /**
  * Ports for the billing module. The business logic depends on these small interfaces, not on the
@@ -18,7 +19,7 @@ export type SubscriptionStatus =
 
 /** Columns of public.profiles that the Stripe webhook may write. ISO strings for dates. */
 export type BillingPatch = {
-  plan?: "none" | "pro";
+  plan?: StoredPlan;
   subscription_status?: SubscriptionStatus | null;
   stripe_customer_id?: string | null;
   stripe_subscription_id?: string | null;
@@ -40,6 +41,8 @@ export interface TrialingProfile {
   cancelAtPeriodEnd: boolean;
   /** For the invoice preview when the price is not tax-inclusive (10.5). */
   subscriptionId: string | null;
+  /** profiles.plan: which tier's price the reminder states. Missing means the Founder plan. */
+  plan?: string | null;
 }
 
 export type EventClaim = "new" | "retry" | "duplicate";

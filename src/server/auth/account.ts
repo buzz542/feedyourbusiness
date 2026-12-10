@@ -12,6 +12,8 @@ class AccountLoadError extends Error {
 
 export interface Account extends AccountState {
   productName: string | null;
+  /** profiles.plan: which tier (src/server/billing/tiers.ts). Written only by the Stripe webhook. */
+  plan: string | null;
 }
 
 /** The signed-in user's own profile and product, through RLS (the user-scoped client). */
@@ -20,7 +22,7 @@ export async function loadAccount(userId: string): Promise<Account> {
   const [profile, product, authUser] = await Promise.all([
     supabase
       .from("profiles")
-      .select("terms_accepted_at, subscription_status")
+      .select("terms_accepted_at, subscription_status, plan")
       .eq("id", userId)
       .maybeSingle(),
     supabase
@@ -41,5 +43,6 @@ export async function loadAccount(userId: string): Promise<Account> {
     subscriptionStatus: profile.data?.subscription_status ?? null,
     product: product.data ? { status: product.data.status } : null,
     productName: product.data?.name ?? null,
+    plan: profile.data?.plan ?? null,
   };
 }

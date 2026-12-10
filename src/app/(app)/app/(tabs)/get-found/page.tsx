@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { GetFoundUpgrade } from "@/components/app/get-found-upgrade";
 import { GetFoundView } from "@/components/app/get-found-view";
+import { loadAccount } from "@/server/auth/account";
+import { entitlementsFor } from "@/server/billing/tiers";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireEntitledUser } from "@/server/auth/entitled";
 import { getFoundPlan, type GetFoundPlan } from "@/server/audit/get-found";
@@ -51,6 +54,8 @@ export default async function GetFoundPage() {
         Stripe has not told us about your payment yet. Refresh this page in a minute.
       </EmptyState>
     );
+  // Starter has Find clients only (10 Dec 2026): no audit data is loaded for it.
+  if (!entitlementsFor((await loadAccount(user.id)).plan).getFound) return <GetFoundUpgrade />;
   const supabase = await createSupabaseServerClient();
   const audits = await loadOwnedAudits(supabase).catch((error: unknown) => {
     console.error(`[get-found] ${error instanceof Error ? error.name : "UnknownError"}`);

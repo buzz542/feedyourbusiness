@@ -8,7 +8,10 @@ import { ensureFirstRun } from "@/server/pipeline/first-run-server";
 import { createSupabaseAdminClient } from "@/server/supabase/admin";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 import { loadBillingConfig } from "./config";
+import { createSupabaseEventStore } from "@/server/analytics/supabase-events";
 import { startFirstRunAfterEvent } from "./first-run-trigger";
+import { priceIdsFromEnv } from "./tiers";
+import { recordTrialStarted } from "./trial-event";
 import type { BillingDeps, createWebhookHandler } from "./handlers";
 import { createStripeAdapter } from "./stripe-adapter";
 import { createSupabaseProfileStore } from "./supabase-store";
@@ -82,6 +85,8 @@ export function getWebhookDeps(): Parameters<typeof createWebhookHandler>[0] {
         }),
         // Only enqueues a job; the audit itself runs in the daily batch, never in the webhook.
         enqueueFirstPaidRecheck(event, recheckTrigger(store)),
+        // First-party analytics only (PLAN 12.6); never throws.
+        recordTrialStarted(event, createSupabaseEventStore(), priceIdsFromEnv()),
       ]);
       const failed = results.find((r) => r.status === "rejected");
       if (failed?.status === "rejected") throw failed.reason;

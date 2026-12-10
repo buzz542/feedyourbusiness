@@ -71,7 +71,7 @@ export function createSupabaseProfileStore(db: AdminClient): ProfileStore {
         must(
           await db
             .from("profiles")
-            .select("id, trial_end, cancel_at_period_end, stripe_subscription_id")
+            .select("id, trial_end, cancel_at_period_end, stripe_subscription_id, plan")
             .eq("subscription_status", "trialing" satisfies SubscriptionStatus)
             .is("trial_reminder_sent_at", null)
             .not("trial_end", "is", null),
@@ -84,6 +84,7 @@ export function createSupabaseProfileStore(db: AdminClient): ProfileStore {
                 trialEnd: new Date(r.trial_end),
                 cancelAtPeriodEnd: r.cancel_at_period_end,
                 subscriptionId: r.stripe_subscription_id,
+                plan: r.plan,
               },
             ]
           : [],

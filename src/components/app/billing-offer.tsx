@@ -1,8 +1,9 @@
 import { CONSENT_WORDING } from "@/server/billing/consent";
-import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
+import { TRIAL_DAYS } from "@/server/billing/constants";
 import { priceInWords } from "@/server/billing/plan-status";
 import type { PriceInfo } from "@/server/billing/ports";
 import { formatMoney, renewalTerms } from "@/server/billing/terms";
+import { DEFAULT_TIER, tierById, type TierId } from "@/server/billing/tiers";
 import { ChargeDate } from "./charge-date";
 import { CheckoutForm } from "./checkout-form";
 
@@ -13,10 +14,13 @@ import { CheckoutForm } from "./checkout-form";
  */
 export function BillingOffer({
   price,
+  tier: tierId = DEFAULT_TIER,
   now,
   startCheckout,
 }: {
   price: PriceInfo | null;
+  /** The tier being bought (src/server/billing/tiers.ts); the price must be its advertised one. */
+  tier?: TierId;
   now: Date;
   startCheckout: (
     consent: boolean,
@@ -29,9 +33,9 @@ export function BillingOffer({
     price.unitAmount === null ||
     !price.interval ||
     price.taxBehavior !== "inclusive" ||
-    price.unitAmount !== ADVERTISED_PRICE.unitAmount ||
-    price.currency !== ADVERTISED_PRICE.currency ||
-    price.interval !== ADVERTISED_PRICE.interval ||
+    price.unitAmount !== tierById(tierId).unitAmount ||
+    price.currency !== "usd" ||
+    price.interval !== "month" ||
     (price.intervalCount ?? 1) !== 1
   )
     return (
@@ -47,8 +51,13 @@ export function BillingOffer({
   };
   const firstCharge = new Date(now.getTime() + TRIAL_DAYS * 86_400_000);
   const amount = formatMoney(price.unitAmount, price.currency);
+  const tier = tierById(tierId);
   return (
     <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-semibold tracking-wide text-muted uppercase">{tier.name}</p>
+        <p className="text-muted">{tier.summary}</p>
+      </div>
       <p className="text-2xl">
         {priceInWords(price)}
         <span className="text-base text-muted">, tax included where it applies</span>

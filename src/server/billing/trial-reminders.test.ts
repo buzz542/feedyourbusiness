@@ -423,3 +423,43 @@ describe("trial reminder, time travel on the hourly Pro schedule", () => {
     expect(result).toEqual({ due: 0, sent: 0, failed: 0, skipped: 0, deferred: 0 });
   });
 });
+
+describe("the reminder states the subscriber's own tier price (10 Dec 2026)", () => {
+  it("tells a Starter trial $29 and a Founder trial $69", async () => {
+    const store = new FakeProfileStore();
+    store.addUser("starter-1");
+    store.addUser("founder-1");
+    const stripe = new FakeStripe();
+    stripe.prices.set("price_s1", { ...stripe.price, unitAmount: 2900 });
+    const config = { ...TEST_CONFIG, priceIds: { founder: "price_abc123", starter: "price_s1" } };
+    const now = new Date("2026-10-18T10:00:00Z");
+    const trialEnd = new Date(now.getTime() + 47 * HOUR).toISOString();
+    await store.applyBillingPatch(
+      "starter-1",
+      { plan: "starter", subscription_status: "trialing", trial_end: trialEnd },
+      now,
+    );
+    await store.applyBillingPatch(
+      "founder-1",
+      { plan: "pro", subscription_status: "trialing", trial_end: trialEnd },
+      now,
+    );
+    const mailer = new FakeMailer(() => now);
+    const emails: Record<string, string> = {
+      "starter-1": "s@example.test",
+      "founder-1": "f@example.test",
+    };
+    await runTrialReminders({
+      store,
+      stripe,
+      config,
+      mailer,
+      getEmail: async (id) => emails[id] ?? null,
+      now,
+    });
+    const text = (to: string) => mailer.sent.find((m) => m.to === to)!.text;
+    expect(text("s@example.test")).toContain("$29.00");
+    expect(text("s@example.test")).not.toContain("$69.00");
+    expect(text("f@example.test")).toContain("$69.00");
+  });
+});

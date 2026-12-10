@@ -65,6 +65,7 @@ describe("createCheckoutSession", () => {
     expect(params.subscription_data?.metadata).toEqual({
       user_id: "user-1",
       service_consent_at: "2026-11-02T12:00:00.000Z",
+      tier: "founder",
     });
   });
 
@@ -143,5 +144,47 @@ describe("createCheckoutSession", () => {
   it("fails loudly if Stripe returns no URL", async () => {
     stripe.checkoutUrl = null;
     await expect(create()).rejects.toMatchObject({ code: "no_checkout_url" });
+  });
+});
+
+describe("createCheckoutSession for a tier (the founder, 10 Dec 2026)", () => {
+  const TIERED = {
+    ...TEST_CONFIG,
+    priceIds: { founder: "price_abc123", starter: "price_starter1", growth: "price_growth1" },
+  };
+
+  it("charges the Starter price and labels the subscription with its tier", async () => {
+    stripe.prices.set("price_starter1", { ...stripe.price, unitAmount: 2900 });
+    await create({ config: TIERED, tier: "starter" });
+    const params = stripe.checkoutCalls[0]!;
+    expect(params.line_items).toEqual([{ price: "price_starter1", quantity: 1 }]);
+    expect(params.subscription_data?.metadata?.tier).toBe("starter");
+    expect(params.subscription_data?.trial_period_days).toBe(3);
+  });
+
+  it("defaults to the Founder price, as before tiers", async () => {
+    await create({ config: TIERED });
+    expect(stripe.checkoutCalls[0]!.line_items).toEqual([{ price: "price_abc123", quantity: 1 }]);
+    expect(stripe.checkoutCalls[0]!.subscription_data?.metadata?.tier).toBe("founder");
+  });
+
+  it("refuses a tier whose price is not set, before calling Stripe", async () => {
+    await expect(create({ tier: "starter" })).rejects.toMatchObject({ code: "tier_unavailable" });
+    expect(stripe.checkoutCalls).toHaveLength(0);
+  });
+
+  it("refuses Growth even with a price ID: nothing is built behind it", async () => {
+    stripe.prices.set("price_growth1", { ...stripe.price, unitAmount: 14900 });
+    await expect(create({ config: TIERED, tier: "growth" })).rejects.toMatchObject({
+      code: "tier_unavailable",
+    });
+    expect(stripe.checkoutCalls).toHaveLength(0);
+  });
+
+  it("refuses a Starter price that is not the advertised $29", async () => {
+    stripe.prices.set("price_starter1", { ...stripe.price, unitAmount: 6900 });
+    await expect(create({ config: TIERED, tier: "starter" })).rejects.toMatchObject({
+      code: "price_not_advertised",
+    });
   });
 });

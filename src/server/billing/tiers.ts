@@ -1,0 +1,170 @@
+/**
+ * The price tiers (the founder, 10 Dec 2026: "$29 is the search customers, then $69 is the current
+ * product, then $149 we will need to add some things, and $349 for now"). docs/research/pricing-tiers.md
+ * has the reasoning; docs/BILLING.md the Stripe steps.
+ *
+ * Two rules live here so no page or handler can break them:
+ * - A tier is sold only when its features exist (`built`) and its Stripe price ID is set. Growth and
+ *   Agency have nothing built behind them, so they are "Coming soon" whatever the env says.
+ * - What a plan unlocks is `entitlementsFor`, read from `profiles.plan`, which only the Stripe
+ *   webhook writes. The Founder plan is stored as 'pro', its name before tiers, so existing
+ *   customers keep everything with no data change.
+ */
+
+export type TierId = "starter" | "founder" | "growth" | "agency";
+/** profiles.plan (migration audit_conversion_tiers). */
+export type StoredPlan = "none" | "starter" | "pro" | "growth" | "agency";
+
+export interface Tier {
+  id: TierId;
+  name: string;
+  /** What the webhook writes to profiles.plan for this tier. */
+  plan: Exclude<StoredPlan, "none">;
+  /** The advertised monthly price in cents (USD, tax included where it applies). */
+  unitAmount: number;
+  /** False until every feature the tier lists exists. Never sold while false. */
+  built: boolean;
+  /** One line under the name on the pricing page. */
+  summary: string;
+  /** What the tier includes, as the pricing page lists it. Each line has a claims row. */
+  features: readonly string[];
+  /** Includes the Get found tab (claimed audit, insights, site checks, weekly re-run). */
+  getFound: boolean;
+}
+
+export const TIERS: readonly Tier[] = [
+  {
+    id: "starter",
+    name: "Starter",
+    plan: "starter",
+    unitAmount: 2900,
+    built: true,
+    summary: "Find clients: the people asking for what you built.",
+    features: [
+      "A daily feed of public conversations that match your product",
+      "Suggested replies for Reddit, X and Bluesky posts, for you to change and post yourself",
+      "Rivals: posts about the tools you compete with",
+      "Tracked links and marked customers",
+    ],
+    getFound: false,
+  },
+  {
+    id: "founder",
+    name: "Founder",
+    plan: "pro",
+    unitAmount: 6900,
+    built: true,
+    summary: "Find clients and get found.",
+    features: [
+      "Everything in Starter",
+      "Get found: your AI audit kept in your account, with every fix",
+      "Which brands are named for each buyer question, and the pages cited",
+      "Your own site's basic checks",
+    ],
+    getFound: true,
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    plan: "growth",
+    unitAmount: 14900,
+    built: false,
+    summary: "For more questions and closer tracking.",
+    features: [
+      "Everything in Founder",
+      "More tracked buyer questions",
+      "More frequent checks",
+      "Alerts and CSV export",
+    ],
+    getFound: true,
+  },
+  {
+    id: "agency",
+    name: "Agency",
+    plan: "agency",
+    unitAmount: 34900,
+    built: false,
+    summary: "For agencies running this for clients.",
+    features: [
+      "Everything in Growth",
+      "Client workspaces",
+      "Reports with your own branding",
+      "Seats for your team",
+    ],
+    getFound: true,
+  },
+] as const;
+
+export const DEFAULT_TIER: TierId = "founder";
+
+export const isTierId = (value: unknown): value is TierId =>
+  typeof value === "string" && TIERS.some((t) => t.id === value);
+
+export function tierById(id: TierId): Tier {
+  return TIERS.find((t) => t.id === id)!;
+}
+
+/** The tier a stored plan belongs to, or null for 'none' and anything unknown. */
+export function tierOfPlan(plan: string | null | undefined): Tier | null {
+  return TIERS.find((t) => t.plan === plan) ?? null;
+}
+
+export interface Entitlements {
+  /** The Find clients tab: Reply feed, suggested replies, Rivals, Results. */
+  findClients: boolean;
+  /** The Get found tab and the weekly re-run of the claimed audit. */
+  getFound: boolean;
+}
+
+/**
+ * What a plan unlocks, given that the subscription is entitled (trialing or active; the app gate
+ * checks that separately). Unknown plans unlock nothing beyond Find clients, so a bad value can never
+ * grant more than the cheapest tier.
+ */
+export function entitlementsFor(plan: string | null | undefined): Entitlements {
+  const tier = tierOfPlan(plan);
+  return { findClients: true, getFound: tier?.getFound ?? false };
+}
+
+type Env = Readonly<Record<string, string | undefined>>;
+const PRICE = /^price_[A-Za-z0-9]+$/;
+
+const ENV_VAR: Record<TierId, string> = {
+  starter: "STRIPE_PRICE_ID_STARTER",
+  founder: "STRIPE_PRICE_ID_FOUNDER",
+  growth: "STRIPE_PRICE_ID_GROWTH",
+  agency: "STRIPE_PRICE_ID_AGENCY",
+};
+
+export const priceEnvVar = (id: TierId): string => ENV_VAR[id];
+
+/**
+ * Each tier's Stripe price ID from the env; a tier without a well-formed ID is absent. The Founder
+ * tier falls back to STRIPE_PRICE_ID, its name before tiers.
+ */
+export function priceIdsFromEnv(env: Env = process.env): Partial<Record<TierId, string>> {
+  const out: Partial<Record<TierId, string>> = {};
+  for (const tier of TIERS) {
+    const raw =
+      env[ENV_VAR[tier.id]] || (tier.id === "founder" ? env.STRIPE_PRICE_ID : undefined) || "";
+    if (PRICE.test(raw.trim())) out[tier.id] = raw.trim();
+  }
+  return out;
+}
+
+/** Sold only when built and priced. */
+export function isSellable(tier: Tier, priceIds: Partial<Record<TierId, string>>): boolean {
+  return tier.built && Boolean(priceIds[tier.id]);
+}
+
+/** The tier a Stripe price belongs to, or null when the price is none of ours. */
+export function tierForPriceId(
+  priceId: string | null | undefined,
+  priceIds: Partial<Record<TierId, string>>,
+): Tier | null {
+  if (!priceId) return null;
+  return TIERS.find((t) => priceIds[t.id] === priceId) ?? null;
+}
+
+/** "$29" from 2900. Whole dollars only: every tier is priced in whole dollars. */
+export const dollars = (cents: number): string => `$${Math.round(cents / 100)}`;

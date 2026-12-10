@@ -109,6 +109,7 @@ export class FakeProfileStore implements ProfileStore {
               trialEnd: new Date(r.patch.trial_end),
               cancelAtPeriodEnd: r.patch.cancel_at_period_end ?? false,
               subscriptionId: r.patch.stripe_subscription_id ?? null,
+              plan: r.patch.plan ?? null,
             },
           ]
         : [],
@@ -145,8 +146,13 @@ export class FakeStripe implements BillingStripe {
   checkoutUrl: string | null = "https://checkout.stripe.test/session_1";
   webhookSecret = "valid-signature";
 
-  async getPrice(): Promise<PriceInfo> {
-    return this.price;
+  /** Other prices by id (the tiers); any id not here answers `price`. */
+  prices = new Map<string, PriceInfo>();
+  getPriceCalls: string[] = [];
+
+  async getPrice(priceId: string): Promise<PriceInfo> {
+    this.getPriceCalls.push(priceId);
+    return this.prices.get(priceId) ?? this.price;
   }
 
   webhookEndpoints: WebhookEndpointInfo[] = [];
@@ -234,6 +240,7 @@ export const TEST_CONFIG: BillingConfig = {
   secretKey: "sk_test_abc123",
   webhookSecret: "whsec_abc123",
   priceId: "price_abc123",
+  priceIds: { founder: "price_abc123" },
   siteUrl: "https://app.example.test",
   managedPayments: true,
   mode: "test",

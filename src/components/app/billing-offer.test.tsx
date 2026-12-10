@@ -91,3 +91,26 @@ describe("BillingOffer", () => {
     }
   });
 });
+
+describe("BillingOffer for a tier (10 Dec 2026)", () => {
+  it("names the Starter tier and charges its $29 price", () => {
+    const html = renderToStaticMarkup(
+      <BillingOffer
+        price={{ ...TEST_PRICE, unitAmount: 2900 }}
+        tier="starter"
+        now={NOW}
+        startCheckout={start}
+      />,
+    );
+    expect(html).toContain("Starter");
+    expect(html).toContain("$29.00 a month<span");
+    expect(html).not.toContain("$69.00");
+  });
+
+  it("refuses a price that is not the tier's advertised one", () => {
+    const html = renderToStaticMarkup(
+      <BillingOffer price={TEST_PRICE} tier="starter" now={NOW} startCheckout={start} />,
+    );
+    expect(html).toContain("Billing is not set up yet");
+  });
+});

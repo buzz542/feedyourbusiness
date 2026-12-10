@@ -302,7 +302,19 @@ describe("runHealthChecks", () => {
 
     it("describes a good price without exposing ids", async () => {
       const report = await runHealthChecks(deps());
-      expect(report.checks.stripe_price?.detail).toBe("6900 usd every 1 month");
+      expect(report.checks.stripe_price?.detail).toBe(
+        "6900 usd every 1 month; tiers priced: founder",
+      );
+    });
+
+    it("checks every priced tier against its advertised amount (10 Dec 2026)", async () => {
+      const env = withEnv({ STRIPE_PRICE_ID_STARTER: "price_starter1" });
+      // Every price answers $69 here, so the Starter price is wrong.
+      const report = await runHealthChecks(deps({ env }));
+      expect(report.checks.stripe_price).toEqual({
+        status: "invalid",
+        detail: "STRIPE_PRICE_ID_STARTER must be an active, tax-inclusive $29 USD monthly price",
+      });
     });
 
     it("reports a real Stripe SDK error by class and code, never its message", async () => {

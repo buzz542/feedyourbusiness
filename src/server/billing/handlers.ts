@@ -112,6 +112,7 @@ export function createCheckoutHandler(deps: BillingDeps): Handler {
       if (!parsed.success) return json(400, { error: "consent_required" });
       const { url } = await createCheckoutSession({
         start: parsed.data.plan,
+        tier: parsed.data.tier,
         consentAt: deps.now?.() ?? new Date(),
         stripe: deps.stripe,
         config: deps.config,
@@ -120,6 +121,9 @@ export function createCheckoutHandler(deps: BillingDeps): Handler {
       });
       return json(200, { url });
     } catch (error) {
+      // Coming soon or not priced yet: a plain refusal the page explains, not an outage.
+      if (error instanceof BillingError && error.code === "tier_unavailable")
+        return json(409, { error: "tier_unavailable" });
       return fail("checkout", error);
     }
   };
@@ -148,6 +152,8 @@ const checkoutBody = z.object({
   consent: z.literal(true),
   /** A free trial first (the default), or straight into the plan (2 Dec 2026). */
   plan: z.enum(["trial", "now"]).default("trial"),
+  /** The tier (src/server/billing/tiers.ts, 10 Dec 2026); the Founder plan when absent. */
+  tier: z.enum(["starter", "founder", "growth", "agency"]).default("founder"),
 });
 
 /** Two-click cancellation: the Settings page posts here after one confirmation click. */
