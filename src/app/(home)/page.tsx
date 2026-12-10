@@ -13,9 +13,12 @@ import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
 const DESCRIPTION =
   "FeedYourBusiness finds public conversations about the problem your product solves. See why each one matches, then reply in your own words.";
 
+const META_DESCRIPTION =
+  "FeedYourBusiness shows which brands AI assistants name when your buyers ask, helps you fix the basics that make your site easier for search engines to read, and finds public conversations about the problem your product solves.";
+
 export const metadata: Metadata = {
-  title: { absolute: "FeedYourBusiness: find people already asking for what you built" },
-  description: DESCRIPTION,
+  title: { absolute: "FeedYourBusiness: get found, and find people asking for what you built" },
+  description: META_DESCRIPTION,
   alternates: { canonical: "/" },
 };
 
@@ -309,8 +312,14 @@ export default function Home() {
               "Paste your website",
               "We draft the searches, the problem you solve and who it is for. You can edit anything.",
             ],
-            ["Review relevant conversations", "Read the original question and see why it matches."],
-            ["Reply as yourself", "Open the conversation, be helpful, and say you built it."],
+            [
+              "Fix how you show up",
+              "See which brands an AI assistant names for your buyers' questions, and the basics to fix on your site.",
+            ],
+            [
+              "Find and reply",
+              "Read the original question, see why it matches, then reply as yourself: be helpful and say you built it.",
+            ],
           ].map(([title, body]) => (
             <article key={title} className="flex flex-col gap-3 rounded-3xl border border-rule p-7">
               <h3 className="text-xl tracking-tight">{title}</h3>
