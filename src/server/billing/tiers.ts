@@ -42,7 +42,7 @@ export const TIERS: readonly Tier[] = [
     summary: "Find clients: the people asking for what you built.",
     features: [
       "A daily feed of public conversations that match your product",
-      "Suggested replies for Reddit, X and Bluesky posts, for you to change and post yourself",
+      "Suggested replies for you to change and post yourself",
       "Rivals: posts about the tools you compete with",
       "Tracked links and marked customers",
     ],
@@ -69,13 +69,9 @@ export const TIERS: readonly Tier[] = [
     plan: "growth",
     unitAmount: 14900,
     built: false,
-    summary: "For more questions and closer tracking.",
-    features: [
-      "Everything in Founder",
-      "More tracked buyer questions",
-      "More frequent checks",
-      "Alerts and CSV export",
-    ],
+    // Not built: no feature is advertised until it exists (docs/research/pricing-tiers.md).
+    summary: "Details to come.",
+    features: [],
     getFound: true,
   },
   {
@@ -84,13 +80,9 @@ export const TIERS: readonly Tier[] = [
     plan: "agency",
     unitAmount: 34900,
     built: false,
-    summary: "For agencies running this for clients.",
-    features: [
-      "Everything in Growth",
-      "Client workspaces",
-      "Reports with your own branding",
-      "Seats for your team",
-    ],
+    // Not built, and client workspaces and seats would need D9 changed: nothing is advertised.
+    summary: "Details to come.",
+    features: [],
     getFound: true,
   },
 ] as const;

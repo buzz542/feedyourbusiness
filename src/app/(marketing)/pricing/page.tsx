@@ -5,6 +5,8 @@ import { CheckIcon } from "@/components/ui/icons";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { isLaunchOpen } from "@/lib/launch";
 import { FULL_REFUND_HOURS, TRIAL_DAYS } from "@/server/billing/constants";
+import { xCollecting } from "@/sources/registry";
+import { neverPostsLine } from "../_components/source-list";
 import { dollars, isSellable, priceIdsFromEnv, TIERS, type Tier } from "@/server/billing/tiers";
 
 export const metadata: Metadata = {
@@ -28,7 +30,7 @@ const QUESTIONS: Array<[string, ReactNode]> = [
   ],
   [
     "Can I change plan later?",
-    "Yes. Settings opens your billing page at Stripe, where you can switch plans.",
+    `Yes. Email us at ${CONTACT_EMAIL} and we will move you to the plan you want.`,
   ],
   [
     "Can I get a refund?",
@@ -88,11 +90,13 @@ function TierCard({ tier, onSale, featured }: { tier: Tier; onSale: boolean; fea
         <span className="text-muted"> a month</span>
       </p>
       <p className="text-[15px] leading-relaxed text-muted">{tier.summary}</p>
-      <ul className="flex flex-col gap-2 text-[15px] leading-relaxed">
-        {tier.features.map((f) => (
-          <Tick key={f}>{f}</Tick>
-        ))}
-      </ul>
+      {tier.features.length > 0 ? (
+        <ul className="flex flex-col gap-2 text-[15px] leading-relaxed">
+          {tier.features.map((f) => (
+            <Tick key={f}>{f}</Tick>
+          ))}
+        </ul>
+      ) : null}
       {onSale ? (
         <Link href={startHref(tier)} {...START[featured ? "featured" : "plain"]}>
           Start your free {TRIAL_DAYS}-day trial
@@ -177,11 +181,7 @@ export default function PricingPage() {
           <Tick>
             An email when there are new posts, which you can turn off in Settings in one click.
           </Tick>
-          <Tick>
-            We never post, reply, vote, follow or message for you on any platform. We can suggest a
-            reply for Reddit, X and Bluesky posts that says you built your product; you change it
-            into your own words and post it yourself.
-          </Tick>
+          <Tick>{neverPostsLine(xCollecting())}</Tick>
         </ul>
         <p className="text-muted">
           Where posts come from is on our{" "}

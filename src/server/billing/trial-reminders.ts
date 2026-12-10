@@ -118,12 +118,15 @@ export async function runTrialReminders(args: {
   };
   if (due.length === 0) return result;
 
-  // Each subscriber's own tier price (src/server/billing/tiers.ts), fetched once per price. A plan
-  // with no price set falls back to the Founder price, which is every subscription before tiers.
+  // Each subscriber's own tier price (src/server/billing/tiers.ts), fetched once per price. No plan
+  // (or 'pro') is the Founder price, as every subscription before tiers. Another tier whose price
+  // is not configured gets no reminder this run rather than another tier's amount: a reminder
+  // that states the wrong price is worse than a retry.
   const prices = new Map<string, Promise<PriceInfo | null>>();
   function priceFor(profile: TrialingProfile): Promise<PriceInfo | null> {
     const tier = tierOfPlan(profile.plan);
-    const id = (tier && config.priceIds?.[tier.id]) || config.priceId;
+    const id = tier && tier.id !== "founder" ? config.priceIds?.[tier.id] : config.priceId;
+    if (!id) return Promise.resolve(null);
     if (!prices.has(id)) {
       prices.set(
         id,

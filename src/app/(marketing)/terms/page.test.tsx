@@ -1,8 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FULL_REFUND_HOURS } from "@/server/billing/constants";
 import { CONSENT_WORDING } from "@/server/billing/consent";
-import { PRICE } from "../_components/price";
 import Terms from "./page";
 
 /** The full-refund promise has one source, so the terms, pricing, paywall and checkout cannot drift. */
@@ -14,7 +13,38 @@ describe("terms page", () => {
   it("states the full refund in the hours the billing constant and checkout consent use", () => {
     expect(CONSENT_WORDING).toContain(`within ${FULL_REFUND_HOURS} hours of my first payment`);
     expect(html).toContain(
-      `If you ask within ${FULL_REFUND_HOURS} hours of your first ${PRICE} payment, we refund that payment in full.`,
+      `If you ask within ${FULL_REFUND_HOURS} hours of your first payment, we refund that payment in full.`,
+    );
+  });
+});
+
+/** The terms name every plan on sale at its price, and nothing else (10 Dec 2026). */
+describe("terms page, price per tier", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const text = () =>
+    renderToStaticMarkup(<Terms />)
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&#x27;/g, "'")
+      .replace(/\s+/g, " ");
+
+  it("names the Founder plan alone while it is the only one on sale", () => {
+    vi.stubEnv("STRIPE_PRICE_ID", "price_f1");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "");
+    const t = text();
+    expect(t).toContain("Founder, $69 a month");
+    expect(t).not.toContain("$29");
+    expect(t).not.toContain("One plan");
+  });
+
+  it("adds Starter at $29 once it is on sale, and never a coming-soon plan", () => {
+    vi.stubEnv("STRIPE_PRICE_ID", "price_f1");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "price_s1");
+    vi.stubEnv("STRIPE_PRICE_ID_AGENCY", "price_a1");
+    const t = text();
+    expect(t).toContain("Starter, $29 a month; Founder, $69 a month");
+    expect(t).not.toContain("$349");
+    expect(t).toContain(
+      "When the trial ends your card is charged your plan's monthly price, then the same price every month until you cancel.",
     );
   });
 });

@@ -1553,6 +1553,12 @@ cannot flood them; and `first_conversation_opened` (View conversation or Details
 them like every event, so a user active for longer can be counted again). "Signup completed" is the
 existing `signed_up`. No conversation text, post id or personal data is in any payload.
 
+The founder's conversion brief (10 Dec 2026, migration `audit_conversion_tiers`) adds three names recorded
+with no user through `record_public_event` and its daily cap: `audit_started` and `audit_completed`, written
+by the audit's server actions, and `fix_unlock_clicked` with a placement label from a fixed list. Their props
+never hold a domain, URL, token or email. `trial_started` is now written by the Stripe webhook for the user
+when a subscription is created in a trial, with the tier as its one prop.
+
 ### 12.7 Rate limits
 
 Preview: 3 per IP hash per day and `PREVIEW_DAILY_CAP` overall. Removal form: 5 per IP hash per day. Sign-in:

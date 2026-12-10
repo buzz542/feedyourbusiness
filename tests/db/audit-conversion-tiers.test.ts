@@ -261,3 +261,16 @@ describe("the weekly re-run is for plans with Get found", () => {
     expect(status).toBe("skipped");
   });
 });
+
+describe("set_ai_audit_email negative cases", () => {
+  it("answers not_found for an audit past its 30 days", async () => {
+    const made = await create(null);
+    const later = await asService(() =>
+      one<{ r: string }>(
+        "select public.set_ai_audit_email($1, 'late@example.test', '2027-02-01T00:00:00Z', 2) as r",
+        [made.token],
+      ),
+    );
+    expect(later.r).toBe("not_found");
+  });
+});

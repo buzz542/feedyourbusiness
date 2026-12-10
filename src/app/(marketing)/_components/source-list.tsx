@@ -1,4 +1,4 @@
-import { isEnabled, isLaunchSource } from "@/sources/registry";
+import { isEnabled, isLaunchSource, xCollecting } from "@/sources/registry";
 import type { CollectSource, LinkSource, Source } from "@/sources/types";
 
 /**
@@ -46,6 +46,13 @@ const retention = (days: number) =>
 // (Hacker News, Bluesky, X) has none to check.
 const isOn = (source: CollectSource) => isEnabled(source);
 
+/**
+ * What we never do, and the suggested replies we do offer, naming X only while it is collected
+ * (.claude/rules/copy.md). docs/claims.md "never-posts" has both forms.
+ */
+export const neverPostsLine = (xOn: boolean) =>
+  `We never post, reply, vote, follow or message for you on any platform. We can suggest a reply for ${xOn ? "Reddit, X and Bluesky" : "Reddit and Bluesky"} posts that says you built your product; you change it into your own words and post it yourself.`;
+
 export function SourceList({ sources }: { sources: readonly Source[] }) {
   const collect = sources.filter(
     (s): s is CollectSource => s.mode === "collect" && isLaunchSource(s),
@@ -89,11 +96,7 @@ export function SourceList({ sources }: { sources: readonly Source[] }) {
           We never collect posts from {listInWords(NEVER_COLLECTED)}, and we never collect anything
           from Product Hunt.
         </p>
-        <p>
-          We never post, reply, vote, follow or message for you on any platform. We can suggest a
-          reply for Reddit, X and Bluesky posts that says you built your product; you change it into
-          your own words and post it yourself.
-        </p>
+        <p>{neverPostsLine(xCollecting())}</p>
       </section>
     </>
   );

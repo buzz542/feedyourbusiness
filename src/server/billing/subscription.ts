@@ -1,6 +1,6 @@
 import { ENTITLED_STATUSES, LIVE_SUBSCRIPTION_STATUSES } from "./constants";
 import type { BillingPatch, SubscriptionStatus } from "./ports";
-import { priceIdsFromEnv, tierForPriceId, type TierId } from "./tiers";
+import { priceIdsFromEnv, tierForPriceId, TIERS, type TierId } from "./tiers";
 
 /** The parts of a Stripe subscription we read. stripe.Subscription satisfies this structurally. */
 export interface SubscriptionLike {
@@ -10,7 +10,12 @@ export interface SubscriptionLike {
   trial_end: number | null;
   cancel_at_period_end: boolean;
   metadata: Record<string, string>;
-  items: { data: Array<{ current_period_end: number; price?: { id: string } | null }> };
+  items: {
+    data: Array<{
+      current_period_end: number;
+      price?: { id: string; unit_amount?: number | null } | null;
+    }>;
+  };
 }
 
 const KNOWN_STATUSES: readonly SubscriptionStatus[] = [
@@ -47,14 +52,21 @@ const iso = (unixSeconds: number | null | undefined): string | null =>
 
 /**
  * The plan a subscription buys: its price's tier (src/server/billing/tiers.ts). A price that is none
- * of ours (one made by hand in the Dashboard, or a tier whose env var was removed) keeps the Founder
- * plan, 'pro', which is what every subscription was before tiers.
+ * of ours by ID (a replaced price, or an env var removed) is matched by its amount, and anything
+ * still unknown gets the lowest tier: an unknown price must never unlock more than was paid for.
+ * Subscriptions from before tiers are on the Founder price, so they keep 'pro'.
  */
 export function planOf(
   sub: SubscriptionLike,
   priceIds: Partial<Record<TierId, string>> = priceIdsFromEnv(),
 ): "starter" | "pro" | "growth" | "agency" {
-  return tierForPriceId(sub.items.data[0]?.price?.id, priceIds)?.plan ?? "pro";
+  const price = sub.items.data[0]?.price;
+  const byId = tierForPriceId(price?.id, priceIds);
+  if (byId) return byId.plan;
+  const byAmount = TIERS.filter((t) => t.built).find((t) => t.unitAmount === price?.unit_amount);
+  if (byAmount) return byAmount.plan;
+  console.error("[billing] UnknownPrice: subscription price matches no tier, given Starter");
+  return "starter";
 }
 
 export function profilePatchFromSubscription(

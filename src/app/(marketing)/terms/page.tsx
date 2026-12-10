@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { FULL_REFUND_HOURS } from "@/server/billing/constants";
 import { LegalDraft, Section } from "../_components/legal-draft";
-import { PRICE } from "../_components/price";
+import { dollars, isSellable, priceIdsFromEnv, TIERS } from "@/server/billing/tiers";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -14,6 +14,11 @@ export const metadata: Metadata = {
 
 /** Terms of service (docs/PLAN.md 2.4, 12.9), in force from launch. */
 export default function Page() {
+  // Every plan on sale, at its price (src/server/billing/tiers.ts); a coming-soon plan is never named.
+  const priceIds = priceIdsFromEnv();
+  const plans = TIERS.filter((t) => isSellable(t, priceIds))
+    .map((t) => `${t.name}, ${dollars(t.unitAmount)} a month`)
+    .join("; ");
   return (
     <LegalDraft title="Terms">
       <p>
@@ -48,13 +53,13 @@ export default function Page() {
       </Section>
       <Section id="price" title="Price, trial and renewal">
         <p>
-          One plan: $69 a month, tax included where it applies. Stripe sells the subscription to you
-          as merchant of record and handles tax.
+          {`Plans: ${plans}. Each price is per month, tax included where it applies. Stripe sells the subscription to you as merchant of record and handles tax.`}
         </p>
         <p>
           You start with a free 3-day trial. A card is required, and nothing is charged until the
-          trial ends. We email you at least 48 hours before the first $69 charge. When the trial
-          ends your card is charged $69, then $69 every month until you cancel.
+          trial ends. We email you at least 48 hours before the first charge, with its amount. When
+          the trial ends your card is charged your plan&apos;s monthly price, then the same price
+          every month until you cancel.
         </p>
       </Section>
       <Section id="cancel" title="Canceling">
@@ -72,7 +77,7 @@ export default function Page() {
           days you have used.
         </p>
         <p>
-          {`If you ask within ${FULL_REFUND_HOURS} hours of your first ${PRICE} payment, we refund that payment in full.`}
+          {`If you ask within ${FULL_REFUND_HOURS} hours of your first payment, we refund that payment in full.`}
         </p>
         <p>
           To cancel, use Settings or email us. To ask for a refund, email us at{" "}

@@ -43,7 +43,7 @@ describe("trial_started, from the Stripe webhook", () => {
     expect(rows).toEqual([]);
   });
 
-  it("labels a price that is none of ours as the Founder tier", async () => {
+  it("labels a price that is none of ours by its amount ($69 is Founder)", async () => {
     const { rows, events } = store();
     const sub = subscriptionFixture({ metadata: { user_id: USER } });
     await recordTrialStarted(subscriptionEvent("created", sub), events, IDS);

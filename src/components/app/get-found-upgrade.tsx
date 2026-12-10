@@ -1,10 +1,10 @@
-import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import { EmptyState } from "@/components/ui/empty-state";
 import { dollars, tierById } from "@/server/billing/tiers";
 
 /**
  * Get found for an account on a plan without it (Starter, 10 Dec 2026). Says what the tab does and
- * where to change plan: Settings opens Stripe's billing portal, where the plan can be switched. No
+ * how to change plan: by email, until the founder lets Stripe's billing portal switch plans. No
  * audit data is loaded for this view.
  */
 export function GetFoundUpgrade() {
@@ -13,12 +13,12 @@ export function GetFoundUpgrade() {
     <EmptyState
       title="Get found is in the Founder plan"
       action={
-        <Link
-          href="/app/settings"
+        <a
+          href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Move me to the Founder plan")}`}
           className="inline-flex min-h-11 items-center rounded-full bg-accent-fill px-5 text-sm font-medium text-accent-ink"
         >
-          Change plan in Settings
-        </Link>
+          Email us to change plan
+        </a>
       }
     >
       See which brands an AI assistant names when your buyers ask, keep your audit with every fix,

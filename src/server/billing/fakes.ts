@@ -257,7 +257,13 @@ export function subscriptionFixture(overrides: Partial<SubscriptionLike> = {}): 
     cancel_at_period_end: false,
     metadata: { user_id: "user-1" },
     items: {
-      data: [{ current_period_end: Math.floor(Date.parse("2026-10-20T10:00:00Z") / 1000) }],
+      data: [
+        {
+          current_period_end: Math.floor(Date.parse("2026-10-20T10:00:00Z") / 1000),
+          // The Founder price (TEST_CONFIG.priceId), as every subscription before tiers.
+          price: { id: "price_abc123", unit_amount: 6900 },
+        },
+      ],
     },
     ...overrides,
   };

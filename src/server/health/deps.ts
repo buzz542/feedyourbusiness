@@ -19,6 +19,18 @@ export function getHealthDeps(): HealthDeps {
       const { error } = await createSupabaseAdminClient().from("profiles").select("id").limit(1);
       if (error) throw new SupabaseQueryError(error.code);
     },
+    async tiersMigrated() {
+      // set_ai_audit_email arrived with audit_conversion_tiers. An invalid email is answered
+      // 'invalid' before anything is read or locked, so the probe changes nothing.
+      const { data, error } = await createSupabaseAdminClient().rpc("set_ai_audit_email", {
+        p_token: "",
+        p_email: "",
+        p_now: new Date().toISOString(),
+        p_email_limit: 0,
+      });
+      if (error) return false;
+      return data === "invalid";
+    },
     stripe: (config) => createStripeAdapter(config),
   };
 }

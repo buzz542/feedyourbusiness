@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleStripeEvent } from "./events";
 import {
   FakeProfileStore,
@@ -221,5 +221,53 @@ describe("other events", () => {
     const event = { id: "evt_x", type: "invoice.paid", created: 1, data: { object: {} } } as never;
     expect(await handle(event)).toBe("ignored");
     expect(store.events.size).toBe(0);
+  });
+});
+
+describe("the plan a subscription's price buys (tiers, 10 Dec 2026)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const withPrice = (id: string, amount: number, over: Record<string, unknown> = {}) =>
+    subscriptionFixture({
+      metadata: { user_id: "user-1" },
+      items: { data: [{ current_period_end: 1_800_000_000, price: { id, unit_amount: amount } }] },
+      ...over,
+    });
+
+  beforeEach(() => {
+    vi.stubEnv("STRIPE_PRICE_ID", "price_founder1");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "price_starter1");
+  });
+
+  it("stores starter for the Starter price and pro for the Founder price", async () => {
+    await handle(subscriptionEvent("created", withPrice("price_starter1", 2900)));
+    expect(store.row("user-1").plan).toBe("starter");
+    await handle(
+      subscriptionEvent("updated", withPrice("price_founder1", 6900), "2026-10-14T10:00:00Z"),
+    );
+    expect(store.row("user-1").plan).toBe("pro");
+  });
+
+  it("matches a replaced price by its amount, so a $29 subscriber never becomes pro", async () => {
+    await handle(subscriptionEvent("created", withPrice("price_old_starter", 2900)));
+    expect(store.row("user-1").plan).toBe("starter");
+  });
+
+  it("gives an unknown price and amount the lowest tier, never more", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await handle(subscriptionEvent("created", withPrice("price_mystery", 4200)));
+    expect(store.row("user-1").plan).toBe("starter");
+  });
+
+  it("stores none once a Starter subscription is canceled", async () => {
+    await handle(
+      subscriptionEvent("deleted", withPrice("price_starter1", 2900, { status: "canceled" })),
+    );
+    expect(store.row("user-1").plan).toBe("none");
+  });
+
+  it("never matches a coming-soon tier by amount", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await handle(subscriptionEvent("created", withPrice("price_x", 34900)));
+    expect(store.row("user-1").plan).toBe("starter");
   });
 });

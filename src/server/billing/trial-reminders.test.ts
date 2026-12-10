@@ -463,3 +463,33 @@ describe("the reminder states the subscriber's own tier price (10 Dec 2026)", ()
     expect(text("f@example.test")).toContain("$69.00");
   });
 });
+
+describe("a tier whose price is not configured (10 Dec 2026)", () => {
+  it("sends no reminder rather than another tier's amount, and keeps it for the next run", async () => {
+    const store = new FakeProfileStore();
+    store.addUser("starter-1");
+    const stripe = new FakeStripe();
+    const now = new Date("2026-10-18T10:00:00Z");
+    await store.applyBillingPatch(
+      "starter-1",
+      {
+        plan: "starter",
+        subscription_status: "trialing",
+        trial_end: new Date(now.getTime() + 47 * HOUR).toISOString(),
+      },
+      now,
+    );
+    const mailer = new FakeMailer(() => now);
+    const result = await runTrialReminders({
+      store,
+      stripe,
+      config: TEST_CONFIG,
+      mailer,
+      getEmail: async () => "s@example.test",
+      now,
+    });
+    expect(mailer.sent).toEqual([]);
+    expect(result.failed).toBe(1);
+    expect(store.rows.get("starter-1")!.trialReminderSentAt).toBeNull();
+  });
+});

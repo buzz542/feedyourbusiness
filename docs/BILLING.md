@@ -51,13 +51,18 @@ Four tiers live in `src/server/billing/tiers.ts`; docs/research/pricing-tiers.md
    `STRIPE_PRICE_ID_FOUNDER` too; `STRIPE_PRICE_ID` keeps working.
 3. **Growth and Agency.** Do not create prices yet. If you do, nothing sells them until the features exist.
 4. **Customer portal: plan switching.** In Settings, Billing, Customer portal, turn on "Customers can switch
-   plans" and add the Starter and Founder prices (only those two). Choose how proration works; the pricing
-   page only says Settings opens the Stripe billing page where people can switch plans. The webhook already
-   listens for `customer.subscription.updated`, so a switch updates `profiles.plan` by itself.
-5. **Vercel.** Add `STRIPE_PRICE_ID_STARTER` (Production, and Preview if you test there). Paste the ID to
+   plans" and add the Starter and Founder prices (only those two). Until you do, the pricing page and the
+   Get found upgrade note tell people to email you, and you switch them in the Dashboard. The webhook
+   listens for `customer.subscription.updated`, so either way `profiles.plan` follows by itself. Tell Claude
+   when the portal can switch plans, and the copy can point to Settings instead.
+5. **Production migration first.** Tell Claude "yes" to the migration `audit_conversion_tiers` on production
+   before anything else in this list goes live. Without it the database refuses `plan = starter`, so a
+   Starter customer would pay and get no access. `/api/health` reports `stripe_price` invalid if a Starter
+   price is set while the migration is missing.
+6. **Vercel.** Add `STRIPE_PRICE_ID_STARTER` (Production, and Preview if you test there). Paste the ID to
    Claude and it can add it with the Vercel connector (it is not a secret), then redeploy: the pricing page
    reads the env at build time.
-6. **Check.** `curl -H "Authorization: Bearer $CRON_SECRET" https://feedyourbusiness.app/api/health`:
+7. **Check.** `curl -H "Authorization: Bearer $CRON_SECRET" https://feedyourbusiness.app/api/health`:
    `stripe_price` should end with "tiers priced: starter, founder". Then a test checkout from
    `/pricing`, Starter button: the Stripe page shows $29, and `profiles.plan` becomes `starter`.
 

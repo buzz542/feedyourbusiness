@@ -7,6 +7,7 @@ describe("Get found on the Starter plan", () => {
     const html = renderToStaticMarkup(<GetFoundUpgrade />);
     expect(html).toContain("Get found is in the Founder plan");
     expect(html).toContain("$69 a month, tax included where it applies");
-    expect(html).toContain('href="/app/settings"');
+    expect(html).toContain("Email us to change plan");
+    expect(html).toContain('href="mailto:');
   });
 });

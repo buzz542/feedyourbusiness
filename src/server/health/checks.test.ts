@@ -307,6 +307,24 @@ describe("runHealthChecks", () => {
       );
     });
 
+    it("calls a set but malformed tier price ID invalid", async () => {
+      const report = await runHealthChecks(
+        deps({ env: withEnv({ STRIPE_PRICE_ID_STARTER: "prod_1" }) }),
+      );
+      expect(report.checks.stripe_price).toEqual({
+        status: "invalid",
+        detail: "STRIPE_PRICE_ID_STARTER must start with price_",
+      });
+    });
+
+    it("refuses a Starter price while the database lacks the tiers migration", async () => {
+      const d = deps({ env: withEnv({ STRIPE_PRICE_ID_STARTER: "price_starter1" }) });
+      d.tiersMigrated = async () => false;
+      const report = await runHealthChecks(d);
+      expect(report.checks.stripe_price?.status).toBe("invalid");
+      expect(report.checks.stripe_price?.detail).toContain("audit_conversion_tiers");
+    });
+
     it("checks every priced tier against its advertised amount (10 Dec 2026)", async () => {
       const env = withEnv({ STRIPE_PRICE_ID_STARTER: "price_starter1" });
       // Every price answers $69 here, so the Starter price is wrong.

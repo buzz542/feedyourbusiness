@@ -36,6 +36,12 @@ export interface HealthDeps {
   env: Env;
   /** A trivial read with the service-role client. Throws when the database cannot be queried. */
   pingDatabase(): Promise<void>;
+  /**
+   * True once production has the migration audit_conversion_tiers, which allows the Starter plan.
+   * Asked only when a tier other than Founder has a price set: selling Starter before it would leave
+   * a paying customer without access (the webhook could not write the plan).
+   */
+  tiersMigrated?(): Promise<boolean>;
   stripe(
     config: BillingConfig,
   ): Pick<BillingStripe, "getPrice" | "listWebhookEndpoints" | "countUndeliveredEvents">;
@@ -171,8 +177,28 @@ async function checkStripePrice(
   stripe: Pick<BillingStripe, "getPrice">,
   config: BillingConfig,
   timeoutMs: number,
+  env: Env,
+  tiersMigrated?: () => Promise<boolean>,
 ): Promise<CheckResult> {
   return probe(async () => {
+    // A tier's env var that is set but not a price ID is dropped by the code: say so here.
+    for (const tier of TIERS) {
+      const raw = env[priceEnvVar(tier.id)];
+      if (raw && !config.priceIds?.[tier.id]) {
+        return { status: "invalid", detail: `${priceEnvVar(tier.id)} must start with price_` };
+      }
+    }
+    if (
+      TIERS.some((t) => t.id !== "founder" && config.priceIds?.[t.id]) &&
+      tiersMigrated &&
+      !(await tiersMigrated())
+    ) {
+      return {
+        status: "invalid",
+        detail:
+          "a tier other than Founder is priced, but the database does not have migration audit_conversion_tiers yet",
+      };
+    }
     const price = await stripe.getPrice(config.priceId);
     if (!price.active || price.unitAmount == null || !price.interval) {
       return { status: "invalid", detail: "STRIPE_PRICE_ID must be an active recurring price" };
@@ -383,7 +409,9 @@ export async function runHealthChecks(deps: HealthDeps): Promise<HealthReport> {
 
   const [supabase, stripePrice, stripeWebhook] = await Promise.all([
     checkSupabase(deps, timeoutMs),
-    stripe && config ? checkStripePrice(stripe, config, timeoutMs) : skipped,
+    stripe && config
+      ? checkStripePrice(stripe, config, timeoutMs, env, deps.tiersMigrated?.bind(deps))
+      : skipped,
     stripe && config ? checkStripeWebhook(stripe, config, now, timeoutMs) : skipped,
   ]);
 
