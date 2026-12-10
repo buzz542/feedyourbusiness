@@ -19,6 +19,16 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
+/**
+ * The hero says both halves of the product once the free audit is open (the founder, 10 Dec 2026):
+ * the audit and the search basics help people find you, the Reply feed helps you find customers.
+ * While the audit is closed the hero stays about the Reply feed alone. Neither promises a result.
+ */
+const HERO_TITLE = "Find people already asking for what you built.";
+const HERO_TITLE_WITH_AUDIT = "Get found, then find people already asking for what you built.";
+const HERO_SUB_WITH_AUDIT =
+  "See which brands an AI assistant names when your buyers ask, and fix the basics that help search engines read your site. Then find the public conversations where people are asking for what you built.";
+
 const EXAMPLE_BEFORE = "Does anyone know a tool that ";
 const EXAMPLE_MARK = "chases late invoices for me";
 const EXAMPLE_AFTER = "? I am tired of writing reminder emails every week.";
@@ -269,9 +279,11 @@ export default function Home() {
             For founders doing their own marketing
           </p>
           <h1 id="hero" className="text-5xl leading-[1.02] tracking-tight text-balance sm:text-7xl">
-            Find people already asking for what you built.
+            {audit ? HERO_TITLE_WITH_AUDIT : HERO_TITLE}
           </h1>
-          <p className="max-w-[34rem] text-lg leading-relaxed text-muted">{DESCRIPTION}</p>
+          <p className="max-w-[34rem] text-lg leading-relaxed text-muted">
+            {audit ? HERO_SUB_WITH_AUDIT : DESCRIPTION}
+          </p>
           <div className="flex flex-wrap gap-3">
             <PrimaryCta placement="hero" audit={audit} />
             <a
