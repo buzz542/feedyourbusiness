@@ -78,6 +78,11 @@ export interface CollectHandlerDeps {
   monthlyCap(source: CollectSource): number | null;
   /** Units per product per day (dailyBudgetFor); the module's dailyBudget when unset. */
   budgetFor?(source: CollectSource): number;
+  /**
+   * The owner's plan multiplier on the daily units (src/server/billing/tiers.ts feedBudgetFactor:
+   * 2 for Growth and up, GR5). Unset or failing, 1. The vendor's monthly cap still applies.
+   */
+  budgetFactor?(productId: string): Promise<number>;
   /** Price per unit (costPerUnitFor); the module's costPerUnitUsd when unset. */
   costFor?(source: CollectSource): number;
   userAgent: string;
@@ -190,7 +195,11 @@ export function createCollectHandler(deps: CollectHandlerDeps): JobHandler {
     const firstRun = job.kind === "first_run";
     const unitCost = deps.costFor?.(source) ?? source.costPerUnitUsd;
     const paid = unitCost > 0;
-    const units = (deps.budgetFor?.(source) ?? source.dailyBudget) * (firstRun ? 2 : 1);
+    const factor = (await deps.budgetFactor?.(job.productId).catch(() => 1)) ?? 1;
+    const units =
+      (deps.budgetFor?.(source) ?? source.dailyBudget) *
+      (firstRun ? 2 : 1) *
+      (Number.isFinite(factor) && factor >= 1 && factor <= 4 ? factor : 1);
 
     // A paid first run waits for the free sources, then reads the week (wide or niche; the breadth
     // sets the feed minimum). Nothing is reserved while it waits. The window is kept in the payload so

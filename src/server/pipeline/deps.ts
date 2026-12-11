@@ -26,6 +26,7 @@ import { draftCap, replyBudgetUsd } from "@/server/drafts/rules";
 import { allowlistedProducts } from "./collectable";
 import { createCollectHandler } from "./collect";
 import { createCollectStep } from "./collect-step";
+import { entitlementsFor } from "@/server/billing/tiers";
 import { costPerUnitFor, dailyBudgetFor, monthlyCapFor, SOURCE_USER_AGENT } from "./config";
 import { createPurgeHandler, type CronDeps } from "./cron";
 import { createDeletionSyncHandler } from "./deletion-sync";
@@ -99,6 +100,22 @@ export function createServerCronDeps(): CronDeps {
     ready,
     monthlyCap: (source) => monthlyCapFor(source),
     budgetFor: (source) => dailyBudgetFor(source),
+    // The owner's plan: Growth and up collect twice the daily units (GR5).
+    async budgetFactor(productId) {
+      const product = await admin
+        .from("products")
+        .select("owner_id")
+        .eq("id", productId)
+        .maybeSingle();
+      if (product.error || !product.data) return 1;
+      const profile = await admin
+        .from("profiles")
+        .select("plan")
+        .eq("id", product.data.owner_id)
+        .maybeSingle();
+      const plan = profile.error ? null : (profile.data?.plan ?? null);
+      return entitlementsFor(plan).feedBudgetFactor;
+    },
     costFor: (source) => costPerUnitFor(source),
     userAgent: SOURCE_USER_AGENT,
     firstRun: createSupabaseFirstRun(admin, () =>

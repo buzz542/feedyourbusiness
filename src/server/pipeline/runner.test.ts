@@ -514,6 +514,44 @@ describe("kill switches and caps", () => {
   });
 });
 
+describe("the plan's feed budget (Growth and up, GR5)", () => {
+  it("multiplies the day's units by the owner's plan factor", async () => {
+    const src = source({
+      id: "reddit",
+      access: "vendor_api",
+      retentionDays: 7,
+      dailyBudget: 120,
+      costPerUnitUsd: 0.0015,
+      start: vi.fn(async (ctx): Promise<RunState> => ({
+        kind: "done",
+        posts: [],
+        units: ctx.budget,
+      })),
+    });
+    const store = new FakeJobStore();
+    const budget = new FakeBudget(store);
+    const handlers = {
+      collect: createCollectHandler({
+        sourceFor: () => src,
+        fetchFor: () => vi.fn(),
+        budget,
+        terms: async () => [{ id: "t1", term: "invoice tool" }],
+        process: vi.fn(async () => ({ stored: 0 })),
+        monthlyCap: () => null,
+        budgetFor: () => 60,
+        budgetFactor: async (productId) => (productId === "p1" ? 2 : 1),
+        costFor: () => 0.0021,
+        userAgent: "FeedYourBusiness/test",
+      }),
+    };
+    await store.enqueue([
+      { kind: "collect", productId: "p1", source: "reddit", dedupeKey: `collect:p1:reddit:${DAY}` },
+    ]);
+    await runJobs({ store, handlers, clock: clockFrom(T0).now });
+    expect(budget.ledger.get(`p1:reddit:${DAY}`)).toBe(120);
+  });
+});
+
 describe("credentials", () => {
   it("gives a source only the env names it declares", async () => {
     const seen: Record<string, string | undefined> = {};
