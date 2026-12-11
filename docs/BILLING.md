@@ -25,20 +25,22 @@ Access follows `profiles.plan`, which only the webhook can change. `trialing` an
 
 Four tiers live in `src/server/billing/tiers.ts`; docs/research/pricing-tiers.md has the reasoning.
 
-| Tier    | Price        | Stored as `profiles.plan` | Env var                                         | On sale when                          |
-| ------- | ------------ | ------------------------- | ----------------------------------------------- | ------------------------------------- |
-| Starter | $29 a month  | `starter`                 | `STRIPE_PRICE_ID_STARTER`                       | the env var is set                    |
-| Founder | $69 a month  | `pro` (its old name)      | `STRIPE_PRICE_ID_FOUNDER`, or `STRIPE_PRICE_ID` | always (every existing customer)      |
-| Growth  | $149 a month | `growth`                  | `STRIPE_PRICE_ID_GROWTH`                        | never yet: nothing is built behind it |
-| Agency  | $349 a month | `agency`                  | `STRIPE_PRICE_ID_AGENCY`                        | never yet: nothing is built behind it |
+| Tier    | Price        | Stored as `profiles.plan` | Env var                                         | On sale when                           |
+| ------- | ------------ | ------------------------- | ----------------------------------------------- | -------------------------------------- |
+| Starter | $29 a month  | `starter`                 | `STRIPE_PRICE_ID_STARTER`                       | the env var is set                     |
+| Founder | $69 a month  | `pro` (its old name)      | `STRIPE_PRICE_ID_FOUNDER`, or `STRIPE_PRICE_ID` | always (every existing customer)       |
+| Growth  | $149 a month | `growth`                  | `STRIPE_PRICE_ID_GROWTH`                        | the env var is set (built 11 Dec 2026) |
+| Agency  | $349 a month | `agency`                  | `STRIPE_PRICE_ID_AGENCY`                        | never yet: nothing is built behind it  |
 
 - Starter has Find clients only. Get found shows an upgrade note, and the weekly audit re-run skips Starter.
 - Checkout charges the tier's price and refuses any Stripe price that is not exactly its advertised amount,
   tax-inclusive, USD, monthly. `/api/health` checks every tier whose env var is set.
 - The webhook maps the subscription's price back to its tier and writes `plan`. A price that is none of ours
   is treated as Founder (`pro`), which is what every subscription was before tiers.
-- Growth and Agency are `built: false` in code. Setting their env vars does nothing until the features exist
-  and someone changes that flag with a test. The pricing page shows them as "Coming soon" with an email link.
+- Growth is built (11 Dec 2026): twice the daily feed volume, Rivals over time, CSV downloads, and checks
+  every 3 days while the weekly re-run is on. It sells once `STRIPE_PRICE_ID_GROWTH` is set ($149.00 USD,
+  monthly, tax-inclusive) and production has the tiers migration. Agency is `built: false`: its core
+  (client workspaces, seats) needs your decision on D9, so its env var does nothing.
 - Before Starter goes on sale, run the migration `audit_conversion_tiers` on production (it adds `starter`
   to the allowed plans). Until then a Starter subscription could not be written.
 
@@ -49,7 +51,8 @@ Four tiers live in `src/server/billing/tiers.ts`; docs/research/pricing-tiers.md
    "inclusive"**. Copy its `price_...` ID.
 2. **Founder price.** Nothing new: the existing $69 price stays. Optionally copy it into
    `STRIPE_PRICE_ID_FOUNDER` too; `STRIPE_PRICE_ID` keeps working.
-3. **Growth and Agency.** Do not create prices yet. If you do, nothing sells them until the features exist.
+3. **Growth and Agency.** Growth: when you want to sell it, add a $149.00 USD monthly, tax-inclusive price and
+   set `STRIPE_PRICE_ID_GROWTH`; add it to the portal's plan switching too. Agency: do not create a price yet.
 4. **Customer portal: plan switching.** In Settings, Billing, Customer portal, turn on "Customers can switch
    plans" and add the Starter and Founder prices (only those two). Until you do, the pricing page and the
    Get found upgrade note tell people to email you, and you switch them in the Dashboard. The webhook

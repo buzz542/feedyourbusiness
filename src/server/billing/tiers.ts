@@ -15,6 +15,9 @@ export type TierId = "starter" | "founder" | "growth" | "agency";
 /** profiles.plan (migration audit_conversion_tiers). */
 export type StoredPlan = "none" | "starter" | "pro" | "growth" | "agency";
 
+/** The Growth line that is true only while the weekly re-run is switched on (tierFeatures). */
+export const RECHECK_FEATURE = "Your audit checked every 3 days instead of every week";
+
 export interface Tier {
   id: TierId;
   name: string;
@@ -68,10 +71,16 @@ export const TIERS: readonly Tier[] = [
     name: "Growth",
     plan: "growth",
     unitAmount: 14900,
-    built: false,
-    // Not built: no feature is advertised until it exists (docs/research/pricing-tiers.md).
-    summary: "Details to come.",
-    features: [],
+    // Built 11 Dec 2026 (docs/TASKS.md GR1, GR2, GR3, GR5). Sold once its Stripe price exists.
+    built: true,
+    summary: "More of the feed, and closer tracking of how AI names you.",
+    features: [
+      "Everything in Founder",
+      "Twice the daily search volume for your feed",
+      "Rivals over time in Get found",
+      "Your feed and your Get found history as CSV",
+      RECHECK_FEATURE,
+    ],
     getFound: true,
   },
   {
@@ -88,6 +97,14 @@ export const TIERS: readonly Tier[] = [
 ] as const;
 
 export const DEFAULT_TIER: TierId = "founder";
+
+/**
+ * A tier's feature lines as a page may show them: the every-3-days line only while the re-run is on
+ * (AUDIT_RECHECK_ENABLED), so no card lists a check that does not run.
+ */
+export function tierFeatures(tier: Tier, opts: { recheckOn: boolean }): readonly string[] {
+  return opts.recheckOn ? tier.features : tier.features.filter((f) => f !== RECHECK_FEATURE);
+}
 
 export const isTierId = (value: unknown): value is TierId =>
   typeof value === "string" && TIERS.some((t) => t.id === value);

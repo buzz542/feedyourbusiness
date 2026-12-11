@@ -48,10 +48,18 @@ describe("pricing page", () => {
     const raw = renderToStaticMarkup(<PricingPage />);
     expect(raw).toContain(`href="/login?next=${encodeURIComponent("/app/billing?tier=founder")}"`);
     expect(raw).not.toContain("tier%3Dstarter");
-    expect(raw).not.toContain("tier%3Dgrowth");
+    // Growth is built (11 Dec 2026), so its price ID puts it on sale; Agency never is.
+    expect(raw).toContain("tier%3Dgrowth");
     expect(raw).not.toContain("tier%3Dagency");
-    expect(raw.match(/Coming soon/g)?.length).toBe(3);
+    expect(raw.match(/Coming soon/g)?.length).toBe(2);
     expect(raw).toContain("Email me when it is ready");
+  });
+
+  it("lists Growth's every-3-days check only while the re-run is on", () => {
+    vi.stubEnv("AUDIT_RECHECK_ENABLED", "0");
+    expect(renderToStaticMarkup(<PricingPage />)).not.toContain("checked every 3 days");
+    vi.stubEnv("AUDIT_RECHECK_ENABLED", "1");
+    expect(renderToStaticMarkup(<PricingPage />)).toContain("checked every 3 days");
   });
 
   it("sells Starter once its price is set", () => {

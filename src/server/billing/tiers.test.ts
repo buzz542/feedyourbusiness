@@ -4,7 +4,9 @@ import {
   entitlementsFor,
   isSellable,
   priceIdsFromEnv,
+  RECHECK_FEATURE,
   tierById,
+  tierFeatures,
   tierForPriceId,
   tierOfPlan,
   TIERS,
@@ -84,9 +86,10 @@ describe("selling a tier", () => {
     expect(priceIdsFromEnv({ STRIPE_PRICE_ID_STARTER: "prod_123" })).toEqual({});
   });
 
-  it("never sells Growth or Agency, even with a price ID: nothing is built behind them", () => {
+  it("sells Growth once priced (built 11 Dec 2026), never Agency: its core is not built", () => {
     const ids = priceIdsFromEnv(all);
-    expect(isSellable(tierById("growth"), ids)).toBe(false);
+    expect(isSellable(tierById("growth"), ids)).toBe(true);
+    expect(isSellable(tierById("growth"), { founder: "price_f" })).toBe(false);
     expect(isSellable(tierById("agency"), ids)).toBe(false);
     expect(isSellable(tierById("starter"), ids)).toBe(true);
     expect(isSellable(tierById("founder"), ids)).toBe(true);
@@ -102,5 +105,16 @@ describe("selling a tier", () => {
     expect(tierForPriceId("price_founder1", ids)?.plan).toBe("pro");
     expect(tierForPriceId("price_other", ids)).toBeNull();
     expect(tierForPriceId(null, ids)).toBeNull();
+  });
+});
+
+describe("tierFeatures", () => {
+  it("lists the every-3-days check only while the re-run is on", () => {
+    const growth = tierById("growth");
+    expect(tierFeatures(growth, { recheckOn: true })).toContain(RECHECK_FEATURE);
+    expect(tierFeatures(growth, { recheckOn: false })).not.toContain(RECHECK_FEATURE);
+    expect(tierFeatures(growth, { recheckOn: false })).toContain(
+      "Your feed and your Get found history as CSV",
+    );
   });
 });

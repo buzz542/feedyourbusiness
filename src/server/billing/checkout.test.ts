@@ -173,12 +173,17 @@ describe("createCheckoutSession for a tier (the founder, 10 Dec 2026)", () => {
     expect(stripe.checkoutCalls).toHaveLength(0);
   });
 
-  it("refuses Growth even with a price ID: nothing is built behind it", async () => {
+  it("sells Growth at $149 once priced (built 11 Dec 2026), and never Agency", async () => {
     stripe.prices.set("price_growth1", { ...stripe.price, unitAmount: 14900 });
-    await expect(create({ config: TIERED, tier: "growth" })).rejects.toMatchObject({
-      code: "tier_unavailable",
-    });
-    expect(stripe.checkoutCalls).toHaveLength(0);
+    await create({ config: TIERED, tier: "growth" });
+    expect(stripe.checkoutCalls[0]!.line_items).toEqual([{ price: "price_growth1", quantity: 1 }]);
+    await expect(
+      create({
+        config: { ...TIERED, priceIds: { ...TIERED.priceIds, agency: "price_a1" } },
+        tier: "agency",
+      }),
+    ).rejects.toMatchObject({ code: "tier_unavailable" });
+    expect(stripe.checkoutCalls).toHaveLength(1);
   });
 
   it("refuses a Starter price that is not the advertised $29", async () => {

@@ -7,7 +7,15 @@ import { isLaunchOpen } from "@/lib/launch";
 import { FULL_REFUND_HOURS, TRIAL_DAYS } from "@/server/billing/constants";
 import { xCollecting } from "@/sources/registry";
 import { neverPostsLine } from "../_components/source-list";
-import { dollars, isSellable, priceIdsFromEnv, TIERS, type Tier } from "@/server/billing/tiers";
+import { recheckEnabled } from "@/server/audit/recheck-config";
+import {
+  dollars,
+  isSellable,
+  priceIdsFromEnv,
+  TIERS,
+  tierFeatures,
+  type Tier,
+} from "@/server/billing/tiers";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -71,7 +79,17 @@ const START = {
   },
 };
 
-function TierCard({ tier, onSale, featured }: { tier: Tier; onSale: boolean; featured: boolean }) {
+function TierCard({
+  tier,
+  onSale,
+  featured,
+  recheckOn,
+}: {
+  tier: Tier;
+  onSale: boolean;
+  featured: boolean;
+  recheckOn: boolean;
+}) {
   const price = dollars(tier.unitAmount);
   return (
     <article aria-labelledby={`tier-${tier.id}`} {...CARD[featured ? "featured" : "plain"]}>
@@ -90,9 +108,9 @@ function TierCard({ tier, onSale, featured }: { tier: Tier; onSale: boolean; fea
         <span className="text-muted"> a month</span>
       </p>
       <p className="text-[15px] leading-relaxed text-muted">{tier.summary}</p>
-      {tier.features.length > 0 ? (
+      {tierFeatures(tier, { recheckOn }).length > 0 ? (
         <ul className="flex flex-col gap-2 text-[15px] leading-relaxed">
-          {tier.features.map((f) => (
+          {tierFeatures(tier, { recheckOn }).map((f) => (
             <Tick key={f}>{f}</Tick>
           ))}
         </ul>
@@ -136,6 +154,7 @@ export default function PricingPage() {
             tier={tier}
             onSale={isSellable(tier, priceIds)}
             featured={tier.id === "founder"}
+            recheckOn={recheckEnabled()}
           />
         ))}
       </section>
