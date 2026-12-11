@@ -396,3 +396,27 @@ The audit start stays as it was (a site and an email, no account). After it, one
 - [x] G9 Competitor gap: questions where others were named and you were not, who, and a link to the Find clients search. Claim `get-found-rivals`.
 - [x] G10 Per-question history and position over time: `ai_audit_runs.per_question` (`{ i, named, position }`, no text) with a shape check, written by `record_claim_run` and the weekly collector, backfilled for claim runs (migration `20261209162606_ai_audit_run_questions.sql`, `tests/db/ai-audit-run-questions.test.ts`). Applied to the development project and, on 9 Dec 2026 with the founder's yes, to production (with `20261209175429_ai_audit_run_questions_harden.sql`), advisors clean. The Get found tab shows a question by question table and an average place per run. Claim `get-found-questions`. Production migration waits for the founder's yes, after `20261208170252_ai_audit_runs.sql`.
 - [x] (you) LinkedIn stays off: search links only (the founder, 9 Dec 2026; docs/research/linkedin-collection.md). Nothing built.
+
+## Conversion and tiers (the founder, 10 Dec 2026; docs/research/pricing-tiers.md)
+
+- [x] C1 Header: the trial button is hidden below md, so it is never clipped at 375px or 390px.
+- [x] C2 Tiers in code (`src/server/billing/tiers.ts`): Starter $29, Founder $69, Growth $149, Agency $349; a tier sells only when built and priced; checkout, webhook, reminders, health, terms and /pricing follow it. Migration `20261210224314_audit_conversion_tiers.sql` (dev only).
+- [x] C3 Free audit: one step with real progress, a full report (score, questions, brands), one fix in full and the rest locked server-side, a Hacker News count (no posts), a phone bar, optional email, three public events.
+- [x] C4 Home: proof strip, problem, Audit/Fix/Find buyers, a sample report, features led by lead finding.
+- [ ] (you) C5 Production migration `audit_conversion_tiers`, then `AI_AUDIT_EMAIL_OPTIONAL=1`, then the Starter price (docs/BILLING.md).
+
+### Growth ($149), in build order (value per effort; the founder, 10 Dec 2026: "plan and build everything you can")
+
+- [ ] GR1 CSV export for Growth and Agency: the Get found history (run date, questions answered, questions naming you, each brand's count) and the Reply feed (link, platform, community, posted date, our label, saved or replied). Links and our own labels only, never excerpts (PLAN 2.3.14).
+- [ ] GR2 Checks twice a week for Growth and Agency (every 3 days instead of 7), on the existing daily cron and batch. No migration: the plan is read beside the candidates.
+- [ ] GR3 Rivals over time in Get found for Growth and Agency: the top rivals' share of answers per run, from the stored runs.
+- [ ] GR4 Email after a check when you dropped out of an answer or a rival joined one (service email, one-click unsubscribe).
+- [ ] GR5 A larger daily feed budget for Growth and Agency (twice the default), within the vendor's monthly cap.
+- [ ] GR6 More tracked questions (50 instead of 15). Needs a migration of the report and run shape checks, so the founder's yes for production.
+- [ ] (you) GR7 More AI assistants (ChatGPT, Perplexity, Gemini): each is a new processor and outbound host. The founder decides which, with DPAs, before anything is built.
+
+### Agency ($349)
+
+- [ ] (you) AG1 Client workspaces (several products per account) need D9 changed (one product per account). The founder decides; then a workspace model touches most tables and their RLS.
+- [ ] AG2 A client report page: the audit and its fixes on one printable page with no FeedYourBusiness branding, printed to PDF by the browser (no new dependency).
+- [ ] (you) AG3 Seats for a team: accounts are single-user. Needs the founder's decision with AG1.
