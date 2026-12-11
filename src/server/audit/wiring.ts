@@ -10,7 +10,7 @@ import { createSupabaseAdminClient } from "@/server/supabase/admin";
 import { createSourceFetch } from "@/server/net/source-fetch";
 import { SOURCE_USER_AGENT } from "@/server/pipeline/config";
 import { countRecentMentions, hackernews } from "@/sources/hackernews";
-import { checkSite } from "./site-check";
+import { checkSite, type SiteCheckOutcome } from "./site-check";
 import { createClaudeEngine } from "./claude-engine";
 import { auditDailyUsd, auditEnabled } from "./config";
 import type { AnswerEngine, AuditStore } from "./ports";
@@ -108,27 +108,43 @@ const REPORT_CACHE_SECONDS = 6 * 60 * 60;
  * request, and free visitors cannot use up the search quota the paid feed relies on.
  */
 const cachedCount = unstable_cache(
-  async (terms: string[], sinceDay: string) =>
-    countRecentMentions(
+  async (terms: string[], sinceDay: string) => {
+    const found = await countRecentMentions(
       createSourceFetch(hackernews),
       SOURCE_USER_AGENT,
       terms,
       new Date(sinceDay),
-    ),
+    );
+    // A failure is thrown, which unstable_cache does not keep: the next view tries again.
+    if (!found) throw new UncachedFailure();
+    return found;
+  },
   ["audit-report-waiting"],
   { revalidate: REPORT_CACHE_SECONDS },
 );
 
 export function countWaiting(terms: string[], since: Date) {
-  return cachedCount(terms, since.toISOString().slice(0, 10));
+  return cachedCount(terms, since.toISOString().slice(0, 10)).catch(() => null);
+}
+
+class UncachedFailure extends Error {
+  override name = "UncachedFailure";
 }
 
 /**
  * The own-site checks for the free report, on the audit's own site only (fetchOwnSite), cached for
  * 6 hours by address, so a reloaded report never fetches the site again.
  */
-export const reportSiteCheck = unstable_cache(
-  async (siteUrl: string) => checkSite(siteUrl, { fetchPage: fetchOwnSite }),
+const cachedSiteCheck = unstable_cache(
+  async (siteUrl: string) => {
+    const outcome = await checkSite(siteUrl, { fetchPage: fetchOwnSite });
+    // An unreachable site is not kept: the next view checks again.
+    if (outcome.kind !== "checked") throw new UncachedFailure();
+    return outcome;
+  },
   ["audit-report-site-check"],
   { revalidate: REPORT_CACHE_SECONDS },
 );
+
+export const reportSiteCheck = (siteUrl: string): Promise<SiteCheckOutcome | null> =>
+  cachedSiteCheck(siteUrl).catch(() => null);

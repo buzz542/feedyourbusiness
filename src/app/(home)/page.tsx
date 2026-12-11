@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
 import { isLaunchOpen } from "@/lib/launch";
-import { xCollecting } from "@/sources/registry";
+import { isEnabled, isLaunchSource, sources, xCollecting } from "@/sources/registry";
+import { listInWords } from "@/app/(marketing)/_components/source-list";
 import { SITE_NAME_SCHEMA, SOFTWARE_APPLICATION } from "@/lib/seo";
 import { auditLinkOpen } from "@/server/audit/wiring";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
@@ -88,13 +89,23 @@ const featuresOpen = (xOn: boolean): Array<[string, string]> => [
   ),
 ];
 
+/**
+ * The platforms collected right now, in a fixed order: only collect sources in the launch list
+ * whose switch is on, so a page never names one we do not read (compliance review, 10 Dec 2026).
+ */
+function collectedNow(): string[] {
+  return sources
+    .filter((s) => s.mode === "collect" && isLaunchSource(s) && isEnabled(s))
+    .map((s) => s.displayName);
+}
+
 /** The proof strip: facts about what the product does, as text. No logos, counts or badges. */
-const PROOF = [
+const proof = (collected: readonly string[]): string[] => [
   "Claude answers your buyers' questions, with web search on",
-  "Hacker News, Bluesky and Reddit, read for you each day",
+  ...(collected.length > 0 ? [`${listInWords(collected)}, read for you each day`] : []),
   "The audit needs no account and no card",
   "Cancel in Settings in two clicks",
-] as const;
+];
 
 /** The three steps once the audit is open: Audit, Fix, Find buyers. */
 const STEPS_OPEN: Array<[string, string]> = [
@@ -166,7 +177,11 @@ function SampleReport() {
 }
 
 /** The questions; `xOn` says whether X is collected now, which changes the retention line. */
-const faq = (xOn: boolean): Array<[string, ReactNode]> => [
+const faq = (
+  xOn: boolean,
+  collected: readonly string[],
+  multi: boolean,
+): Array<[string, ReactNode]> => [
   [
     "What does FeedYourBusiness do?",
     "It finds public conversations about the problem your product solves and explains why each one matches. You decide which ones to answer.",
@@ -178,8 +193,8 @@ const faq = (xOn: boolean): Array<[string, ReactNode]> => [
   [
     "Which platforms does it support?",
     <>
-      Hacker News, Bluesky and Reddit, collected for you each day. LinkedIn, Facebook and Threads as
-      one-tap searches you open yourself. Our{" "}
+      {collected.length > 0 ? `${listInWords(collected)}, collected for you each day. ` : ""}
+      LinkedIn, Facebook and Threads as one-tap searches you open yourself. Our{" "}
       <Link href="/sources" className="underline underline-offset-2 hover:no-underline">
         sources page
       </Link>{" "}
@@ -188,7 +203,9 @@ const faq = (xOn: boolean): Array<[string, ReactNode]> => [
   ],
   [
     "How does the trial work?",
-    "Start with a free 3-day trial. A card is required to start it, and nothing is charged today. When the trial ends, your card is charged $69, then $69 every month until you cancel.",
+    multi
+      ? "Every plan starts with a free 3-day trial. A card is required to start it, and nothing is charged today. When the trial ends, your card is charged your plan's monthly price, then every month until you cancel."
+      : "Start with a free 3-day trial. A card is required to start it, and nothing is charged today. When the trial ends, your card is charged $69, then $69 every month until you cancel.",
   ],
   [
     "How do I cancel?",
@@ -267,8 +284,22 @@ function AuditLine({ audit }: { audit: boolean }) {
  * section and on /pricing. Under the audit button it says the audit is free first, so no reader
  * takes the $69 for the price of the audit (docs/DESIGN-V2.md 4.3, 7 Dec 2026).
  */
-function Terms({ audit }: { audit: boolean }) {
+function Terms({ audit, from }: { audit: boolean; from: string | null }) {
   const every = ADVERTISED_PRICE.interval;
+  // More than one plan on sale: the lowest price, said as "from", and each plan is in the pricing.
+  if (from)
+    return (
+      <div className="flex flex-col gap-2 text-sm text-muted">
+        <p className="font-medium text-ink">
+          {audit
+            ? `The audit is free. Plans have a free ${TRIAL_DAYS}-day trial, then cost from ${from} a ${every}, tax included where it applies.`
+            : `Free for ${TRIAL_DAYS} days, then from ${from} a ${every}, tax included where it applies.`}
+        </p>
+        {isLaunchOpen() ? null : (
+          <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
+        )}
+      </div>
+    );
   return (
     <div className="flex flex-col gap-2 text-sm text-muted">
       <p className="font-medium text-ink">
@@ -364,6 +395,7 @@ export default function Home() {
   // Plans on sale (src/server/billing/tiers.ts): one shows the Founder block as before.
   const priceIds = priceIdsFromEnv();
   const onSale = TIERS.filter((t) => isSellable(t, priceIds));
+  const from = onSale.length > 1 ? dollars(Math.min(...onSale.map((t) => t.unitAmount))) : null;
   return (
     <div className="flex flex-col gap-24 pb-8 sm:gap-32">
       {/* What the product is, for search engines (src/lib/seo.ts). Our own constant, not user input. */}
@@ -410,7 +442,7 @@ export default function Home() {
             )}
           </div>
           <AuditLine audit={audit} />
-          <Terms audit={audit} />
+          <Terms audit={audit} from={from} />
         </div>
         <ExampleViewed id="example" className="scroll-mt-28">
           <AppPreview />
@@ -420,7 +452,7 @@ export default function Home() {
       {audit ? (
         <section aria-label="What you get" className="-mt-12 sm:-mt-20">
           <ul className="grid gap-3 border-y border-rule py-5 text-[15px] sm:grid-cols-2 lg:grid-cols-4">
-            {PROOF.map((line) => (
+            {proof(collectedNow()).map((line) => (
               <li key={line} className="flex items-start gap-2.5">
                 <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-ink" />
                 {line}
@@ -436,12 +468,12 @@ export default function Home() {
             Your buyers ask AI. Then they ask each other.
           </SectionHeading>
           <p className="text-lg leading-relaxed">
-            More buyers now ask an AI assistant which product to pick. If the answer names your
-            rivals and not you, you never hear about it.
+            Buyers can ask an AI assistant which product to pick. If the answer names your rivals
+            and not you, you never hear about it.
           </p>
           <p className="text-lg leading-relaxed text-muted">
-            The same people ask for recommendations in public threads every day. Most of those
-            threads end before you ever see them.
+            People also ask for recommendations in public threads every day, in places you may never
+            look.
           </p>
         </section>
       ) : null}
@@ -688,7 +720,7 @@ export default function Home() {
       <section aria-labelledby="faq" className="flex flex-col gap-8">
         <SectionHeading id="faq">Questions</SectionHeading>
         <div className="flex max-w-3xl flex-col divide-y divide-rule border-y border-rule">
-          {faq(xOn).map(([q, a]) => (
+          {faq(xOn, collectedNow(), onSale.length > 1).map(([q, a]) => (
             <details key={q} className="group py-1">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
                 {q}
@@ -717,7 +749,7 @@ export default function Home() {
         </p>
         <PrimaryCta placement="final" audit={audit} />
         <AuditLine audit={audit} />
-        <Terms audit={audit} />
+        <Terms audit={audit} from={from} />
       </section>
     </div>
   );

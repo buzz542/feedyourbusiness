@@ -233,3 +233,24 @@ describe("landing page", () => {
     expect(html).not.toContain('href="/ai-audit"');
   });
 });
+
+describe("the platforms the home page names (compliance review, 10 Dec 2026)", () => {
+  it("names only the collect sources switched on, never Reddit while it is off", () => {
+    vi.stubEnv("AI_AUDIT_ENABLED", "1");
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-test");
+    vi.stubEnv("SOURCE_HACKERNEWS_ENABLED", "true");
+    vi.stubEnv("SOURCE_BLUESKY_ENABLED", "true");
+    vi.stubEnv("SOURCE_REDDIT_ENABLED", "");
+    let page = "";
+    try {
+      page = renderToStaticMarkup(<Home />)
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(page).toContain("Hacker News and Bluesky, read for you each day");
+    expect(page).toContain("Hacker News and Bluesky, collected for you each day.");
+    expect(page).not.toMatch(/Reddit, (read|collected) for you each day/);
+  });
+});

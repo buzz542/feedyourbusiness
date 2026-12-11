@@ -159,10 +159,10 @@ export async function emailReport(
     if (!row || row.status !== "done" || !row.result || row.claimedAt) return "not_found";
     const saved = await deps.store.setEmail(token, email, deps.clock.now(), emailLimit);
     if (saved === "email_limit") return "limited";
-    // The same address again (a send that failed after the save): send again, same key, so it
-    // arrives once. A different address stays refused.
-    const resend = saved === "already" && row.email === email;
-    if (saved !== "ok" && !resend) return saved;
+    // Once only: a second request, even for the same address, is refused, so a link holder can
+    // never send repeated mail to anyone (code review, 10 Dec 2026). A send that fails after the
+    // save is not retried; the report itself stays on the page.
+    if (saved !== "ok") return saved;
     const message = renderAuditReport({
       brand: row.result.brand,
       reportUrl: `${deps.appUrl.replace(/\/$/, "")}/ai-audit/${token}`,

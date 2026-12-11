@@ -547,9 +547,9 @@ describe("emailing a finished report", () => {
     expect(sent[0]!.text).toContain(`https://app.example.test/ai-audit/${token}`);
     expect(await emailReport(deps, token, "other@example.test", 2)).toBe("already");
     expect(sent).toHaveLength(1);
-    // The same address again (the first send failed after the save): sent again, same key.
-    expect(await emailReport(deps, token, "me@example.test", 2)).toBe("sent");
-    expect(sent).toHaveLength(2);
+    // Never a second email, even to the same address: no repeated mail from one link.
+    expect(await emailReport(deps, token, "me@example.test", 2)).toBe("already");
+    expect(sent).toHaveLength(1);
   });
 
   it("refuses a bad email and an unfinished audit, and says when email is not set up", async () => {
