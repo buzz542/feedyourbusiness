@@ -1,4 +1,5 @@
 import "server-only";
+import { entitlementsFor } from "@/server/billing/tiers";
 import type { AdminClient } from "@/server/supabase/admin";
 import type { EnqueueResult, NewRun, RecheckStore, RecheckTrigger } from "./recheck";
 
@@ -27,7 +28,15 @@ export function createSupabaseRecheckStore(db: AdminClient): RecheckStore {
   return {
     async candidates() {
       const rows = must(await db.rpc("ai_audit_recheck_candidates")) ?? [];
+      // Each owner's plan sets how often (GR2): read beside the candidates, no migration needed.
+      const ids = [...new Set(rows.map((r) => r.owner_id))];
+      const plans = new Map<string, string>();
+      if (ids.length > 0) {
+        const profiles = must(await db.from("profiles").select("id, plan").in("id", ids)) ?? [];
+        for (const p of profiles) plans.set(p.id, p.plan);
+      }
       return rows.map((r) => ({
+        everyDays: entitlementsFor(plans.get(r.owner_id)).recheckEveryDays,
         auditId: r.audit_id,
         ownerId: r.owner_id,
         lastRunAt: asDate(r.last_run_at),

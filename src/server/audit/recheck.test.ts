@@ -69,6 +69,15 @@ const candidate = (over: Partial<RecheckCandidate> = {}): RecheckCandidate => ({
 });
 
 describe("isDue", () => {
+  it("is due after 3 days for a plan that checks twice a week (Growth and up, GR2)", () => {
+    const at = (days: number) =>
+      isDue(candidate({ lastRunAt: new Date(NOW.getTime() - days * DAY), everyDays: 3 }), NOW);
+    expect(at(2)).toBe(false);
+    expect(at(3)).toBe(true);
+    // The 7-day plans are unchanged.
+    expect(isDue(candidate({ lastRunAt: new Date(NOW.getTime() - 3 * DAY) }), NOW)).toBe(false);
+  });
+
   it("is due when the last run is 7 or more days old, not before", () => {
     const at = (days: number) =>
       isDue(candidate({ lastRunAt: new Date(NOW.getTime() - days * DAY - 1000) }), NOW);

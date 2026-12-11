@@ -54,6 +54,8 @@ export interface RecheckCandidate {
   failedStreak: number;
   /** An item is already queued or submitted. */
   openItem: boolean;
+  /** Days between checks for the owner's plan: 7, or 3 for Growth and up (GR2). Absent means 7. */
+  everyDays?: number;
 }
 
 export interface QueuedRun {
@@ -167,7 +169,10 @@ const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
 // ------------------------------------------------------------------------------------- who is due
 
-/** Whether an owner's claimed audit is due its weekly run (7 days, one retry, then 28 days). */
+/**
+ * Whether an owner's claimed audit is due its run: every 7 days (3 for Growth and up), one retry,
+ * then 28 days after two failures in a row.
+ */
 export function isDue(c: RecheckCandidate, now: Date): boolean {
   if (c.openItem) return false;
   const last = Math.max(
@@ -175,7 +180,8 @@ export function isDue(c: RecheckCandidate, now: Date): boolean {
     c.lastAttemptAt?.getTime() ?? -Infinity,
   );
   if (last === -Infinity) return true;
-  const waitDays = c.failedStreak >= 2 ? FAILURE_COOLDOWN_DAYS : RECHECK_AFTER_DAYS;
+  const waitDays =
+    c.failedStreak >= 2 ? FAILURE_COOLDOWN_DAYS : (c.everyDays ?? RECHECK_AFTER_DAYS);
   // 12 hours of slack: the stage that records a run's time drifts by minutes from week to week,
   // and a run a few minutes short of 7 days would otherwise wait another whole day.
   return now.getTime() - last >= waitDays * DAY_MS - DUE_SLACK_MS;
