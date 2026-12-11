@@ -300,7 +300,7 @@ describe("rivalTrend (Growth and up, GR3)", () => {
     expect(out.rivals).toEqual([
       { name: "Paydrift", percents: [25, 60] },
       { name: "Billnest", percents: [50, 40] },
-      { name: "Wavely", percents: [null, 20] },
+      { name: "Wavely", percents: [0, 20] },
     ]);
   });
 

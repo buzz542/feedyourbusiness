@@ -866,7 +866,7 @@ project only until the founder says yes to production).**
 - `ai_audit_run_queue`: server-only bookkeeping, one item per user per UTC day, with the batch id and the held
   spend. Triggers: a subscription moving from trialing to active enqueues an `audit_recheck` job from the
   Stripe webhook (nothing runs inside it), and the existing daily cron queues an owner whose last run is 7 or
-  more days old. Active paid subscriptions only, never canceled or past_due. `AUDIT_RECHECK_ENABLED`, default off.
+  more days old (3 on the Growth and Agency plans, 11 Dec 2026, docs/TASKS.md GR2). Active paid subscriptions only, never canceled or past_due. `AUDIT_RECHECK_ENABLED`, default off.
 - Cost: re-runs use the same engine and model (`claude-haiku-5-5`) through the Message Batches API from the
   daily cron (one batch of the day's due runs, collected on a later tick), tokens priced at half
   (`BATCH_TOKEN_FACTOR`), the search fee not. The batch holds at most `AUDIT_RECHECK_DAILY_SHARE` (0.4) of
@@ -1769,16 +1769,17 @@ The tasks, acceptance tests and `/goal` lines are in `docs/TASKS.md`.
 
 Per customer per month at default budgets:
 
-| Item                          | Assumption                                                                          | Cost            |
-| ----------------------------- | ----------------------------------------------------------------------------------- | --------------- |
-| Reddit via Bright Data        | 120 records a day, $1.50 per 1,000 records (pay as you go; confirm your rate)       | about $5.40     |
-| Reddit deletion re-check      | the roughly 30 stored Reddit posts a day re-collected once by URL at about 72 hours | about $1.35     |
-| Classification (Haiku 5.5)    | about 320 candidates a day in batches of 20, cached system prompt                   | about $0.55     |
-| Weekly synthesis (Sonnet 5.5) | 2 calls a week, about 20,000 input and 2,000 output tokens each                     | about $0.55     |
-| Onboarding draft (Sonnet 5.5) | once: up to 6 pages, about 10,000 input and 3,000 output tokens                     | about $0.05     |
-| Hacker News, Bluesky          | free official APIs                                                                  | $0              |
-| X                             | off by default; $0.005 per post read when on                                        | $0              |
-| **Total variable**            |                                                                                     | **about $7.87** |
+| Item                          | Assumption                                                                          | Cost                   |
+| ----------------------------- | ----------------------------------------------------------------------------------- | ---------------------- |
+| Reddit via Bright Data        | 120 records a day, $1.50 per 1,000 records (pay as you go; confirm your rate)       | about $5.40            |
+| Reddit deletion re-check      | the roughly 30 stored Reddit posts a day re-collected once by URL at about 72 hours | about $1.35            |
+| Classification (Haiku 5.5)    | about 320 candidates a day in batches of 20, cached system prompt                   | about $0.55            |
+| Weekly synthesis (Sonnet 5.5) | 2 calls a week, about 20,000 input and 2,000 output tokens each                     | about $0.55            |
+| Onboarding draft (Sonnet 5.5) | once: up to 6 pages, about 10,000 input and 3,000 output tokens                     | about $0.05            |
+| Hacker News, Bluesky          | free official APIs                                                                  | $0                     |
+| X                             | off by default; $0.005 per post read when on                                        | $0                     |
+| Growth and Agency             | twice the per-source daily units (GR5), within the vendor's monthly cap             | up to about $5.40 more |
+| **Total variable**            |                                                                                     | **about $7.87**        |
 
 Fixed per month: Vercel Pro $20 per seat, Supabase Pro $25, Resend free tier then $20, the domain. Merchant
 of record fees: check Managed Payments' current rate. At $29 a month the variable margin is about $21 before

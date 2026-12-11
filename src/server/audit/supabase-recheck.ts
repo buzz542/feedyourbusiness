@@ -31,8 +31,10 @@ export function createSupabaseRecheckStore(db: AdminClient): RecheckStore {
       // Each owner's plan sets how often (GR2): read beside the candidates, no migration needed.
       const ids = [...new Set(rows.map((r) => r.owner_id))];
       const plans = new Map<string, string>();
-      if (ids.length > 0) {
-        const profiles = must(await db.from("profiles").select("id, plan").in("id", ids)) ?? [];
+      // In batches: the ids travel in the request URL, which has a length limit.
+      for (let i = 0; i < ids.length; i += 100) {
+        const batch = ids.slice(i, i + 100);
+        const profiles = must(await db.from("profiles").select("id, plan").in("id", batch)) ?? [];
         for (const p of profiles) plans.set(p.id, p.plan);
       }
       return rows.map((r) => ({

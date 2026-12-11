@@ -76,7 +76,7 @@ export const TIERS: readonly Tier[] = [
     summary: "More of the feed, and closer tracking of how AI names you.",
     features: [
       "Everything in Founder",
-      "Twice the daily search volume for your feed",
+      "Up to twice the daily collection for your feed",
       "Rivals over time in Get found",
       "Your feed and your Get found history as CSV",
       RECHECK_FEATURE,

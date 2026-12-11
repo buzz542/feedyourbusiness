@@ -37,6 +37,8 @@ Four tiers live in `src/server/billing/tiers.ts`; docs/research/pricing-tiers.md
   tax-inclusive, USD, monthly. `/api/health` checks every tier whose env var is set.
 - The webhook maps the subscription's price back to its tier and writes `plan`. A price that is none of ours
   is treated as Founder (`pro`), which is what every subscription was before tiers.
+- The pricing page and terms read the price env vars and `AUDIT_RECHECK_ENABLED` at build time: redeploy
+  after changing any of them.
 - Growth is built (11 Dec 2026): twice the daily feed volume, Rivals over time, CSV downloads, and checks
   every 3 days while the weekly re-run is on. It sells once `STRIPE_PRICE_ID_GROWTH` is set ($149.00 USD,
   monthly, tax-inclusive) and production has the tiers migration. Agency is `built: false`: its core

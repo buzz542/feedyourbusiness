@@ -237,7 +237,9 @@ export function rivalTrend(runs: readonly AuditRun[]): RivalTrend {
       name,
       percents: ordered.map((r) => {
         const b = r.brands.find((x) => !x.isYou && x.name === name);
-        return b ? Math.round((b.answers / r.asked) * 100) : null;
+        if (b) return Math.round((b.answers / r.asked) * 100);
+        // Missing from a full (capped) list is unknown; missing from a short list is zero.
+        return r.brands.length >= MAX_BRANDS_LISTED ? null : 0;
       }),
     })),
   };

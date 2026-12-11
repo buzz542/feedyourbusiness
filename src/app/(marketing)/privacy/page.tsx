@@ -126,11 +126,11 @@ export default function Page() {
         </p>
         <p>
           If you pay and the audit is in your account, we may ask its questions again when your
-          subscription starts and then each week, so you can see how often your site was named over
-          time. We send them to Anthropic in a batch. From each run we keep the date, how many
-          questions were answered, and for each brand name how many answers named it, never the
-          answers themselves. We keep these counts for 52 weeks, and delete them when you delete the
-          audit or your account.
+          subscription starts and then each week, or every 3 days on the Growth plan, so you can see
+          how often your site was named over time. We send them to Anthropic in a batch. From each
+          run we keep the date, how many questions were answered, and for each brand name how many
+          answers named it, never the answers themselves. We keep these counts for 52 weeks, and
+          delete them when you delete the audit or your account.
         </p>
         <p>
           If you make a tracked link, we count its clicks by day and do not store anything about the
