@@ -106,7 +106,18 @@ export interface Entitlements {
   findClients: boolean;
   /** The Get found tab and the weekly re-run of the claimed audit. */
   getFound: boolean;
+  /** CSV downloads of the Reply feed and the Get found history (Growth and up, GR1). */
+  csvExport: boolean;
+  /** Days between checks of the claimed audit: 7, or 3 for Growth and up (GR2). */
+  recheckEveryDays: number;
+  /** Rivals over time in Get found (Growth and up, GR3). */
+  rivalTrend: boolean;
+  /** Multiplier on the feed's daily collection budget (Growth and up, GR5). */
+  feedBudgetFactor: number;
 }
+
+/** What Growth adds over Founder; Agency has it too. */
+const GROWTH_AND_UP: ReadonlySet<StoredPlan> = new Set(["growth", "agency"]);
 
 /**
  * What a plan unlocks, given that the subscription is entitled (trialing or active; the app gate
@@ -115,7 +126,15 @@ export interface Entitlements {
  */
 export function entitlementsFor(plan: string | null | undefined): Entitlements {
   const tier = tierOfPlan(plan);
-  return { findClients: true, getFound: tier?.getFound ?? false };
+  const growth = tier !== null && GROWTH_AND_UP.has(tier.plan);
+  return {
+    findClients: true,
+    getFound: tier?.getFound ?? false,
+    csvExport: growth,
+    recheckEveryDays: growth ? 3 : 7,
+    rivalTrend: growth,
+    feedBudgetFactor: growth ? 2 : 1,
+  };
 }
 
 type Env = Readonly<Record<string, string | undefined>>;

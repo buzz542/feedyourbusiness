@@ -407,7 +407,7 @@ The audit start stays as it was (a site and an email, no account). After it, one
 
 ### Growth ($149), in build order (value per effort; the founder, 10 Dec 2026: "plan and build everything you can")
 
-- [ ] GR1 CSV export for Growth and Agency: the Get found history (run date, questions answered, questions naming you, each brand's count) and the Reply feed (link, platform, community, posted date, our label, saved or replied). Links and our own labels only, never excerpts (PLAN 2.3.14).
+- [x] GR1 CSV export for Growth and Agency: the Get found history (run date, questions answered, questions naming you, each brand's count) and the Reply feed (link, platform, community, posted date, our label, saved or replied). Links and our own labels only, never excerpts (PLAN 2.3.14).
 - [ ] GR2 Checks twice a week for Growth and Agency (every 3 days instead of 7), on the existing daily cron and batch. No migration: the plan is read beside the candidates.
 - [ ] GR3 Rivals over time in Get found for Growth and Agency: the top rivals' share of answers per run, from the stored runs.
 - [ ] GR4 Email after a check when you dropped out of an answer or a rival joined one (service email, one-click unsubscribe).

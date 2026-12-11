@@ -22,16 +22,42 @@ describe("the tiers", () => {
 
   it("keep the Founder plan stored as 'pro', so existing customers keep everything", () => {
     expect(tierOfPlan("pro")?.id).toBe("founder");
-    expect(entitlementsFor("pro")).toEqual({ findClients: true, getFound: true });
+    expect(entitlementsFor("pro")).toMatchObject({ findClients: true, getFound: true });
   });
 
   it("give Starter Find clients and never Get found", () => {
-    expect(entitlementsFor("starter")).toEqual({ findClients: true, getFound: false });
+    expect(entitlementsFor("starter")).toMatchObject({ findClients: true, getFound: false });
   });
 
   it("never grant Get found for 'none', null or an unknown plan", () => {
     for (const plan of ["none", null, undefined, "platinum", ""]) {
       expect(entitlementsFor(plan).getFound).toBe(false);
+    }
+  });
+});
+
+describe("what Growth and Agency add (docs/TASKS.md GR1 to GR5)", () => {
+  it("gives Growth and Agency CSV export, checks every 3 days, rivals over time and twice the feed", () => {
+    for (const plan of ["growth", "agency"])
+      expect(entitlementsFor(plan)).toEqual({
+        findClients: true,
+        getFound: true,
+        csvExport: true,
+        recheckEveryDays: 3,
+        rivalTrend: true,
+        feedBudgetFactor: 2,
+      });
+  });
+
+  it("gives Founder, Starter and no plan none of it", () => {
+    for (const plan of ["pro", "starter", "none", null, "platinum"]) {
+      const e = entitlementsFor(plan);
+      expect([e.csvExport, e.rivalTrend, e.recheckEveryDays, e.feedBudgetFactor]).toEqual([
+        false,
+        false,
+        7,
+        1,
+      ]);
     }
   });
 });

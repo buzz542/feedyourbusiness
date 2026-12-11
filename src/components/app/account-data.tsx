@@ -14,8 +14,11 @@ const ERRORS: Record<string, string> = {
  */
 export function AccountData({
   deleteMyAccount,
+  csvExport = false,
 }: {
   deleteMyAccount: (typed: string) => Promise<{ error?: string }>;
+  /** Growth and Agency: CSV downloads of the feed and the Get found history (GR1). */
+  csvExport?: boolean;
 }) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -45,6 +48,19 @@ export function AccountData({
         . It has your account, product, search terms, competitors and the links in your feed with
         our labels. Post text is not included.
       </p>
+      {csvExport ? (
+        <p className="text-sm">
+          As a spreadsheet:{" "}
+          <a href="/api/export/csv?kind=feed" download className="text-accent underline">
+            your feed (CSV)
+          </a>{" "}
+          and{" "}
+          <a href="/api/export/csv?kind=get-found" download className="text-accent underline">
+            your Get found history (CSV)
+          </a>
+          . Links, dates, counts and our labels only.
+        </p>
+      ) : null}
       <div className="flex flex-col gap-2 rounded-xl border border-rule p-4">
         <h3 className="font-medium">Delete your account</h3>
         <p className="text-sm text-muted">
