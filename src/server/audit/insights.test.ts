@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   competitorGaps,
   positionSummary,
+  rivalTrend,
   questionHistory,
   sourceBreakdown,
   trendPoints,
@@ -267,5 +268,43 @@ describe("average position per run", () => {
     };
     expect(trendPoints([run])[0]!.averagePosition).toBe(1.5);
     expect(trendPoints([{ ...run, questions: [] }])[0]!.averagePosition).toBeNull();
+  });
+});
+
+describe("rivalTrend (Growth and up, GR3)", () => {
+  const run = (day: string, asked: number, brands: [string, number][]) => ({
+    runAt: new Date(`${day}T09:00:00Z`),
+    trigger: "weekly" as const,
+    asked,
+    named: 1,
+    brands: [
+      { name: "Ledgerly", answers: 1, isYou: true },
+      ...brands.map(([name, answers]) => ({ name, answers, isYou: false })),
+    ],
+  });
+
+  it("follows the 3 rivals named most in the latest run, as a share of answers per run, oldest first", () => {
+    const out = rivalTrend([
+      run("2026-12-08", 10, [
+        ["Paydrift", 6],
+        ["Billnest", 4],
+        ["Wavely", 2],
+        ["Tiny", 1],
+      ]),
+      run("2026-12-01", 8, [
+        ["Paydrift", 2],
+        ["Billnest", 4],
+      ]),
+    ]);
+    expect(out.dates).toEqual(["2026-12-01", "2026-12-08"]);
+    expect(out.rivals).toEqual([
+      { name: "Paydrift", percents: [25, 60] },
+      { name: "Billnest", percents: [50, 40] },
+      { name: "Wavely", percents: [null, 20] },
+    ]);
+  });
+
+  it("is empty with fewer than two runs", () => {
+    expect(rivalTrend([run("2026-12-08", 10, [["Paydrift", 6]])]).rivals).toEqual([]);
   });
 });

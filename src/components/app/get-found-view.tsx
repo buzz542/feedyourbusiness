@@ -7,6 +7,8 @@ import type { AuditRun } from "@/server/audit/runs";
 import type { Insights } from "@/server/audit/insights";
 import { FoundChart } from "./found-chart";
 import { FoundInsights } from "./found-insights";
+import { RivalTrendView } from "./rival-trend-view";
+import type { RivalTrend } from "@/server/audit/insights";
 import { topicFeedHref } from "./topic-feed-href";
 import { fixCount, SiteChecksView, type SiteState } from "./site-check-view";
 
@@ -47,6 +49,7 @@ export function GetFoundView({
   site = null,
   runs = [],
   insights,
+  rivals,
 }: {
   plan: GetFoundPlan | null;
   site?: SiteState;
@@ -54,6 +57,8 @@ export function GetFoundView({
   runs?: readonly AuditRun[];
   /** Trend, sources, position and rival gaps, from stored data. */
   insights?: Insights;
+  /** Rivals over time, for Growth and up (GR3); absent on other plans. */
+  rivals?: RivalTrend;
 }) {
   if (!plan) {
     return (
@@ -92,6 +97,7 @@ export function GetFoundView({
       <FoundChart runs={runs} brand={plan.brand} />
 
       {insights && <FoundInsights insights={insights} />}
+      {rivals ? <RivalTrendView trend={rivals} /> : null}
 
       {plan.gaps.length === 0 ? (
         <p className="text-muted">{GET_FOUND_COPY.allNamed}</p>

@@ -207,6 +207,42 @@ export function questionHistory(
   };
 }
 
+// ------------------------------------------------------------------------------- rival trend
+
+export interface RivalTrend {
+  /** Run dates (UTC), oldest first. */
+  dates: string[];
+  /** Up to 3 rivals, most named in the latest run first; per run, their share of answers. */
+  rivals: { name: string; percents: (number | null)[] }[];
+}
+
+/**
+ * Rivals over time (Growth and up, docs/TASKS.md GR3): the 3 brands other than yours named most in
+ * the latest run, and for every run the share of answered questions that named each, whole
+ * percent. Null where a run did not list that brand (the stored list is capped). Brand names and
+ * counts only, as stored; nothing here asks a model.
+ */
+export function rivalTrend(runs: readonly AuditRun[]): RivalTrend {
+  const ordered = [...runs].sort((a, b) => a.runAt.getTime() - b.runAt.getTime());
+  const latest = ordered[ordered.length - 1];
+  if (ordered.length < 2 || !latest) return { dates: [], rivals: [] };
+  const top = latest.brands
+    .filter((b) => !b.isYou && b.answers > 0)
+    .sort((a, b) => b.answers - a.answers || a.name.localeCompare(b.name))
+    .slice(0, 3)
+    .map((b) => b.name);
+  return {
+    dates: ordered.map((r) => r.runAt.toISOString().slice(0, 10)),
+    rivals: top.map((name) => ({
+      name,
+      percents: ordered.map((r) => {
+        const b = r.brands.find((x) => !x.isYou && x.name === name);
+        return b ? Math.round((b.answers / r.asked) * 100) : null;
+      }),
+    })),
+  };
+}
+
 // ------------------------------------------------------------------------------------- bundle
 
 export interface Insights {

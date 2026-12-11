@@ -7,7 +7,7 @@ import { entitlementsFor } from "@/server/billing/tiers";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireEntitledUser } from "@/server/auth/entitled";
 import { getFoundPlan, type GetFoundPlan } from "@/server/audit/get-found";
-import { buildInsights, type Insights } from "@/server/audit/insights";
+import { buildInsights, rivalTrend, type Insights, type RivalTrend } from "@/server/audit/insights";
 import { loadOwnedAudits } from "@/server/audit/owned";
 import { loadAuditRuns } from "@/server/audit/owned-runs";
 import type { AuditRun } from "@/server/audit/runs";
@@ -29,17 +29,19 @@ async function WithSiteChecks({
   siteUrl,
   runs,
   insights,
+  rivals,
 }: {
   plan: GetFoundPlan;
   siteUrl: string;
   runs: AuditRun[];
   insights: Insights;
+  rivals?: RivalTrend;
 }) {
   const site = await checkSite(siteUrl, { fetchPage: fetchOwnSite }).catch((error: unknown) => {
     console.error(`[get-found] ${error instanceof Error ? error.name : "UnknownError"}`);
     return null;
   });
-  return <GetFoundView plan={plan} site={site} runs={runs} insights={insights} />;
+  return <GetFoundView plan={plan} site={site} runs={runs} insights={insights} rivals={rivals} />;
 }
 
 /**
@@ -55,7 +57,8 @@ export default async function GetFoundPage() {
       </EmptyState>
     );
   // Starter has Find clients only (10 Dec 2026): no audit data is loaded for it.
-  if (!entitlementsFor((await loadAccount(user.id)).plan).getFound) return <GetFoundUpgrade />;
+  const can = entitlementsFor((await loadAccount(user.id)).plan);
+  if (!can.getFound) return <GetFoundUpgrade />;
   const supabase = await createSupabaseServerClient();
   const audits = await loadOwnedAudits(supabase).catch((error: unknown) => {
     console.error(`[get-found] ${error instanceof Error ? error.name : "UnknownError"}`);
@@ -70,11 +73,20 @@ export default async function GetFoundPage() {
     return [];
   });
   const insights = buildInsights(latest.report, latest.domain, runs);
+  const rivals = can.rivalTrend ? rivalTrend(runs) : undefined;
   return (
     <Suspense
-      fallback={<GetFoundView plan={plan} site="pending" runs={runs} insights={insights} />}
+      fallback={
+        <GetFoundView plan={plan} site="pending" runs={runs} insights={insights} rivals={rivals} />
+      }
     >
-      <WithSiteChecks plan={plan} siteUrl={latest.url} runs={runs} insights={insights} />
+      <WithSiteChecks
+        plan={plan}
+        siteUrl={latest.url}
+        runs={runs}
+        insights={insights}
+        rivals={rivals}
+      />
     </Suspense>
   );
 }
