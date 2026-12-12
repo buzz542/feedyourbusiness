@@ -5,7 +5,9 @@ import { z } from "zod";
 import type { SuggestOutcome } from "@/components/app/reply-draft";
 import { track } from "@/server/analytics/track";
 import { createSupabaseEventStore } from "@/server/analytics/supabase-events";
+import { loadAccount } from "@/server/auth/account";
 import { requireEntitledUser } from "@/server/auth/entitled";
+import { entitlementsFor } from "@/server/billing/tiers";
 import { requireAppUser } from "@/server/auth/session";
 import { createReplyDrafter } from "@/server/drafts/drafter";
 import { draftCap, replyBudgetUsd } from "@/server/drafts/rules";
@@ -62,6 +64,9 @@ const SUGGEST_ERRORS: Record<string, string> = {
     "You have used this month's share of suggestions. Write this one yourself, or come back next month.",
 };
 
+const SUGGEST_NOT_ON_PLAN =
+  "Suggested replies come with the Founder plan. Write this one yourself, or change plan in Billing.";
+
 /**
  * Suggest a reply for one card (the founder, 6 Dec 2026). The user changes it and posts it
  * themselves; nothing is posted from here. The card is read through the user's client (RLS), the
@@ -69,11 +74,15 @@ const SUGGEST_ERRORS: Record<string, string> = {
  */
 export async function suggestReply(productPostId: string): Promise<SuggestOutcome> {
   // Suggestions cost a model call, so only a paying or trialing account gets them.
-  if ((await requireEntitledUser("/app/reply")) === "confirming")
+  const entitled = await requireEntitledUser("/app/reply");
+  if (entitled === "confirming")
     return {
       kind: "error",
       message: "Your payment is still being confirmed. Try again in a minute.",
     };
+  // Starter has no suggested replies (the founder, 12 Dec 2026).
+  if (!entitlementsFor((await loadAccount(entitled.id)).plan).suggestedReplies)
+    return { kind: "error", message: SUGGEST_NOT_ON_PLAN };
   if (!z.string().uuid().safeParse(productPostId).success)
     return { kind: "error", message: "That post is no longer in your feed." };
   const user = await createSupabaseServerClient();

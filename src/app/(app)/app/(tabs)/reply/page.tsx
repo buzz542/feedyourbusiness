@@ -3,7 +3,9 @@ import Link from "next/link";
 import { ReplyView } from "@/components/app/reply-view";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { loadAccount } from "@/server/auth/account";
 import { requireEntitledUser } from "@/server/auth/entitled";
+import { entitlementsFor } from "@/server/billing/tiers";
 import { firstRunActive, firstRunStartedAt } from "@/server/pipeline/first-run";
 import { loadFirstRunProgress } from "@/server/pipeline/first-run-server";
 import { loadSourceProblems } from "@/server/pipeline/source-health-server";
@@ -74,6 +76,8 @@ export default async function ReplyPage({
     }),
   ]);
   const feed = await loadFeed(supabase, product.id, filter, now, product.threshold);
+  // Starter has no suggested replies (the founder, 12 Dec 2026): the cards show no suggest button.
+  const suggestions = entitlementsFor((await loadAccount(user.id)).plan).suggestedReplies;
   const cardIds = feed.items.map((i) => i.id);
   const drafts = await loadCardDrafts(supabase, cardIds);
 
@@ -94,7 +98,7 @@ export default async function ReplyPage({
       setState={setPostState}
       markOpened={markConversationOpened}
       drafts={drafts}
-      suggest={suggestReply}
+      suggest={suggestions ? suggestReply : undefined}
       markSent={markReplySent}
     />
   );

@@ -35,10 +35,12 @@ export function CheckoutForm({
 }: {
   consentWording: string;
   startCheckout: (consent: boolean, plan: Plan) => Promise<{ url?: string; error?: string }>;
-  options: Record<Plan, PlanOption>;
+  /** The ways in this tier offers: both, or only "now" for a tier with no trial (Starter). */
+  options: Partial<Record<Plan, PlanOption>>;
 }) {
+  const plans = (["trial", "now"] as const).filter((p) => options[p]);
   const [consent, setConsent] = useState(false);
-  const [chosen, setChosen] = useState<Plan>("trial");
+  const [chosen, setChosen] = useState<Plan>(plans[0] ?? "now");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -74,8 +76,8 @@ export function CheckoutForm({
         <span>{consentWording}</span>
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
-        {(["trial", "now"] as const).map((plan) => {
-          const option = options[plan];
+        {plans.map((plan) => {
+          const option = options[plan]!;
           const selected = chosen === plan;
           return (
             <section

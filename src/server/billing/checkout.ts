@@ -74,8 +74,8 @@ export async function createCheckoutSession(args: {
 
   // One trial per customer (the founder, 19 Nov 2026): a returning customer, who already has a Stripe
   // customer, pays the monthly price from the start. A customer may also choose to skip the trial
-  // (2 Dec 2026): the plan then starts and is charged today.
-  const trialing = customerId === null && args.start !== "now";
+  // (2 Dec 2026): the plan then starts and is charged today. Starter has no trial at all (12 Dec 2026).
+  const trialing = tier.trial && customerId === null && args.start !== "now";
   const terms = renewalTerms(
     {
       unitAmount: price.unitAmount,

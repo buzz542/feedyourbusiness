@@ -33,6 +33,10 @@ export interface Tier {
   features: readonly string[];
   /** Includes the Get found tab (claimed audit, insights, site checks, weekly re-run). */
   getFound: boolean;
+  /** Starts with the free 3-day trial. Starter does not (the founder, 12 Dec 2026). */
+  trial: boolean;
+  /** Includes suggested replies on Reply cards. Starter does not (the founder, 12 Dec 2026). */
+  suggestedReplies: boolean;
 }
 
 export const TIERS: readonly Tier[] = [
@@ -45,11 +49,14 @@ export const TIERS: readonly Tier[] = [
     summary: "Find clients: the people asking for what you built.",
     features: [
       "A daily feed of public conversations that match your product",
-      "Suggested replies for you to change and post yourself",
       "Rivals: posts about the tools you compete with",
       "Tracked links and marked customers",
     ],
     getFound: false,
+    // The founder, 12 Dec 2026: "the $29 only find customer with no suggested replies", and the
+    // free trial is for the $69 plan, not this one.
+    trial: false,
+    suggestedReplies: false,
   },
   {
     id: "founder",
@@ -60,11 +67,14 @@ export const TIERS: readonly Tier[] = [
     summary: "Find clients and get found.",
     features: [
       "Everything in Starter",
+      "Suggested replies for you to change and post yourself",
       "Get found: your AI audit kept in your account, with every fix",
       "Which brands are named for each buyer question, and the pages cited",
       "Your own site's basic checks",
     ],
     getFound: true,
+    trial: true,
+    suggestedReplies: true,
   },
   {
     id: "growth",
@@ -82,6 +92,8 @@ export const TIERS: readonly Tier[] = [
       RECHECK_FEATURE,
     ],
     getFound: true,
+    trial: true,
+    suggestedReplies: true,
   },
   {
     id: "agency",
@@ -93,6 +105,8 @@ export const TIERS: readonly Tier[] = [
     summary: "Details to come.",
     features: [],
     getFound: true,
+    trial: true,
+    suggestedReplies: true,
   },
 ] as const;
 
@@ -119,8 +133,10 @@ export function tierOfPlan(plan: string | null | undefined): Tier | null {
 }
 
 export interface Entitlements {
-  /** The Find clients tab: Reply feed, suggested replies, Rivals, Results. */
+  /** The Find clients tab: Reply feed, Rivals, Results. */
   findClients: boolean;
+  /** Suggested replies on Reply cards (Founder and up). */
+  suggestedReplies: boolean;
   /** The Get found tab and the weekly re-run of the claimed audit. */
   getFound: boolean;
   /** CSV downloads of the Reply feed and the Get found history (Growth and up, GR1). */
@@ -146,6 +162,7 @@ export function entitlementsFor(plan: string | null | undefined): Entitlements {
   const growth = tier !== null && GROWTH_AND_UP.has(tier.plan);
   return {
     findClients: true,
+    suggestedReplies: tier?.suggestedReplies ?? false,
     getFound: tier?.getFound ?? false,
     csvExport: growth,
     recheckEveryDays: growth ? 3 : 7,

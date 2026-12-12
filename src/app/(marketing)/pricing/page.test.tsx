@@ -72,6 +72,17 @@ describe("pricing page", () => {
     expect(raw).not.toContain("Agency");
   });
 
+  it("gives Starter a Start now button, not a trial, and says so (the founder, 12 Dec 2026)", () => {
+    vi.stubEnv("STRIPE_PRICE_ID", "price_f1");
+    vi.stubEnv("STRIPE_PRICE_ID_STARTER", "price_s1");
+    vi.stubEnv("STRIPE_PRICE_ID_GROWTH", "price_g1");
+    const text = renderToStaticMarkup(<PricingPage />).replace(/<[^>]+>/g, "|");
+    expect(text.match(/\|Start now\|/g)?.length).toBe(1);
+    expect(text.match(/Start your free 3-day trial/g)?.length).toBe(2);
+    expect(text).toContain("Starter starts today, with no trial.");
+    expect(text).not.toContain("Every plan starts with a free");
+  });
+
   it("states the numbers the billing code uses", () => {
     for (const tier of TIERS.filter((t) => t.built))
       expect(html).toContain(`${dollars(tier.unitAmount)} a month`);

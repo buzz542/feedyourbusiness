@@ -107,6 +107,21 @@ describe("BillingOffer for a tier (10 Dec 2026)", () => {
     expect(html).not.toContain("$69.00");
   });
 
+  it("offers Starter only the start now card: it has no trial (the founder, 12 Dec 2026)", () => {
+    const html = renderToStaticMarkup(
+      <BillingOffer
+        price={{ ...TEST_PRICE, unitAmount: 2900 }}
+        tier="starter"
+        now={NOW}
+        startCheckout={start}
+      />,
+    );
+    expect(html).toContain('data-option="now"');
+    expect(html).not.toContain('data-option="trial"');
+    expect(html).not.toContain("trial</");
+    expect(html).toContain("Start the plan now, $29.00 today");
+  });
+
   it("refuses a price that is not the tier's advertised one", () => {
     const html = renderToStaticMarkup(
       <BillingOffer price={TEST_PRICE} tier="starter" now={NOW} startCheckout={start} />,

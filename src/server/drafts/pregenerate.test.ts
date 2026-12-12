@@ -69,6 +69,16 @@ describe("enqueueCardDrafts", () => {
 });
 
 describe("createDraftJobHandler", () => {
+  it("drafts nothing once the product's plan has no suggested replies (a downgrade to Starter)", async () => {
+    const draft = vi.fn();
+    const handler = createDraftJobHandler({ draft, allowed: async () => false });
+    expect(await handler(job(), ctx())).toEqual({
+      status: "done",
+      payload: { result: "not_on_plan" },
+    });
+    expect(draft).not.toHaveBeenCalled();
+  });
+
   it("drafts the card and stores no text in the job payload", async () => {
     const draft = vi.fn(async (): Promise<DraftResult> => ({
       kind: "drafted",
@@ -137,6 +147,17 @@ describe("createDraftJobHandler", () => {
 });
 
 describe("createDraftQueue", () => {
+  it("queues nothing for a plan without suggested replies (Starter)", async () => {
+    const store = new FakeJobStore();
+    const cards = vi.fn(async () => [{ id: "card-1", source: "reddit" }]);
+    const allowed = vi.fn(async () => false);
+    const queue = createDraftQueue({ store, enabled: () => true, allowed, cards });
+    expect(await queue("p1", NOW)).toBe(0);
+    expect(allowed).toHaveBeenCalledWith("p1");
+    expect(cards).not.toHaveBeenCalled();
+    expect(store.jobs).toHaveLength(0);
+  });
+
   it("queues nothing and reads nothing while no model key is set", async () => {
     const store = new FakeJobStore();
     const cards = vi.fn(async () => [{ id: "card-1", source: "reddit" }]);

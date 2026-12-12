@@ -159,7 +159,9 @@ describe("createCheckoutSession for a tier (the founder, 10 Dec 2026)", () => {
     const params = stripe.checkoutCalls[0]!;
     expect(params.line_items).toEqual([{ price: "price_starter1", quantity: 1 }]);
     expect(params.subscription_data?.metadata?.tier).toBe("starter");
-    expect(params.subscription_data?.trial_period_days).toBe(3);
+    // No free trial on Starter (the founder, 12 Dec 2026): it starts and is charged today.
+    expect(params.subscription_data?.trial_period_days).toBeUndefined();
+    expect(params.subscription_data?.trial_settings).toBeUndefined();
   });
 
   it("defaults to the Founder price, as before tiers", async () => {

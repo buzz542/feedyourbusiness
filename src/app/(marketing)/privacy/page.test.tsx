@@ -119,7 +119,7 @@ describe("every legal page", () => {
       const t = text(renderToStaticMarkup(<Page />));
       expect(t, name).not.toContain("Draft for legal review");
       expect(t, name).not.toMatch(/before launch|solicitor|to be confirmed/i);
-      expect(t, name).toContain("Last updated 10 December 2026.");
+      expect(t, name).toContain("Last updated 12 December 2026.");
       expect(checkCopy([{ text: t, line: 1 }], name, loadDenylist(), claims), name).toEqual([]);
     }
   });

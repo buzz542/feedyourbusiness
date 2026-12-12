@@ -31,6 +31,17 @@ describe("the tiers", () => {
     expect(entitlementsFor("starter")).toMatchObject({ findClients: true, getFound: false });
   });
 
+  it("give Starter no free trial and no suggested replies (the founder, 12 Dec 2026)", () => {
+    expect(tierById("starter").trial).toBe(false);
+    expect(entitlementsFor("starter").suggestedReplies).toBe(false);
+    expect(tierById("starter").features.join(" ")).not.toMatch(/suggested repl/i);
+    for (const id of ["founder", "growth"] as const) expect(tierById(id).trial).toBe(true);
+    for (const plan of ["pro", "growth", "agency"])
+      expect(entitlementsFor(plan).suggestedReplies).toBe(true);
+    for (const plan of ["none", null, "platinum"])
+      expect(entitlementsFor(plan).suggestedReplies).toBe(false);
+  });
+
   it("never grant Get found for 'none', null or an unknown plan", () => {
     for (const plan of ["none", null, undefined, "platinum", ""]) {
       expect(entitlementsFor(plan).getFound).toBe(false);
@@ -43,6 +54,7 @@ describe("what Growth and Agency add (docs/TASKS.md GR1 to GR5)", () => {
     for (const plan of ["growth", "agency"])
       expect(entitlementsFor(plan)).toEqual({
         findClients: true,
+        suggestedReplies: true,
         getFound: true,
         csvExport: true,
         recheckEveryDays: 3,

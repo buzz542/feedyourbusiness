@@ -39,7 +39,9 @@ export default async function BillingPage({
   const canceled = params.checkout === "canceled";
   return (
     <>
-      <h1 className="mb-6 font-serif text-3xl tracking-tight">Start your trial</h1>
+      <h1 className="mb-6 font-serif text-3xl tracking-tight">
+        {tierById(tier).trial ? "Start your trial" : "Start your plan"}
+      </h1>
       {canceled ? (
         <p className="mb-4 text-sm text-muted">Checkout was canceled. Nothing was charged.</p>
       ) : null}

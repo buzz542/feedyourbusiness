@@ -40,7 +40,7 @@ export function BillingOffer({
   )
     return (
       <p className="rounded-sm border border-rule p-4">
-        Billing is not set up yet, so trials cannot start today. Please come back soon.
+        Billing is not set up yet, so plans cannot start today. Please come back soon.
       </p>
     );
   const terms = {
@@ -63,27 +63,33 @@ export function BillingOffer({
         <span className="text-base text-muted">, tax included where it applies</span>
       </p>
       {/* Two ways in (the founder, 2 and 3 Dec 2026): each card has its own button and the chosen
-          one is outlined; the free trial is chosen to begin with. */}
+          one is outlined; the free trial is chosen to begin with. A tier without a trial offers
+          only the start now card. */}
       <CheckoutForm
         consentWording={CONSENT_WORDING}
         startCheckout={startCheckout}
         options={{
-          trial: {
-            title: `Free ${TRIAL_DAYS}-day trial`,
-            badge: "Recommended",
-            price: "$0 today",
-            action: `Start my free ${TRIAL_DAYS}-day trial`,
-            body: (
-              <ul className="flex list-disc flex-col gap-1 pl-5">
-                <li>{renewalTerms(terms)}</li>
-                <li>
-                  Your card is charged on <ChargeDate iso={firstCharge.toISOString()} /> unless you
-                  cancel before then.
-                </li>
-                <li>We email you at least 48 hours before the first {amount} charge.</li>
-              </ul>
-            ),
-          },
+          // Starter has no trial (the founder, 12 Dec 2026): it starts and is charged today.
+          ...(tier.trial
+            ? {
+                trial: {
+                  title: `Free ${TRIAL_DAYS}-day trial`,
+                  badge: "Recommended",
+                  price: "$0 today",
+                  action: `Start my free ${TRIAL_DAYS}-day trial`,
+                  body: (
+                    <ul className="flex list-disc flex-col gap-1 pl-5">
+                      <li>{renewalTerms(terms)}</li>
+                      <li>
+                        Your card is charged on <ChargeDate iso={firstCharge.toISOString()} />{" "}
+                        unless you cancel before then.
+                      </li>
+                      <li>We email you at least 48 hours before the first {amount} charge.</li>
+                    </ul>
+                  ),
+                },
+              }
+            : {}),
           now: {
             title: "Start the plan now",
             price: `${amount} today`,

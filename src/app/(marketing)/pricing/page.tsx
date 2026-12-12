@@ -20,7 +20,7 @@ import {
 export const metadata: Metadata = {
   title: "Pricing",
   description:
-    "Plans from $29 a month, tax included where it applies. Every plan starts with a free 3-day trial.",
+    "Plans from $29 a month, tax included where it applies. Founder and Growth start with a free 3-day trial. Starter starts today, with no trial.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -117,7 +117,7 @@ function TierCard({
       ) : null}
       {onSale ? (
         <Link href={startHref(tier)} {...START[featured ? "featured" : "plain"]}>
-          Start your free {TRIAL_DAYS}-day trial
+          {tier.trial ? `Start your free ${TRIAL_DAYS}-day trial` : "Start now"}
         </Link>
       ) : (
         // Never take money for a tier that does not exist yet: an email to the founder instead.
@@ -144,8 +144,8 @@ export default function PricingPage() {
     <>
       <h1 className="text-4xl leading-[1.05] tracking-tight text-balance sm:text-5xl">Pricing</h1>
       <p className="mt-4 max-w-[38rem] text-lg leading-relaxed text-muted">
-        Every plan starts with a free 3-day trial. Prices in US dollars, tax included where it
-        applies.
+        Founder and Growth start with a free 3-day trial. Starter starts today, with no trial.
+        Prices in US dollars, tax included where it applies.
       </p>
       <section aria-label="Plans" className="mt-10 grid gap-4 sm:grid-cols-2">
         {/* Only built tiers are listed (the founder, 12 Dec 2026: "don't list the agency plan
@@ -163,7 +163,7 @@ export default function PricingPage() {
 
       <section aria-labelledby="trial-heading" className="mt-10 flex flex-col gap-4">
         <h2 id="trial-heading" className="text-2xl tracking-tight">
-          How the trial works
+          How the trial works on Founder and Growth
         </h2>
         <ul className="flex flex-col gap-2.5 rounded-3xl bg-panel p-6 leading-relaxed sm:p-7">
           <Tick>A card is required to start it, and nothing is charged today.</Tick>

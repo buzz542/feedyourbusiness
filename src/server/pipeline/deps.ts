@@ -59,6 +59,23 @@ export function createServerCronDeps(): CronDeps {
   const ownerEmail = createOwnerEmailLookup(admin);
   const allowed = async (row: { id: string; owner_id: string }) =>
     (await allowlistedProducts([row], ownerEmail, loadAllowlist())).length > 0;
+  // The product owner's plan (profiles.plan, written only by the Stripe webhook), or null.
+  const ownerPlan = async (productId: string): Promise<string | null> => {
+    const product = await admin
+      .from("products")
+      .select("owner_id")
+      .eq("id", productId)
+      .maybeSingle();
+    if (product.error || !product.data) return null;
+    const profile = await admin
+      .from("profiles")
+      .select("plan")
+      .eq("id", product.data.owner_id)
+      .maybeSingle();
+    return profile.error ? null : (profile.data?.plan ?? null);
+  };
+  const suggestionsAllowed = async (productId: string) =>
+    entitlementsFor(await ownerPlan(productId)).suggestedReplies;
   const sourceFor = (id: string) => collectSources().find((s) => s.id === id) ?? null;
 
   let llm: Llm | undefined;
@@ -101,21 +118,7 @@ export function createServerCronDeps(): CronDeps {
     monthlyCap: (source) => monthlyCapFor(source),
     budgetFor: (source) => dailyBudgetFor(source),
     // The owner's plan: Growth and up collect twice the daily units (GR5).
-    async budgetFactor(productId) {
-      const product = await admin
-        .from("products")
-        .select("owner_id")
-        .eq("id", productId)
-        .maybeSingle();
-      if (product.error || !product.data) return 1;
-      const profile = await admin
-        .from("profiles")
-        .select("plan")
-        .eq("id", product.data.owner_id)
-        .maybeSingle();
-      const plan = profile.error ? null : (profile.data?.plan ?? null);
-      return entitlementsFor(plan).feedBudgetFactor;
-    },
+    budgetFactor: async (productId) => entitlementsFor(await ownerPlan(productId)).feedBudgetFactor,
     costFor: (source) => costPerUnitFor(source),
     userAgent: SOURCE_USER_AGENT,
     firstRun: createSupabaseFirstRun(admin, () =>
@@ -127,11 +130,14 @@ export function createServerCronDeps(): CronDeps {
     drafts: createDraftQueue({
       store: createSupabaseJobStore(admin),
       enabled: () => Boolean(process.env.ANTHROPIC_API_KEY),
+      // Starter has no suggested replies (the founder, 12 Dec 2026).
+      allowed: suggestionsAllowed,
       cards: (productId, since) => newDraftableCards(admin, productId, since),
     }),
   });
   // One job per card, run one at a time by the runner (src/server/drafts/pregenerate.ts).
   const draftHandler = createDraftJobHandler({
+    allowed: suggestionsAllowed,
     draft: (productPostId) =>
       createReplyDrafter({
         llm: (llm ??= createLlmFromEnv()),
