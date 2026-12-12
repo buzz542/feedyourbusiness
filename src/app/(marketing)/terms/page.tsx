@@ -58,12 +58,12 @@ export default function Page() {
             : "Plans and their prices are on our pricing page, tax included where it applies. Stripe sells the subscription to you as merchant of record and handles tax."}
         </p>
         <p>
-          The Founder and Growth plans start with a free 3-day trial. A card is required, and
-          nothing is charged until the trial ends. We email you at least 48 hours before the first
-          charge, with its amount. When the trial ends your card is charged your plan&apos;s monthly
-          price, then the same price every month until you cancel. The Starter plan has no trial: it
-          starts, and is charged, the day you subscribe, then the same price every month until you
-          cancel.
+          The Founder plan starts with a free 3-day trial. A card is required, and nothing is
+          charged until the trial ends. We email you at least 48 hours before the first charge, with
+          its amount. When the trial ends your card is charged your plan&apos;s monthly price, then
+          the same price every month until you cancel. The Starter and Growth plans have no trial:
+          they start, and are charged, the day you subscribe, then the same price every month until
+          you cancel.
         </p>
       </Section>
       <Section id="cancel" title="Canceling">

@@ -35,7 +35,8 @@ describe("the tiers", () => {
     expect(tierById("starter").trial).toBe(false);
     expect(entitlementsFor("starter").suggestedReplies).toBe(false);
     expect(tierById("starter").features.join(" ")).not.toMatch(/suggested repl/i);
-    for (const id of ["founder", "growth"] as const) expect(tierById(id).trial).toBe(true);
+    // Only Founder has the trial (the founder, 12 Dec 2026: "change that on the free trial").
+    expect(TIERS.filter((t) => t.trial && t.built).map((t) => t.id)).toEqual(["founder"]);
     for (const plan of ["pro", "growth", "agency"])
       expect(entitlementsFor(plan).suggestedReplies).toBe(true);
     for (const plan of ["none", null, "platinum"])

@@ -261,7 +261,7 @@ const faq = (
   [
     "How does the trial work?",
     multi
-      ? "Founder and Growth start with a free 3-day trial. Starter starts today, with no trial. A card is required to start the trial, and nothing is charged today. When the trial ends, your card is charged your plan's monthly price, then every month until you cancel."
+      ? "Only the Founder plan has a free 3-day trial. Starter and Growth start today, with no trial. A card is required to start the trial, and nothing is charged today. When the trial ends, your card is charged your plan's monthly price, then every month until you cancel."
       : "Start with a free 3-day trial. A card is required to start it, and nothing is charged today. When the trial ends, your card is charged $69, then $69 every month until you cancel.",
   ],
   [
@@ -349,8 +349,8 @@ function Terms({ audit, from }: { audit: boolean; from: string | null }) {
       <div className="flex flex-col gap-2 text-sm text-muted">
         <p className="font-medium text-ink">
           {audit
-            ? `The audit is free. Plans cost from ${from} a ${every}, tax included where it applies. Founder ($69 a month) and Growth have a free ${TRIAL_DAYS}-day trial.`
-            : `Plans from ${from} a ${every}, tax included where it applies. Founder ($69 a month) and Growth have a free ${TRIAL_DAYS}-day trial.`}
+            ? `The audit is free. Plans cost from ${from} a ${every}, tax included where it applies. Only the Founder plan ($69 a month) has a free ${TRIAL_DAYS}-day trial.`
+            : `Plans from ${from} a ${every}, tax included where it applies. Only the Founder plan ($69 a month) has a free ${TRIAL_DAYS}-day trial.`}
         </p>
         {isLaunchOpen() ? null : (
           <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>
@@ -782,8 +782,8 @@ export default function Home() {
             </div>
             <ul className="flex flex-col gap-3 leading-relaxed">
               <li>
-                Founder and Growth start with a free 3-day trial. Starter starts today, with no
-                trial.
+                Only the Founder plan has a free 3-day trial. Starter and Growth start today, with
+                no trial.
               </li>
               <li>A card is required to start the trial, and nothing is charged today.</li>
               <li>

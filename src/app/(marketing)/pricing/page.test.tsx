@@ -77,9 +77,9 @@ describe("pricing page", () => {
     vi.stubEnv("STRIPE_PRICE_ID_STARTER", "price_s1");
     vi.stubEnv("STRIPE_PRICE_ID_GROWTH", "price_g1");
     const text = renderToStaticMarkup(<PricingPage />).replace(/<[^>]+>/g, "|");
-    expect(text.match(/\|Start now\|/g)?.length).toBe(1);
-    expect(text.match(/Start your free 3-day trial/g)?.length).toBe(2);
-    expect(text).toContain("Starter starts today, with no trial.");
+    expect(text.match(/\|Start now\|/g)?.length).toBe(2);
+    expect(text.match(/Start your free 3-day trial/g)?.length).toBe(1);
+    expect(text).toContain("Starter and Growth start today, with no trial.");
     expect(text).not.toContain("Every plan starts with a free");
   });
 

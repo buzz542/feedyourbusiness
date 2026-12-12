@@ -92,7 +92,8 @@ export const TIERS: readonly Tier[] = [
       RECHECK_FEATURE,
     ],
     getFound: true,
-    trial: true,
+    // No trial on Growth either (the founder, 12 Dec 2026): only Founder has one.
+    trial: false,
     suggestedReplies: true,
   },
   {
