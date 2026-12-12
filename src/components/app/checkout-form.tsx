@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 
 const ERRORS: Record<string, string> = {
-  consent_required: "Check the box to continue.",
+  consent_required: "Checkout is not available right now. Try again soon.",
   subscription_exists: "You already have a subscription. See Settings.",
   private_beta: "FeedYourBusiness is in private beta.",
 };
@@ -24,9 +24,9 @@ export interface PlanOption {
 }
 
 /**
- * The consent box and the two ways in (docs/PLAN.md 10.1, 10.2; the founder, 2 and 3 Dec 2026):
+ * The consent wording and the ways in (docs/PLAN.md 10.1, 10.2; the founder, 2 and 3 Dec 2026):
  * each option is a card with its own button, the chosen card has the strong outline, and the free
- * trial is chosen to begin with. One consent box covers both.
+ * trial is chosen to begin with. Pressing either button is the consent (no tick box, 12 Dec 2026).
  */
 export function CheckoutForm({
   consentWording,
@@ -39,7 +39,6 @@ export function CheckoutForm({
   options: Partial<Record<Plan, PlanOption>>;
 }) {
   const plans = (["trial", "now"] as const).filter((p) => options[p]);
-  const [consent, setConsent] = useState(false);
   const [chosen, setChosen] = useState<Plan>(plans[0] ?? "now");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,7 +48,7 @@ export function CheckoutForm({
     setBusy(true);
     setError(null);
     try {
-      const result = await startCheckout(consent, plan);
+      const result = await startCheckout(true, plan);
       if (result.url) {
         window.location.assign(result.url);
         return;
@@ -65,16 +64,9 @@ export function CheckoutForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          name="consent"
-          checked={consent}
-          onChange={(e) => setConsent(e.target.checked)}
-          className="mt-1"
-        />
-        <span>{consentWording}</span>
-      </label>
+      {/* The founder, 12 Dec 2026: no tick box. Pressing a start button is the express request
+          to start the service now (docs/PLAN.md 2.4, 10.2), so the wording sits right above. */}
+      <p className="text-sm text-muted">{consentWording}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {plans.map((plan) => {
           const option = options[plan]!;
@@ -113,7 +105,7 @@ export function CheckoutForm({
               <div className="text-sm">{option.body}</div>
               <Button
                 variant={selected ? "primary" : "secondary"}
-                disabled={!consent || busy}
+                disabled={busy}
                 onClick={(event) => {
                   event.stopPropagation();
                   void start(plan);
@@ -127,7 +119,7 @@ export function CheckoutForm({
         })}
       </div>
       <p role="status" aria-live="polite" className="text-sm text-muted">
-        {error ?? (consent ? "" : "Tick the box above, then choose how to start.")}
+        {error ?? ""}
       </p>
     </div>
   );

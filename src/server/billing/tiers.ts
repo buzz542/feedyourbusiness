@@ -83,7 +83,8 @@ export const TIERS: readonly Tier[] = [
     unitAmount: 14900,
     // Built 11 Dec 2026 (docs/TASKS.md GR1, GR2, GR3, GR5). Sold once its Stripe price exists.
     built: true,
-    summary: "More of the feed, and closer tracking of how AI names you.",
+    summary:
+      "Everything in Founder, plus up to twice as many posts checked each day, your rivals tracked over time and CSV exports.",
     features: [
       "Everything in Founder",
       "Up to twice the daily collection for your feed",

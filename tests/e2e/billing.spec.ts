@@ -89,7 +89,6 @@ test.describe("billing in Stripe test mode", () => {
     await expect(page.getByText("tax included where it applies")).toBeVisible();
     const start = page.getByRole("button", { name: "Start my free 3-day trial" });
     await expect(start).toBeDisabled();
-    await page.getByRole("checkbox").check();
     const toStripe = page.waitForRequest((r) => r.url().startsWith("https://checkout.stripe.com/"));
     await start.click();
     const checkoutUrl = (await toStripe).url();

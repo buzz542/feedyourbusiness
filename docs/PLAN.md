@@ -1418,7 +1418,9 @@ The plumbing exists and is tested (section 3.1). What remains:
    applies (configure the Stripe price as tax-inclusive if Managed Payments supports it; otherwise show the
    tax-inclusive total for the visitor's country before checkout), the renewal terms
    (`renewalTerms()`), when the first charge happens, the reminder 48 hours before it, how to cancel, and the
-   consent checkbox for starting the service during the cancellation period. Checkout requires the box.
+   consent for starting the service during the cancellation period. _Changed 12 Dec 2026 by the founder: no
+   tick box. The consent wording sits right above the start buttons and pressing one is the express request;
+   the handler still requires `{ consent: true }`, which only that press sends._
 2. **Consent record:** the checkout handler requires `{ consent: true }`, puts the time in the
    subscription's metadata, and the webhook writes `profiles.service_consent_at`. The consent wording is a
    constant marked for solicitor review (`(you)` box).

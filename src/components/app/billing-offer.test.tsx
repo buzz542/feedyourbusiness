@@ -20,7 +20,8 @@ describe("BillingOffer", () => {
     expect(html).toContain("November 5, 2026 at 12:00 PM UTC");
     expect(html).toContain("at least 48 hours before the first $69.00 charge");
     expect(html).toContain("Cancel any time in Settings, in two clicks.");
-    expect(html).toContain('type="checkbox"');
+    // No tick box (the founder, 12 Dec 2026): the wording sits above the buttons.
+    expect(html).not.toContain('type="checkbox"');
     expect(html).toContain(CONSENT_WORDING);
     expect(html).toContain("then every month until you cancel");
   });
@@ -39,8 +40,9 @@ describe("BillingOffer", () => {
     expect(text).toContain("$69.00 is charged today, then every month until you cancel");
     expect(html).toContain("Start my free 3-day trial");
     expect(html).toContain("Start the plan now, $69.00 today");
-    // One consent box covers both.
-    expect(html.match(/type="checkbox"/g)).toHaveLength(1);
+    // One consent line covers both: pressing a button is the consent.
+    expect(html).not.toContain('type="checkbox"');
+    expect(html).not.toContain('disabled=""');
   });
 
   it("puts each option's own button inside it, outlines the chosen one, and states the refund rule (3 Dec 2026)", () => {
@@ -60,8 +62,10 @@ describe("BillingOffer", () => {
     expect(outline("trial")).toContain("border-ink");
     expect(outline("now")).not.toContain("border-ink");
     // Honest about the law: a full refund within 24 hours, then the 14-day right, less days used.
-    expect(CONSENT_WORDING).toContain("full refund if I ask within 24 hours of my first payment");
-    expect(CONSENT_WORDING).toContain("within 14 days of my first payment");
+    expect(CONSENT_WORDING).toContain(
+      "full refund if you ask within 24 hours of your first payment",
+    );
+    expect(CONSENT_WORDING).toContain("within 14 days of your first payment");
     expect(CONSENT_WORDING).not.toMatch(/no refund|not eligible|ineligible/i);
   });
 

@@ -11,7 +11,7 @@ describe("terms page", () => {
     .replace(/\s+/g, " ");
 
   it("states the full refund in the hours the billing constant and checkout consent use", () => {
-    expect(CONSENT_WORDING).toContain(`within ${FULL_REFUND_HOURS} hours of my first payment`);
+    expect(CONSENT_WORDING).toContain(`within ${FULL_REFUND_HOURS} hours of your first payment`);
     expect(html).toContain(
       `If you ask within ${FULL_REFUND_HOURS} hours of your first payment, we refund that payment in full.`,
     );
