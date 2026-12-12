@@ -148,7 +148,9 @@ export default function PricingPage() {
         applies.
       </p>
       <section aria-label="Plans" className="mt-10 grid gap-4 sm:grid-cols-2">
-        {TIERS.map((tier) => (
+        {/* Only built tiers are listed (the founder, 12 Dec 2026: "don't list the agency plan
+            yet"); a built tier without its price says Coming soon. */}
+        {TIERS.filter((t) => t.built).map((tier) => (
           <TierCard
             key={tier.id}
             tier={tier}

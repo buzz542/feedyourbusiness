@@ -41,7 +41,7 @@ Four tiers live in `src/server/billing/tiers.ts`; docs/research/pricing-tiers.md
   after changing any of them.
 - Growth is built (11 Dec 2026): twice the daily feed volume, Rivals over time, CSV downloads, and checks
   every 3 days while the weekly re-run is on. It sells once `STRIPE_PRICE_ID_GROWTH` is set ($149.00 USD,
-  monthly, tax-inclusive) and production has the tiers migration. Agency is `built: false`: its core
+  monthly, tax-inclusive) and production has the tiers migration. Agency is `built: false` and not listed on the pricing page at all (the founder, 12 Dec 2026): its core
   (client workspaces, seats) needs your decision on D9, so its env var does nothing.
 - Before Starter goes on sale, run the migration `audit_conversion_tiers` on production (it adds `starter`
   to the allowed plans). Until then a Starter subscription could not be written.

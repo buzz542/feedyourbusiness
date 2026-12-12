@@ -31,7 +31,6 @@ describe("pricing page", () => {
       ["Starter", "$29"],
       ["Founder", "$69"],
       ["Growth", "$149"],
-      ["Agency", "$349"],
     ]) {
       expect(html).toContain(`${name}`);
       expect(html).toContain(`${price} a month`);
@@ -51,7 +50,10 @@ describe("pricing page", () => {
     // Growth is built (11 Dec 2026), so its price ID puts it on sale; Agency never is.
     expect(raw).toContain("tier%3Dgrowth");
     expect(raw).not.toContain("tier%3Dagency");
-    expect(raw.match(/Coming soon/g)?.length).toBe(2);
+    // Only Starter, still unpriced here, says Coming soon; Agency is not listed at all.
+    expect(raw.match(/Coming soon/g)?.length).toBe(1);
+    expect(raw).not.toContain("Agency");
+    expect(raw).not.toContain("$349");
     expect(raw).toContain("Email me when it is ready");
   });
 
@@ -67,11 +69,13 @@ describe("pricing page", () => {
     vi.stubEnv("STRIPE_PRICE_ID_STARTER", "price_s1");
     const raw = renderToStaticMarkup(<PricingPage />);
     expect(raw).toContain(encodeURIComponent("/app/billing?tier=starter"));
-    expect(raw.match(/Coming soon/g)?.length).toBe(2);
+    expect(raw).not.toContain("Agency");
   });
 
   it("states the numbers the billing code uses", () => {
-    for (const tier of TIERS) expect(html).toContain(`${dollars(tier.unitAmount)} a month`);
+    for (const tier of TIERS.filter((t) => t.built))
+      expect(html).toContain(`${dollars(tier.unitAmount)} a month`);
+    expect(html).not.toContain("$349");
     expect(html).toContain(`free ${TRIAL_DAYS}-day trial`);
     expect(html).toContain(`${REMINDER_HOURS_BEFORE_CHARGE} hours`);
   });
