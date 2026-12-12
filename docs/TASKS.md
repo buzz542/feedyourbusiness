@@ -400,7 +400,7 @@ The audit start stays as it was (a site and an email, no account). After it, one
 ## Conversion and tiers (the founder, 10 Dec 2026; docs/research/pricing-tiers.md)
 
 - [x] C1 Header: the trial button is hidden below md, so it is never clipped at 375px or 390px.
-- [x] C2 Tiers in code (`src/server/billing/tiers.ts`): Starter $29, Founder $69, Growth $149, Agency $349; a tier sells only when built and priced; checkout, webhook, reminders, health, terms and /pricing follow it. Migration `20261212093048_audit_conversion_tiers.sql` (dev only).
+- [x] C2 Tiers in code (`src/server/billing/tiers.ts`): Starter $29, Founder $69, Growth $149, Agency $349; a tier sells only when built and priced; checkout, webhook, reminders, health, terms and /pricing follow it. Migration `20261212093048_audit_conversion_tiers.sql`, tested in `tests/db/audit-conversion-tiers.test.ts`; applied to development, then to production on 12 Dec 2026 with the founder's yes (C5).
 - [x] C3 Free audit: one step with real progress, a full report (score, questions, brands), one fix in full and the rest locked server-side, a Hacker News count (no posts), a phone bar, optional email, three public events.
 - [x] C4 Home: proof strip, problem, Audit/Fix/Find buyers, a sample report, features led by lead finding.
 - [x] C5 Production migration `audit_conversion_tiers` applied 12 Dec 2026 with the founder's yes (version 20261212093048), then `AI_AUDIT_EMAIL_OPTIONAL=1`. (you) The Starter and Growth prices (docs/BILLING.md).

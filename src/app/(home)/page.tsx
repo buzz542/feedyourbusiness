@@ -21,6 +21,12 @@ const DESCRIPTION =
 const META_DESCRIPTION =
   "FeedYourBusiness shows which brands AI assistants name when your buyers ask, helps you fix the basics that make your site easier for search engines to read, and finds public conversations about the problem your product solves.";
 
+/**
+ * The hero runs the free audit's server actions (12 Dec 2026), which use this page's limit:
+ * reading the site and asking the questions each take up to a minute, as on /ai-audit.
+ */
+export const maxDuration = 60;
+
 export const metadata: Metadata = {
   title: { absolute: "FeedYourBusiness: get found, and find people asking for what you built" },
   description: META_DESCRIPTION,
@@ -133,9 +139,9 @@ const STEPS_OPEN: Array<[string, string]> = [
  */
 function ReportShot() {
   const brands: Array<[string, number, boolean]> = [
-    ["Paydrift", 9, false],
-    ["Billnest", 6, false],
-    ["Ledgerly", 3, true],
+    ["Paydrift", 2, false],
+    ["Billnest", 2, false],
+    ["Ledgerly", 1, true],
   ];
   return (
     <figure aria-label="Example report" className="flex flex-col gap-3">
@@ -161,7 +167,7 @@ function ReportShot() {
                 <span className="text-negative">33</span>
                 <span className="text-muted"> out of 100</span>
               </p>
-              <p className="text-muted">Ledgerly was named in 3 of 9 answers.</p>
+              <p className="text-muted">Ledgerly was named in 1 of 3 answers.</p>
             </div>
             <div role="list" className="flex flex-col divide-y divide-rule border-y border-rule">
               {brands.map(([name, n, you]) => (
@@ -176,10 +182,10 @@ function ReportShot() {
                       className={
                         you ? "block h-2 rounded-full bg-ink" : "block h-2 rounded-full bg-control"
                       }
-                      style={{ width: `${(n / 9) * 100}%` }}
+                      style={{ width: `${(n / 3) * 100}%` }}
                     />
                   </span>
-                  <span className="w-24 text-right text-sm text-muted tabular-nums">{`${n} of 9 answers`}</span>
+                  <span className="w-24 text-right text-sm text-muted tabular-nums">{`${n} of 3 answers`}</span>
                 </div>
               ))}
             </div>
@@ -485,6 +491,21 @@ export default function Home() {
             </div>
             <AuditLine audit />
             <Terms audit from={from} />
+            {/* What the form keeps, where it is collected (as on /ai-audit). */}
+            <p className="max-w-2xl text-sm leading-relaxed text-muted">
+              {auditEmailOptional()
+                ? "We keep your site address, your questions and the report for 30 days, then delete them. Your email too, only if you ask us to send you the report."
+                : "We keep your site address, your email, your questions and the report for 30 days, then delete them."}{" "}
+              More in our{" "}
+              <Link href="/privacy" className="underline underline-offset-4">
+                privacy notice
+              </Link>
+              .
+            </p>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted">
+              It shows what one assistant says, not every AI assistant. It is one run on one day: AI
+              answers vary, so it is not a ranking.
+            </p>
           </section>
           <section aria-labelledby="sample" className="-mt-8 scroll-mt-28 sm:-mt-12">
             <h2 id="sample" className="sr-only">

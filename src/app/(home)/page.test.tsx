@@ -6,7 +6,7 @@ import { loadDenylist } from "../../../compliance/lib/denylist.mjs";
 import { checkCopy, claimNumbers } from "../../../compliance/lib/scan-copy";
 import { PRICE } from "@/app/(marketing)/_components/price";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
-import Home, { metadata } from "./page";
+import Home, { maxDuration, metadata } from "./page";
 
 // The hero holds the audit's start form (12 Dec 2026), a client component that uses the router.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
@@ -263,5 +263,11 @@ describe("the platforms the home page names (compliance review, 10 Dec 2026)", (
     expect(page).toContain("Hacker News and Bluesky, read for you each day");
     expect(page).toContain("Hacker News and Bluesky, collected for you each day.");
     expect(page).not.toMatch(/Reddit, (read|collected) for you each day/);
+  });
+});
+
+describe("the hero's audit actions", () => {
+  it("get the same minute as /ai-audit, so an audit started from the hero is not cut off", () => {
+    expect(maxDuration).toBe(60);
   });
 });
