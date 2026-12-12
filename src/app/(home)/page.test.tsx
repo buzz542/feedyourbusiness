@@ -8,6 +8,13 @@ import { PRICE } from "@/app/(marketing)/_components/price";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
 import Home, { metadata } from "./page";
 
+// The hero holds the audit's start form (12 Dec 2026), a client component that uses the router.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/app/(marketing)/ai-audit/actions", () => ({
+  startAuditAction: vi.fn(),
+  runDraftAction: vi.fn(),
+}));
+
 /** The landing page (docs/PLAN.md 9.6, M9). */
 
 const html = renderToStaticMarkup(<Home />);
@@ -184,6 +191,7 @@ describe("landing page", () => {
   it("makes the free audit the one primary action once it is open (docs/DESIGN-V2.md 4.1)", () => {
     vi.stubEnv("AI_AUDIT_ENABLED", "1");
     vi.stubEnv("ANTHROPIC_API_KEY", "sk-ant-test");
+    vi.stubEnv("AI_AUDIT_EMAIL_OPTIONAL", "1");
     let open = "";
     try {
       open = renderToStaticMarkup(<Home />);
@@ -193,8 +201,8 @@ describe("landing page", () => {
     // The audit has its own sections now (10 Dec 2026): proof strip, problem, Audit, Fix, Find
     // buyers, and a sample report; the features lead with finding buyers.
     expect(open).toContain("The audit needs no account and no card");
-    expect(open).toContain("See what the audit shows.");
     expect(open).toContain("Example report");
+    expect(open).toContain("Then find the people asking.");
     const features = open.slice(open.indexOf('aria-labelledby="features"'));
     expect(features.indexOf(">A daily feed of buyers<")).toBeLessThan(
       features.indexOf(">Get found<"),
@@ -205,8 +213,11 @@ describe("landing page", () => {
     expect(open).toContain("fix the basics that help search engines read your site");
     expect(html).not.toContain("Get found. Find them.");
     expect(unclaimedBlocks(open).missing).toEqual([]);
-    const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="example"'));
-    expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Run the free AI audit<\/a>/);
+    // The hero holds the website box and the audit button itself (12 Dec 2026), then the report.
+    const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="sample"'));
+    expect(hero).toContain('name="url"');
+    expect(hero).toMatch(/<button[^>]*type="submit"[^>]*>Run the free AI audit<\/button>/);
+    expect(hero).not.toContain('name="email"');
     expect(hero).toContain("Free, with no account. See which brands an AI assistant names");
     // The price still sits beside the first action, and says the audit itself is free: the trial
     // and the $69 are the product's (docs/DESIGN-V2.md 4.3, 7 Dec 2026).

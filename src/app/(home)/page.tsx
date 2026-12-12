@@ -10,6 +10,9 @@ import { auditLinkOpen } from "@/server/audit/wiring";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
 import { PRICE } from "@/app/(marketing)/_components/price";
 import { CtaLink, ExampleViewed } from "@/app/(marketing)/_components/tracked";
+import { runDraftAction, startAuditAction } from "@/app/(marketing)/ai-audit/actions";
+import { StartForm } from "@/app/(marketing)/ai-audit/start-form";
+import { auditEmailOptional } from "@/server/audit/config";
 import { dollars, isSellable, priceIdsFromEnv, TIERS } from "@/server/billing/tiers";
 
 const DESCRIPTION =
@@ -123,56 +126,105 @@ const STEPS_OPEN: Array<[string, string]> = [
   ],
 ];
 
-/** The sample report, invented, in the report's own shapes (labeled "Example, invented"). */
-function SampleReport() {
+/**
+ * The product shot under the hero: the report the audit produces, wide, in a plain window frame.
+ * Invented and labeled "Example, invented"; drawn in the report's own shapes, never a screenshot of
+ * a real audit.
+ */
+function ReportShot() {
+  const brands: Array<[string, number, boolean]> = [
+    ["Paydrift", 9, false],
+    ["Billnest", 6, false],
+    ["Ledgerly", 3, true],
+  ];
+  return (
+    <figure aria-label="Example report" className="flex flex-col gap-3">
+      <div className="overflow-hidden rounded-3xl border border-rule bg-panel shadow-2xl shadow-black/10">
+        <div
+          aria-hidden="true"
+          className="flex items-center gap-1.5 border-b border-rule px-5 py-3"
+        >
+          <span className="size-2.5 rounded-full bg-control/40" />
+          <span className="size-2.5 rounded-full bg-control/40" />
+          <span className="size-2.5 rounded-full bg-control/40" />
+        </div>
+        <div className="grid gap-6 bg-surface p-6 sm:p-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
+          <div className="flex flex-col gap-5">
+            <p className="text-xs font-medium tracking-wide text-muted uppercase">
+              Example, invented
+            </p>
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
+                AI visibility score for ledgerly
+              </p>
+              <p className="font-display text-6xl tracking-tight sm:text-7xl">
+                <span className="text-negative">33</span>
+                <span className="text-muted"> out of 100</span>
+              </p>
+              <p className="text-muted">Ledgerly was named in 3 of 9 answers.</p>
+            </div>
+            <div role="list" className="flex flex-col divide-y divide-rule border-y border-rule">
+              {brands.map(([name, n, you]) => (
+                <div
+                  role="listitem"
+                  key={name}
+                  className="flex items-center gap-3 py-2.5 text-[15px]"
+                >
+                  <span className={you ? "w-24 font-semibold" : "w-24"}>{name}</span>
+                  <span aria-hidden="true" className="h-2 flex-1 rounded-full bg-selected">
+                    <span
+                      className={
+                        you ? "block h-2 rounded-full bg-ink" : "block h-2 rounded-full bg-control"
+                      }
+                      style={{ width: `${(n / 9) * 100}%` }}
+                    />
+                  </span>
+                  <span className="w-24 text-right text-sm text-muted tabular-nums">{`${n} of 9 answers`}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <SampleReportBody />
+        </div>
+      </div>
+    </figure>
+  );
+}
+
+/** The questions and one locked fix, shared by the product shot. */
+function SampleReportBody() {
   const rows: Array<[string, string, string]> = [
     ["What is a good invoicing app for freelancers?", "Named you", "Also named: Paydrift"],
     ["How do I stop chasing late invoices?", "Not named", "Named instead: Paydrift, Billnest"],
     ["Which invoice tool sends reminders by itself?", "Not named", "Named instead: Billnest"],
   ];
   return (
-    <figure aria-label="Example report" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-6 rounded-3xl border border-rule bg-surface p-6 sm:p-8">
-        <p className="text-xs font-medium tracking-wide text-muted uppercase">Example, invented</p>
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
-            AI visibility score
-          </p>
-          <p className="font-display text-5xl tracking-tight">
-            <span className="text-negative">33</span>
-            <span className="text-muted"> out of 100</span>
-          </p>
-          <p className="text-muted">Ledgerly was named in 1 of 3 answers.</p>
-        </div>
-        <div role="list" className="flex flex-col divide-y divide-rule border-y border-rule">
-          {rows.map(([q, named, who]) => (
-            <div role="listitem" key={q} className="flex flex-col gap-1 py-3 text-[15px]">
-              <span className="flex flex-wrap justify-between gap-x-4">
-                <span className="font-medium">{q}</span>
-                <span className="text-sm text-muted">{named}</span>
-              </span>
-              <span className="text-sm text-muted">{who}</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-full bg-negative px-2.5 py-0.5 text-xs font-semibold text-paper">
-              High impact
+    <div className="flex flex-col gap-5">
+      <div role="list" className="flex flex-col divide-y divide-rule border-y border-rule">
+        {rows.map(([q, named, who]) => (
+          <div role="listitem" key={q} className="flex flex-col gap-1 py-3 text-[15px]">
+            <span className="flex flex-wrap justify-between gap-x-4">
+              <span className="font-medium">{q}</span>
+              <span className="text-sm text-muted">{named}</span>
             </span>
-            <span className="text-muted">Steps in your trial</span>
+            <span className="text-sm text-muted">{who}</span>
           </div>
-          <p className="font-medium">Search engines cannot find your sitemap</p>
-          <span aria-hidden="true" className="flex flex-col gap-2">
-            <span className="h-2.5 w-11/12 rounded-full bg-selected" />
-            <span className="h-2.5 w-2/3 rounded-full bg-selected" />
-          </span>
-        </div>
+        ))}
       </div>
-      <p className="text-sm text-muted">
-        Your report shows every question, one fix in full, and the rest of your fixes by title.
-      </p>
-    </figure>
+      <div className="flex flex-col gap-2 rounded-2xl border border-rule p-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="rounded-full bg-negative px-2.5 py-0.5 text-xs font-semibold text-paper">
+            High impact
+          </span>
+          <span className="text-muted">Steps in your trial</span>
+        </div>
+        <span className="font-medium">Search engines cannot find your sitemap</span>
+        <span aria-hidden="true" className="flex flex-col gap-2">
+          <span className="h-2.5 w-11/12 rounded-full bg-selected" />
+          <span className="h-2.5 w-2/3 rounded-full bg-selected" />
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -407,47 +459,86 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_NAME_SCHEMA) }}
       />
-      <section
-        aria-labelledby="hero"
-        className="grid items-center gap-12 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:pt-16"
-      >
-        <div className="flex flex-col gap-6">
-          <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
-            For founders doing their own marketing
-          </p>
-          <h1 id="hero" className="text-5xl leading-[1.02] tracking-tight text-balance sm:text-7xl">
-            {audit ? HERO_TITLE_WITH_AUDIT : HERO_TITLE}
-          </h1>
-          <p className="max-w-[34rem] text-lg leading-relaxed text-muted">
-            {audit ? HERO_SUB_WITH_AUDIT : DESCRIPTION}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <PrimaryCta placement="hero" audit={audit} />
-            {/* One primary button once the audit is open (10 Dec 2026): the example is a quiet
+      {audit ? (
+        <>
+          {/* The hero once the audit is open (the founder, 12 Dec 2026): the website box and the
+              button in the first screen, then the report it produces, large, as the product shot. */}
+          <section aria-labelledby="hero" className="flex flex-col gap-7 pt-6 lg:pt-14">
+            <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
+              For founders doing their own marketing
+            </p>
+            <h1
+              id="hero"
+              className="max-w-4xl text-6xl leading-[0.98] tracking-tight text-balance sm:text-8xl"
+            >
+              {HERO_TITLE_WITH_AUDIT}
+            </h1>
+            <p className="max-w-[38rem] text-lg leading-relaxed text-muted sm:text-xl">
+              {HERO_SUB_WITH_AUDIT}
+            </p>
+            <div className="w-full max-w-2xl">
+              <StartForm
+                start={startAuditAction}
+                runDraft={runDraftAction}
+                emailRequired={!auditEmailOptional()}
+              />
+            </div>
+            <AuditLine audit />
+            <Terms audit from={from} />
+          </section>
+          <section aria-labelledby="sample" className="-mt-8 scroll-mt-28 sm:-mt-12">
+            <h2 id="sample" className="sr-only">
+              Example report
+            </h2>
+            <ReportShot />
+          </section>
+        </>
+      ) : (
+        <section
+          aria-labelledby="hero"
+          className="grid items-center gap-12 pt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:pt-16"
+        >
+          <div className="flex flex-col gap-6">
+            <p className="text-xs font-semibold tracking-[0.14em] text-muted uppercase">
+              For founders doing their own marketing
+            </p>
+            <h1
+              id="hero"
+              className="text-5xl leading-[1.02] tracking-tight text-balance sm:text-7xl"
+            >
+              {audit ? HERO_TITLE_WITH_AUDIT : HERO_TITLE}
+            </h1>
+            <p className="max-w-[34rem] text-lg leading-relaxed text-muted">
+              {audit ? HERO_SUB_WITH_AUDIT : DESCRIPTION}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <PrimaryCta placement="hero" audit={audit} />
+              {/* One primary button once the audit is open (10 Dec 2026): the example is a quiet
                 text link, not a second button. */}
-            {audit ? (
-              <a
-                href="#sample"
-                className="inline-flex min-h-12 items-center text-base font-medium underline underline-offset-4"
-              >
-                See a sample report
-              </a>
-            ) : (
-              <a
-                href="#example"
-                className="inline-flex min-h-12 items-center justify-center rounded-full border border-control bg-surface px-6 text-base font-medium transition-colors duration-150 hover:border-ink"
-              >
-                See an example
-              </a>
-            )}
+              {audit ? (
+                <a
+                  href="#sample"
+                  className="inline-flex min-h-12 items-center text-base font-medium underline underline-offset-4"
+                >
+                  See a sample report
+                </a>
+              ) : (
+                <a
+                  href="#example"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full border border-control bg-surface px-6 text-base font-medium transition-colors duration-150 hover:border-ink"
+                >
+                  See an example
+                </a>
+              )}
+            </div>
+            <AuditLine audit={audit} />
+            <Terms audit={audit} from={from} />
           </div>
-          <AuditLine audit={audit} />
-          <Terms audit={audit} from={from} />
-        </div>
-        <ExampleViewed id="example" className="scroll-mt-28">
-          <AppPreview />
-        </ExampleViewed>
-      </section>
+          <ExampleViewed id="example" className="scroll-mt-28">
+            <AppPreview />
+          </ExampleViewed>
+        </section>
+      )}
 
       {audit ? (
         <section aria-label="What you get" className="-mt-12 sm:-mt-20">
@@ -515,20 +606,19 @@ export default function Home() {
 
       {audit ? (
         <section
-          aria-labelledby="sample"
-          className="grid scroll-mt-28 gap-10 lg:grid-cols-2 lg:items-start"
+          aria-labelledby="find"
+          className="grid scroll-mt-28 gap-10 lg:grid-cols-2 lg:items-center"
         >
           <div className="flex flex-col gap-6">
-            <SectionHeading id="sample">See what the audit shows.</SectionHeading>
+            <SectionHeading id="find">Then find the people asking.</SectionHeading>
             <p className="text-lg leading-relaxed text-muted">
-              A score out of 100, every buyer question with the brands named instead of you, and
-              your fixes ranked by impact.
+              Each day, public posts where someone asks for a tool like yours, with why each one
+              matched and a suggested reply for you to change and post yourself.
             </p>
-            <div>
-              <PrimaryCta placement="sample" audit />
-            </div>
           </div>
-          <SampleReport />
+          <ExampleViewed id="example" className="scroll-mt-28">
+            <AppPreview />
+          </ExampleViewed>
         </section>
       ) : null}
 
