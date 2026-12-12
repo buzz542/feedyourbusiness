@@ -71,6 +71,10 @@ Four tiers live in `src/server/billing/tiers.ts`; docs/research/pricing-tiers.md
    `stripe_price` should end with "tiers priced: starter, founder". Then a test checkout from
    `/pricing`, Starter button: the Stripe page shows $29, and `profiles.plan` becomes `starter`.
 
+Starter has no free trial and no suggested replies (the founder, 12 Dec 2026); Founder and Growth
+keep the 3-day trial. When you move someone to Starter by hand in Stripe while they are trialing,
+end the trial in the same change, or they keep a trial Starter never offers.
+
 ## Steps
 
 1. **Authorize Stripe.** In claude.ai, open Settings, then Connectors, and authorize Stripe. Until then Claude

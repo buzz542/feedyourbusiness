@@ -83,6 +83,12 @@ describe("pricing page", () => {
     expect(text).not.toContain("Every plan starts with a free");
   });
 
+  it("never lists suggested replies under In every plan: Starter has none", () => {
+    const section = html.slice(html.indexOf("In every plan"), html.indexOf("Questions"));
+    expect(section.length).toBeGreaterThan(50);
+    expect(section).not.toMatch(/suggest/i);
+  });
+
   it("states the numbers the billing code uses", () => {
     for (const tier of TIERS.filter((t) => t.built))
       expect(html).toContain(`${dollars(tier.unitAmount)} a month`);

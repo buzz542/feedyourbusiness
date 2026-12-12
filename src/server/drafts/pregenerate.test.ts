@@ -11,6 +11,7 @@ import {
 
 /** Pre-generated suggested replies (the founder, 8 Dec 2026): one small job per new card. */
 
+const yes = async () => true;
 const NOW = new Date("2026-12-08T09:00:00Z");
 const TEXT = "A suggestion with a sentence nobody else would write";
 
@@ -86,7 +87,7 @@ describe("createDraftJobHandler", () => {
       text: TEXT,
       similar: false,
     }));
-    const result = await createDraftJobHandler({ draft })(job(), ctx());
+    const result = await createDraftJobHandler({ draft, allowed: yes })(job(), ctx());
     expect(draft).toHaveBeenCalledWith("card-1");
     expect(result).toEqual({ status: "done", payload: { result: "drafted" } });
     expect(JSON.stringify(result)).not.toContain(TEXT);
@@ -94,7 +95,7 @@ describe("createDraftJobHandler", () => {
 
   it("comes back in 6 hours when today's cap is reached, so the card still gets a suggestion", async () => {
     const draft = async (): Promise<DraftResult> => ({ kind: "cap", cap: 50 });
-    expect(await createDraftJobHandler({ draft })(job(), ctx())).toEqual({
+    expect(await createDraftJobHandler({ draft, allowed: yes })(job(), ctx())).toEqual({
       status: "waiting",
       runAfter: new Date(NOW.getTime() + 6 * 3_600_000),
     });
@@ -103,7 +104,7 @@ describe("createDraftJobHandler", () => {
   it("comes back in 30 minutes after a model outage or the global spend cap", async () => {
     for (const reason of ["unavailable", "spend_cap"] as const) {
       const draft = async (): Promise<DraftResult> => ({ kind: "failed", reason });
-      expect(await createDraftJobHandler({ draft })(job(), ctx())).toEqual({
+      expect(await createDraftJobHandler({ draft, allowed: yes })(job(), ctx())).toEqual({
         status: "waiting",
         runAfter: new Date(NOW.getTime() + 30 * 60_000),
       });
@@ -112,7 +113,7 @@ describe("createDraftJobHandler", () => {
 
   it("finishes a refused or budget-stopped draft without retrying it", async () => {
     const draft = async (): Promise<DraftResult> => ({ kind: "failed", reason: "budget" });
-    expect(await createDraftJobHandler({ draft })(job(), ctx())).toEqual({
+    expect(await createDraftJobHandler({ draft, allowed: yes })(job(), ctx())).toEqual({
       status: "done",
       payload: { result: "budget" },
     });
@@ -122,12 +123,14 @@ describe("createDraftJobHandler", () => {
     const draft = async (): Promise<DraftResult> => {
       throw Object.assign(new Error("boom"), { name: "DraftInsertError" });
     };
-    await expect(createDraftJobHandler({ draft })(job(), ctx())).rejects.toThrow("boom");
+    await expect(createDraftJobHandler({ draft, allowed: yes })(job(), ctx())).rejects.toThrow(
+      "boom",
+    );
   });
 
   it("waits for a later run when too little of the run budget is left, and drafts nothing", async () => {
     const draft = vi.fn(async (): Promise<DraftResult> => ({ kind: "cap", cap: 50 }));
-    const result = await createDraftJobHandler({ draft })(
+    const result = await createDraftJobHandler({ draft, allowed: yes })(
       job(),
       ctx({ deadline: NOW.getTime() + MIN_DRAFT_MS - 1 }),
     );
@@ -138,7 +141,9 @@ describe("createDraftJobHandler", () => {
 
   it("finishes a job with no card id without calling the drafter", async () => {
     const draft = vi.fn(async (): Promise<DraftResult> => ({ kind: "not_found" }));
-    expect(await createDraftJobHandler({ draft })(job({ payload: {} }), ctx())).toEqual({
+    expect(
+      await createDraftJobHandler({ draft, allowed: yes })(job({ payload: {} }), ctx()),
+    ).toEqual({
       status: "done",
       payload: { result: "invalid" },
     });
@@ -161,7 +166,7 @@ describe("createDraftQueue", () => {
   it("queues nothing and reads nothing while no model key is set", async () => {
     const store = new FakeJobStore();
     const cards = vi.fn(async () => [{ id: "card-1", source: "reddit" }]);
-    const queue = createDraftQueue({ store, enabled: () => false, cards });
+    const queue = createDraftQueue({ store, enabled: () => false, allowed: yes, cards });
     expect(await queue("p1", NOW)).toBe(0);
     expect(cards).not.toHaveBeenCalled();
     expect(store.jobs).toHaveLength(0);
@@ -173,7 +178,7 @@ describe("createDraftQueue", () => {
       { id: "card-1", source: "reddit" },
       { id: "card-2", source: "hackernews" },
     ]);
-    const queue = createDraftQueue({ store, enabled: () => true, cards });
+    const queue = createDraftQueue({ store, enabled: () => true, allowed: yes, cards });
     expect(await queue("p1", NOW)).toBe(1);
     expect(cards).toHaveBeenCalledWith("p1", new Date(NOW.getTime() - 7 * 24 * 3_600_000));
     expect(store.jobs.map((j) => j.dedupeKey)).toEqual(["draft_replies:card-1"]);

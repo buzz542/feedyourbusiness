@@ -164,6 +164,12 @@ describe("createCheckoutSession for a tier (the founder, 10 Dec 2026)", () => {
     expect(params.subscription_data?.trial_settings).toBeUndefined();
   });
 
+  it("gives Starter no trial even when the request asks for one", async () => {
+    stripe.prices.set("price_starter1", { ...stripe.price, unitAmount: 2900 });
+    await create({ config: TIERED, tier: "starter", start: "trial", customerId: null });
+    expect(stripe.checkoutCalls[0]!.subscription_data?.trial_period_days).toBeUndefined();
+  });
+
   it("defaults to the Founder price, as before tiers", async () => {
     await create({ config: TIERED });
     expect(stripe.checkoutCalls[0]!.line_items).toEqual([{ price: "price_abc123", quantity: 1 }]);

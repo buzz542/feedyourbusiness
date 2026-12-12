@@ -76,9 +76,9 @@ export default function Page() {
       <Section id="cooling-off" title="Your right to cancel and refunds">
         <p>
           If you are a consumer in the UK, you can cancel within 14 days of your first payment and
-          get a refund. When you start your trial you ask us to start the service straight away, so
-          if you cancel within those 14 days we refund what you paid, less a fair amount for the
-          days you have used.
+          get a refund. When you start your trial or your plan you ask us to start the service
+          straight away, so if you cancel within those 14 days we refund what you paid, less a fair
+          amount for the days you have used.
         </p>
         <p>
           {`If you ask within ${FULL_REFUND_HOURS} hours of your first payment, we refund that payment in full.`}

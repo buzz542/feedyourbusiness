@@ -52,7 +52,7 @@ const EXAMPLE_WHY = "They are asking for a tool that sends invoice reminders.";
 const features = (xOn: boolean, audit: boolean): Array<[string, string]> => [
   [
     "Suggested replies",
-    `For ${xOn ? "Reddit, X and Bluesky" : "Reddit and Bluesky"} posts, we draft a reply that helps first and says you built the product. Change it into your own words and post it yourself. Hacker News replies are always yours to write.`,
+    `For ${xOn ? "Reddit, X and Bluesky" : "Reddit and Bluesky"} posts, we draft a reply that helps first and says you built the product. Change it into your own words and post it yourself. Hacker News replies are always yours to write. On the Founder and Growth plans.`,
   ],
   [
     "Rivals",
@@ -349,8 +349,8 @@ function Terms({ audit, from }: { audit: boolean; from: string | null }) {
       <div className="flex flex-col gap-2 text-sm text-muted">
         <p className="font-medium text-ink">
           {audit
-            ? `The audit is free. Plans cost from ${from} a ${every}, tax included where it applies, and the Founder plan has a free ${TRIAL_DAYS}-day trial.`
-            : `Plans from ${from} a ${every}, tax included where it applies. The Founder plan has a free ${TRIAL_DAYS}-day trial.`}
+            ? `The audit is free. Plans cost from ${from} a ${every}, tax included where it applies. Founder ($69 a month) and Growth have a free ${TRIAL_DAYS}-day trial.`
+            : `Plans from ${from} a ${every}, tax included where it applies. Founder ($69 a month) and Growth have a free ${TRIAL_DAYS}-day trial.`}
         </p>
         {isLaunchOpen() ? null : (
           <p>FeedYourBusiness is in private beta. Until launch, sign-in is by invitation.</p>

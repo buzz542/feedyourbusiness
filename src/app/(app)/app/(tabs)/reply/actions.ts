@@ -65,7 +65,7 @@ const SUGGEST_ERRORS: Record<string, string> = {
 };
 
 const SUGGEST_NOT_ON_PLAN =
-  "Suggested replies come with the Founder plan. Write this one yourself, or change plan in Billing.";
+  "Suggested replies come with the Founder and Growth plans. Write this one yourself, or email us to change plan.";
 
 /**
  * Suggest a reply for one card (the founder, 6 Dec 2026). The user changes it and posts it

@@ -5,8 +5,6 @@ import { CheckIcon } from "@/components/ui/icons";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { isLaunchOpen } from "@/lib/launch";
 import { FULL_REFUND_HOURS, TRIAL_DAYS } from "@/server/billing/constants";
-import { xCollecting } from "@/sources/registry";
-import { neverPostsLine } from "../_components/source-list";
 import { recheckEnabled } from "@/server/audit/recheck-config";
 import {
   dollars,
@@ -202,7 +200,8 @@ export default function PricingPage() {
           <Tick>
             An email when there are new posts, which you can turn off in Settings in one click.
           </Tick>
-          <Tick>{neverPostsLine(xCollecting())}</Tick>
+          {/* Not neverPostsLine: it offers suggested replies, which Starter does not have. */}
+          <Tick>We never post, reply, vote, follow or message for you on any platform.</Tick>
         </ul>
         <p className="text-muted">
           Where posts come from is on our{" "}

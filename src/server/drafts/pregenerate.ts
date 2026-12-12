@@ -51,14 +51,14 @@ export async function enqueueCardDrafts(input: {
 export function createDraftJobHandler(deps: {
   draft: (productPostId: string) => Promise<DraftResult>;
   /** Whether the product owner's plan includes suggested replies (not Starter). */
-  allowed?: (productId: string) => Promise<boolean>;
+  allowed: (productId: string) => Promise<boolean>;
 }): JobHandler {
   return async (job, ctx) => {
     const productPostId = job.payload.productPostId;
     if (typeof productPostId !== "string")
       return { status: "done", payload: { result: "invalid" } };
     // A job queued before a downgrade to Starter is dropped, not drafted.
-    if (deps.allowed && !(job.productId && (await deps.allowed(job.productId))))
+    if (!(job.productId && (await deps.allowed(job.productId))))
       return { status: "done", payload: { result: "not_on_plan" } };
     if (ctx.deadline - ctx.now().getTime() < MIN_DRAFT_MS)
       return { status: "waiting", runAfter: new Date(ctx.now().getTime() + WAIT_MS) };
@@ -92,12 +92,12 @@ export function createDraftQueue(deps: {
   store: JobStore;
   enabled: () => boolean;
   /** Whether the product owner's plan includes suggested replies (not Starter). */
-  allowed?: (productId: string) => Promise<boolean>;
+  allowed: (productId: string) => Promise<boolean>;
   cards: (productId: string, since: Date) => Promise<DraftCardRef[]>;
 }) {
   return async (productId: string, now: Date): Promise<number> => {
     if (!deps.enabled()) return 0;
-    if (deps.allowed && !(await deps.allowed(productId))) return 0;
+    if (!(await deps.allowed(productId))) return 0;
     const cards = await deps.cards(productId, new Date(now.getTime() - WINDOW_MS));
     return enqueueCardDrafts({ store: deps.store, productId, cards, now });
   };
