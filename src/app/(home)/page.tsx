@@ -486,26 +486,15 @@ export default function Home() {
               >
                 Talk to sales
               </a>
+              {/* The founder, 12 Dec 2026: Start free trial goes straight to the audit, and nothing
+                  sits under the buttons. */}
               <CtaLink
                 placement="hero"
-                href="/pricing"
+                href="/ai-audit"
                 className="inline-flex min-h-13 items-center justify-center rounded-lg bg-accent-fill px-4 text-base sm:px-6 font-medium text-accent-ink transition-opacity duration-150 hover:opacity-90"
               >
                 Start free trial
               </CtaLink>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Terms audit={false} from={from} />
-              <p className="text-sm text-muted">
-                Not ready?{" "}
-                <Link
-                  href="/ai-audit"
-                  className="font-medium text-ink underline underline-offset-4"
-                >
-                  Run the free AI audit
-                </Link>{" "}
-                first. No account needed.
-              </p>
             </div>
           </section>
           <section

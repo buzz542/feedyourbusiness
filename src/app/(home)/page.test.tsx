@@ -215,14 +215,13 @@ describe("landing page", () => {
     expect(unclaimedBlocks(open).missing).toEqual([]);
     // The hero holds the website box and the audit button itself (12 Dec 2026), then the report.
     const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="sample"'));
-    // Two buttons (12 Dec 2026): talk to sales (an email) and start free trial (to pricing).
+    // Two buttons (12 Dec 2026): talk to sales (an email) and start free trial, which goes
+    // straight to the audit; nothing under them (the founder, 12 Dec 2026).
     expect(hero).toMatch(/<a[^>]*href="mailto:[^"]*"[^>]*>[\s\S]*?Talk to sales<\/a>/);
-    expect(hero).toMatch(/<a[^>]*href="\/pricing"[^>]*>Start free trial<\/a>/);
-    expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Run the free AI audit<\/a>/);
-    // The full price sits right under Start free trial (no drip pricing).
+    expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Start free trial<\/a>/);
     const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(heroText).toContain("Free for 3 days, then $69 a month, tax included where it applies.");
-    expect(heroText).toContain("No account needed.");
+    expect(heroText).not.toContain("No account needed.");
+    expect(heroText).not.toContain("tax included");
     // The pricing block sells the trial, not the audit.
     const pricing = open.slice(
       open.indexOf('aria-labelledby="pricing"'),
