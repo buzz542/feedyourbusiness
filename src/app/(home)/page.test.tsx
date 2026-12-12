@@ -201,7 +201,7 @@ describe("landing page", () => {
     // The audit has its own sections now (10 Dec 2026): proof strip, problem, Audit, Fix, Find
     // buyers, and a sample report; the features lead with finding buyers.
     expect(open).toContain("The audit needs no account and no card");
-    expect(open).toContain("Example report");
+    expect(open).toContain("Example: the Get found tab");
     expect(open).toContain("Then find the people asking.");
     const features = open.slice(open.indexOf('aria-labelledby="features"'));
     expect(features.indexOf(">A daily feed of buyers<")).toBeLessThan(
@@ -210,22 +210,19 @@ describe("landing page", () => {
     expect(open).not.toContain("See an example");
     // The hero says both halves: get found (audit, search basics), then find customers (Reply feed).
     expect(open).toContain("Get found. Find them.");
-    expect(open).toContain("fix the basics that help search engines read your site");
+    expect(open).toContain("fix what leaves you out, and find the people already asking");
     expect(html).not.toContain("Get found. Find them.");
     expect(unclaimedBlocks(open).missing).toEqual([]);
     // The hero holds the website box and the audit button itself (12 Dec 2026), then the report.
     const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="sample"'));
-    expect(hero).toContain('name="url"');
-    expect(hero).toMatch(/<button[^>]*type="submit"[^>]*>Run the free AI audit<\/button>/);
-    expect(hero).not.toContain('name="email"');
-    expect(hero).toContain("Free, with no account. See which brands an AI assistant names");
-    // The price still sits beside the first action, and says the audit itself is free: the trial
-    // and the $69 are the product's (docs/DESIGN-V2.md 4.3, 7 Dec 2026).
+    // Two buttons (12 Dec 2026): talk to sales (an email) and start free trial (to pricing).
+    expect(hero).toMatch(/<a[^>]*href="mailto:[^"]*"[^>]*>[\s\S]*?Talk to sales<\/a>/);
+    expect(hero).toMatch(/<a[^>]*href="\/pricing"[^>]*>Start free trial<\/a>/);
+    expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Run the free AI audit<\/a>/);
+    // The full price sits right under Start free trial (no drip pricing).
     const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-    expect(heroText).toContain(
-      "The audit is free. The product has a free 3-day trial, then $69 a month, tax included where it applies.",
-    );
-    expect(heroText).not.toContain("Free for 3 days, then $69");
+    expect(heroText).toContain("Free for 3 days, then $69 a month, tax included where it applies.");
+    expect(heroText).toContain("No account needed.");
     // The pricing block sells the trial, not the audit.
     const pricing = open.slice(
       open.indexOf('aria-labelledby="pricing"'),
