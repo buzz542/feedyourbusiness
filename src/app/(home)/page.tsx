@@ -479,18 +479,17 @@ export default function Home() {
             <p className="max-w-[36rem] text-lg leading-relaxed text-muted sm:text-xl">
               {HERO_SUB_OPEN}
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:flex">
               <a
                 href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("FeedYourBusiness")}`}
-                className="inline-flex min-h-13 items-center justify-center gap-2.5 rounded-lg border border-control bg-surface px-6 text-base font-medium shadow-sm transition-colors duration-150 hover:border-ink"
+                className="inline-flex min-h-13 items-center justify-center rounded-lg border border-control bg-surface px-4 sm:px-6 text-base font-medium shadow-sm transition-colors duration-150 hover:border-ink"
               >
-                <span aria-hidden="true" className="size-2.5 rounded-[3px] bg-control/50" />
                 Talk to sales
               </a>
               <CtaLink
                 placement="hero"
                 href="/pricing"
-                className="inline-flex min-h-13 items-center justify-center rounded-lg bg-accent-fill px-6 text-base font-medium text-accent-ink transition-opacity duration-150 hover:opacity-90"
+                className="inline-flex min-h-13 items-center justify-center rounded-lg bg-accent-fill px-4 text-base sm:px-6 font-medium text-accent-ink transition-opacity duration-150 hover:opacity-90"
               >
                 Start free trial
               </CtaLink>
