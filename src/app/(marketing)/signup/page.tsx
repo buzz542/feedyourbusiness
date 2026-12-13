@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SignupForm } from "./signup-form";
 
-export const metadata: Metadata = { title: "Create an account" };
+export const metadata: Metadata = {
+  title: "Create an account",
+  robots: { index: false, follow: true },
+};
 
 export default async function SignupPage({
   searchParams,

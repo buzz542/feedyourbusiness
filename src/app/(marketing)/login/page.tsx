@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: true } };
 
 const ERRORS: Record<string, string> = {
   link: "That sign-in link did not work. It may have expired or been used already, or been opened in a different browser from the one where you asked for it. Sign in again, or use Forgot your password to get a new link.",
