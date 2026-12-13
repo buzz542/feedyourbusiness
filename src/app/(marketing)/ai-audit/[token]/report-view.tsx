@@ -132,6 +132,16 @@ export function ReportView({
         </div>
       </section>
 
+      {offer ? (
+        // Above the questions (the founder, 13 Dec 2026): one tap from the score to the fixes.
+        <div data-audit-top-cta="" className="flex flex-col gap-3">
+          <UnlockLink href={unlockHref} placement="top" className={UNLOCK.className}>
+            See how we would fix this
+          </UnlockLink>
+          <p className="text-sm text-muted">{stickyPrice}</p>
+        </div>
+      ) : null}
+
       <section aria-labelledby="audit-questions" className="flex flex-col gap-4">
         <h2 id="audit-questions" className="text-2xl tracking-tight sm:text-3xl">
           The buyer questions we asked

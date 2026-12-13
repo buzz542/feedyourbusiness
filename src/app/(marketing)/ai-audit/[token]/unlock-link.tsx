@@ -15,7 +15,7 @@ export function UnlockLink({
   children,
 }: {
   href: string;
-  placement: "report" | "locked" | "sticky" | "customers";
+  placement: "report" | "locked" | "sticky" | "customers" | "top";
   className: string;
   children: ReactNode;
 }) {

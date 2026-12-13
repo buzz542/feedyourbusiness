@@ -111,12 +111,23 @@ describe("the report page", () => {
     expect(html).not.toContain("data-source");
   });
 
-  it("has one trial button, twice on a phone (the sticky bar), both to sign-up with the claim step", () => {
+  it("puts a See how we would fix this button above the buyer questions, with the price", () => {
+    const top = html.indexOf("data-audit-top-cta");
+    expect(top).toBeGreaterThan(-1);
+    expect(top).toBeLessThan(html.indexOf("audit-questions"));
+    const block = html.slice(top, html.indexOf("audit-questions"));
+    expect(block).toContain("See how we would fix this");
+    expect(text(block)).toContain(`${PRICE} a month`);
+  });
+
+  it("has one trial button, twice on a phone (the sticky bar), plus the top button, all to sign-up with the claim step", () => {
     const all = links(html);
-    expect(all).toHaveLength(2);
+    expect(all).toHaveLength(3);
     const href = signupFromReport(TOKEN);
+    const labels = all.map((a) => a.replace(/^.*>([^<]*)<\/a>$/s, "$1"));
+    expect(labels.filter((l) => l === "Start 3-day free trial")).toHaveLength(2);
+    expect(labels.filter((l) => l === "See how we would fix this")).toHaveLength(1);
     for (const a of all) {
-      expect(a).toMatch(/>Start 3-day free trial<\/a>$/);
       expect(a).toContain(`href="${href.replace(/&/g, "&amp;")}"`);
     }
     const next = new URL(href, "https://app.example.test").searchParams.get("next");
