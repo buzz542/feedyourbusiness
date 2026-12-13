@@ -142,6 +142,49 @@ export function ReportView({
         </div>
       ) : null}
 
+      <section aria-labelledby="audit-brands" className="flex flex-col gap-4">
+        <h2 id="audit-brands" className="text-2xl tracking-tight sm:text-3xl">
+          Brands the answers named
+        </h2>
+        <ol data-brand-list="" className="flex flex-col divide-y divide-rule border-y border-rule">
+          {report.brands.map((b) => (
+            <li
+              key={`${b.name}-${b.isYou}`}
+              data-you={b.isYou ? "" : undefined}
+              className="group grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 data-you:font-semibold sm:grid-cols-[1.75rem_minmax(0,14rem)_minmax(0,1fr)_7.5rem]"
+            >
+              <span className="text-sm text-muted tabular-nums">{rankOf(b.answers, counts)}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="min-w-0 truncate">{b.name}</span>
+                {b.isYou ? (
+                  <span className="shrink-0 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-ink">
+                    you
+                  </span>
+                ) : null}
+              </span>
+              <span
+                aria-hidden="true"
+                className="col-span-2 col-start-2 row-start-2 h-5 rounded-md bg-selected sm:col-span-1 sm:col-start-3 sm:row-start-1"
+              >
+                <span
+                  className="block h-5 rounded-md bg-control group-data-you:bg-ink"
+                  style={{ width: `${share(b.answers, top)}%` }}
+                />
+              </span>
+              <span className="text-right text-sm text-muted tabular-nums sm:col-start-4">
+                {ofAnswers(b.answers, report.answered)}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-sm text-muted">
+          {`Each bar is how many of the ${report.answered} answers named that brand.`}
+        </p>
+        {you && you.answers === 0 ? (
+          <p className="text-sm text-muted">None of the answers named {report.brand}.</p>
+        ) : null}
+      </section>
+
       <section aria-labelledby="audit-questions" className="flex flex-col gap-4">
         <h2 id="audit-questions" className="text-2xl tracking-tight sm:text-3xl">
           The buyer questions we asked
@@ -176,46 +219,6 @@ export function ReportView({
             );
           })}
         </ol>
-      </section>
-
-      <section aria-labelledby="audit-brands" className="flex flex-col gap-4">
-        <h2 id="audit-brands" className="text-2xl tracking-tight sm:text-3xl">
-          Brands the answers named
-        </h2>
-        <ol data-brand-list="" className="flex flex-col divide-y divide-rule border-y border-rule">
-          {report.brands.map((b) => (
-            <li
-              key={`${b.name}-${b.isYou}`}
-              data-you={b.isYou ? "" : undefined}
-              className="group grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 data-you:font-semibold sm:grid-cols-[1.75rem_minmax(0,14rem)_minmax(0,1fr)_7.5rem]"
-            >
-              <span className="text-sm text-muted tabular-nums">{rankOf(b.answers, counts)}</span>
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="min-w-0 truncate">{b.name}</span>
-                {b.isYou ? (
-                  <span className="shrink-0 rounded-full bg-highlight px-2 py-0.5 text-xs font-semibold text-ink">
-                    you
-                  </span>
-                ) : null}
-              </span>
-              <span
-                aria-hidden="true"
-                className="col-span-2 col-start-2 row-start-2 h-2 rounded-full bg-selected sm:col-span-1 sm:col-start-3 sm:row-start-1"
-              >
-                <span
-                  className="block h-2 rounded-full bg-control group-data-you:bg-ink"
-                  style={{ width: `${share(b.answers, top)}%` }}
-                />
-              </span>
-              <span className="text-right text-sm text-muted tabular-nums sm:col-start-4">
-                {ofAnswers(b.answers, report.answered)}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {you && you.answers === 0 ? (
-          <p className="text-sm text-muted">None of the answers named {report.brand}.</p>
-        ) : null}
       </section>
 
       {offer ? fixes : null}
