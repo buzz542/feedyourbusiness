@@ -8,7 +8,7 @@ import { AUDIT_ACTION, RunningNote, SECONDARY_ACTION } from "./audit-ui";
  * Every fixed sentence is a row in docs/claims.md; the running count is live data.
  */
 
-export type AuditStep = "site" | "questions" | "report";
+export type AuditStep = "site" | "questions" | "report" | "customers";
 
 const STEPS: [AuditStep, string][] = [
   ["site", "Your site"],
@@ -17,12 +17,22 @@ const STEPS: [AuditStep, string][] = [
 ];
 
 /** Where the visitor is: three steps, the current one marked for the eye and for screen readers. */
-export function AuditSteps({ current }: { current: AuditStep }) {
-  const at = STEPS.findIndex(([id]) => id === current);
+export function AuditSteps({
+  current,
+  customers = false,
+}: {
+  current: AuditStep;
+  /** Adds the fourth step, the people asking, while the customers step is on (13 Dec 2026). */
+  customers?: boolean;
+}) {
+  const steps = customers
+    ? [...STEPS, ["customers", "Your customers"] as [AuditStep, string]]
+    : STEPS;
+  const at = steps.findIndex(([id]) => id === current);
   return (
     <nav aria-label="Audit steps">
       <ol className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm sm:gap-x-2">
-        {STEPS.map(([id, label], i) => (
+        {steps.map(([id, label], i) => (
           <li
             key={id}
             aria-current={i === at ? "step" : undefined}
@@ -34,7 +44,7 @@ export function AuditSteps({ current }: { current: AuditStep }) {
               className="size-2 rounded-full border border-control data-[reached=true]:border-ink data-[reached=true]:bg-ink"
             />
             {label}
-            {i < STEPS.length - 1 ? (
+            {i < steps.length - 1 ? (
               <span aria-hidden="true" className="ml-1 hidden h-px w-8 bg-rule sm:block" />
             ) : null}
           </li>

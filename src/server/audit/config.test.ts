@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { auditDailyUsd, auditEmailOptional, auditEnabled, auditLimits } from "./config";
+import {
+  auditDailyUsd,
+  auditEmailOptional,
+  auditEnabled,
+  auditLimits,
+  customersDailyLimit,
+  customersEnabled,
+} from "./config";
 
 describe("audit config", () => {
   it("is off unless AI_AUDIT_ENABLED is exactly 1", () => {
@@ -44,5 +51,20 @@ describe("the optional email switch", () => {
     expect(auditEmailOptional({ AI_AUDIT_EMAIL_OPTIONAL: "1" })).toBe(true);
     for (const v of [undefined, "", "0", "true"])
       expect(auditEmailOptional({ AI_AUDIT_EMAIL_OPTIONAL: v })).toBe(false);
+  });
+});
+
+describe("the customers step's switches (the founder, 13 Dec 2026)", () => {
+  it("is off until AI_AUDIT_CUSTOMERS_ENABLED is exactly 1", () => {
+    expect(customersEnabled({})).toBe(false);
+    expect(customersEnabled({ AI_AUDIT_CUSTOMERS_ENABLED: "true" })).toBe(false);
+    expect(customersEnabled({ AI_AUDIT_CUSTOMERS_ENABLED: "1" })).toBe(true);
+  });
+
+  it("limits the searches a day to 40 unless set, and ignores a nonsense value", () => {
+    expect(customersDailyLimit({})).toBe(40);
+    expect(customersDailyLimit({ AI_AUDIT_CUSTOMERS_DAILY: "25" })).toBe(25);
+    for (const bad of ["0", "-3", "1.5", "lots", "100000"])
+      expect(customersDailyLimit({ AI_AUDIT_CUSTOMERS_DAILY: bad })).toBe(40);
   });
 });

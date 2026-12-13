@@ -185,3 +185,36 @@ export function createClassifier(deps: {
     },
   };
 }
+
+/**
+ * The free audit's customers step rates public posts for a visitor with no product row (the
+ * founder, 13 Dec 2026): the audit's brand and buyer questions stand in for a profile, and the call
+ * is not charged to a product (productId null). Same prompt, schema and checks as the daily
+ * classifier; the model sees an id, a community and an excerpt, never a link or an author.
+ */
+export async function rateForAudit(
+  llm: Pick<Llm, "callStructured">,
+  profile: ProductProfile,
+  items: readonly ClassifyItem[],
+): Promise<Label[]> {
+  if (items.length === 0) return [];
+  if (items.length > BATCH_SIZE) throw new RangeError("A batch holds at most 20 posts");
+  const answer = await llm.callStructured({
+    task: "classify",
+    productId: null,
+    model: CLASSIFY_MODEL,
+    system: [
+      { text: CLASSIFY_SYSTEM, cache: true },
+      { text: productBlock({ ...profile, competitors: [] }), cache: true },
+    ],
+    input: JSON.stringify(
+      items.map(({ id, source, community, excerpt }) => ({ id, source, community, excerpt })),
+    ),
+    schema: Classification,
+    parseSchema: ClassificationAnswer,
+    maxTokens: CLASSIFY_MAX_TOKENS,
+    effort: "low",
+    deadlineMs: 40_000,
+  });
+  return toLabels(answer, items, new Map());
+}

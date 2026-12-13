@@ -321,3 +321,42 @@ describe("the conversations teaser", () => {
     expect(renderToStaticMarkup(<WaitingView waiting={null} />)).toBe("");
   });
 });
+
+describe("Next, to the customers step (the founder, 13 Dec 2026)", () => {
+  const withNext = renderToStaticMarkup(
+    <ReportView
+      report={report}
+      domain="ledgerly.com"
+      token={TOKEN}
+      nextHref={`/ai-audit/${TOKEN}/customers`}
+    />,
+  );
+  const plain = renderToStaticMarkup(
+    <ReportView report={report} domain="ledgerly.com" token={TOKEN} />,
+  );
+
+  it("replaces the bottom trial button and the phone bar's with one Next, to the customers page", () => {
+    const hrefs = [...withNext.matchAll(/<a[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [
+      m[1],
+      m[2],
+    ]);
+    const next = hrefs.filter(
+      ([, label]) => label === "Next: see people asking for what you built",
+    );
+    expect(next).toHaveLength(2);
+    for (const [href] of next) expect(href).toBe(`/ai-audit/${TOKEN}/customers`);
+    expect(withNext).not.toContain("Start 3-day free trial");
+    expect(withNext).toContain("data-audit-next");
+  });
+
+  it("says no account is needed, and shows the fourth step", () => {
+    expect(text(withNext)).toContain("Public Reddit posts that fit your site. No account needed.");
+    expect(text(withNext)).toContain("Your customers");
+  });
+
+  it("is unchanged when the step is off", () => {
+    expect(plain).not.toContain("Next: see people asking");
+    expect(plain).not.toContain("Your customers");
+    expect(plain).toContain("Start 3-day free trial");
+  });
+});

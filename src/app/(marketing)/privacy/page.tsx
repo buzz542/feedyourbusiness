@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
-import { auditEmailOptional } from "@/server/audit/config";
+import { auditEmailOptional, customersEnabled } from "@/server/audit/config";
 import { isLaunchSource, sources, xCollecting } from "@/sources/registry";
 import type { CollectSource } from "@/sources/types";
 import { DataProviderNotice } from "../_components/data-provider-notice";
@@ -124,6 +124,16 @@ export default function Page() {
           they cite. To avoid paying twice for the same question, we keep the brand names and links
           an answer gave, with no link to you, for 7 days, even if you delete your report.
         </p>
+        {customersEnabled() ? (
+          <p>
+            When the report opens, we also search Reddit for public posts where someone asks for
+            what your site offers. We do this through our data provider, Bright Data, and we send it
+            three of your questions as search terms. Anthropic reads the text of the posts we find,
+            with no link and no author, to pick the best five. We keep those five, each as a link, a
+            short excerpt, the community and a one-line reason of our own, for 7 days, then delete
+            them. We keep nothing about who wrote them, and we never post or reply on Reddit.
+          </p>
+        ) : null}
         <p>
           If you pay and the audit is in your account, we may ask its questions again when your
           subscription starts and then each week, or every 3 days on the Growth plan, so you can see

@@ -119,7 +119,7 @@ describe("every legal page", () => {
       const t = text(renderToStaticMarkup(<Page />));
       expect(t, name).not.toContain("Draft for legal review");
       expect(t, name).not.toMatch(/before launch|solicitor|to be confirmed/i);
-      expect(t, name).toContain("Last updated 12 December 2026.");
+      expect(t, name).toContain("Last updated 13 December 2026.");
       expect(checkCopy([{ text: t, line: 1 }], name, loadDenylist(), claims), name).toEqual([]);
     }
   });
@@ -155,5 +155,26 @@ describe("every legal page", () => {
     const footer = text(renderToStaticMarkup(<SiteFooter />));
     expect(footer).toContain("tobyburrows1@icloud.com");
     expect(footer).not.toMatch(/before launch/i);
+  });
+});
+
+describe("privacy notice, the customers step (the founder, 13 Dec 2026)", () => {
+  const sentence =
+    "we also search Reddit for public posts where someone asks for what your site offers";
+
+  it("names the Reddit search, its provider and its seven days only while the step is on", () => {
+    expect(privacy).not.toContain(sentence);
+    vi.stubEnv("AI_AUDIT_CUSTOMERS_ENABLED", "1");
+    try {
+      const on = text(renderToStaticMarkup(<Privacy />));
+      expect(on).toContain(sentence);
+      expect(on).toContain("through our data provider, Bright Data");
+      expect(on).toContain("for 7 days, then delete them");
+      expect(on).toContain("We keep nothing about who wrote them");
+      const claims = claimNumbers(readFileSync("docs/claims.md", "utf8"));
+      expect(checkCopy([{ text: on, line: 1 }], "privacy", loadDenylist(), claims)).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

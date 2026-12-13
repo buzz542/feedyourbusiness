@@ -49,6 +49,7 @@ export function ReportView({
   fixes,
   waiting,
   emailForm,
+  nextHref = null,
 }: {
   report: AuditReport;
   domain?: string;
@@ -66,6 +67,11 @@ export function ReportView({
   waiting?: ReactNode;
   /** "Email me this report", only while the audit has no email. */
   emailForm?: ReactNode;
+  /**
+   * The customers step (13 Dec 2026): while it is on, Next leads to the people asking, and the
+   * trial button waits for that page. Absent while the step is off.
+   */
+  nextHref?: string | null;
 }) {
   const headline =
     report.answered === 0
@@ -93,7 +99,7 @@ export function ReportView({
   return (
     <div {...(offer ? PAGE.withBar : PAGE.plain)}>
       <section aria-labelledby="audit-result" className="flex flex-col gap-6">
-        <AuditSteps current="report" />
+        <AuditSteps current="report" customers={Boolean(nextHref)} />
         <AuditHeader
           eyebrow={domain ? `AI visibility score for ${domain}` : "AI visibility score"}
           title={
@@ -216,6 +222,15 @@ export function ReportView({
             </Link>
           </div>
         ) : null
+      ) : nextHref ? (
+        <div data-audit-action="" data-audit-next="" className="flex flex-col gap-3">
+          <Link href={nextHref} className={UNLOCK.className}>
+            Next: see people asking for what you built
+          </Link>
+          <p className="text-sm text-muted">
+            Public Reddit posts that fit your site. No account needed.
+          </p>
+        </div>
       ) : (
         <div data-audit-action="" className="flex flex-col gap-3">
           <UnlockLink href={unlockHref} placement="report" className={UNLOCK.className}>
@@ -233,14 +248,25 @@ export function ReportView({
           data-sticky-cta=""
           className="fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur-sm md:hidden"
         >
-          <UnlockLink
-            href={unlockHref}
-            placement="sticky"
-            className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink"
-          >
-            {unlockLabel}
-          </UnlockLink>
-          <p className="mt-1.5 text-center text-xs text-muted">{stickyPrice}</p>
+          {nextHref ? (
+            <Link
+              href={nextHref}
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink"
+            >
+              Next: see people asking for what you built
+            </Link>
+          ) : (
+            <>
+              <UnlockLink
+                href={unlockHref}
+                placement="sticky"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-fill px-6 text-base font-medium text-accent-ink"
+              >
+                {unlockLabel}
+              </UnlockLink>
+              <p className="mt-1.5 text-center text-xs text-muted">{stickyPrice}</p>
+            </>
+          )}
         </div>
       ) : null}
     </div>

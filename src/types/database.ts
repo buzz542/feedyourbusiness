@@ -148,11 +148,53 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_audit_customers: {
+        Row: {
+          audit_id: string
+          community: string | null
+          created_at: string
+          delete_after: string
+          excerpt: string
+          id: string
+          position: number
+          posted_at: string
+          reason: string
+          url: string
+        }
+        Insert: {
+          audit_id: string
+          community?: string | null
+          created_at?: string
+          delete_after?: string
+          excerpt: string
+          id?: string
+          position: number
+          posted_at: string
+          reason: string
+          url: string
+        }
+        Update: {
+          audit_id?: string
+          community?: string | null
+          created_at?: string
+          delete_after?: string
+          excerpt?: string
+          id?: string
+          position?: number
+          posted_at?: string
+          reason?: string
+          url?: string
+        }
+        Relationships: []
+      }
       ai_audits: {
         Row: {
           brand: string | null
           claimed_at: string | null
           created_at: string
+          customers_handle: string | null
+          customers_started_at: string | null
+          customers_state: string | null
           delete_after: string | null
           domain: string
           email: string | null
@@ -170,6 +212,9 @@ export type Database = {
           brand?: string | null
           claimed_at?: string | null
           created_at?: string
+          customers_handle?: string | null
+          customers_started_at?: string | null
+          customers_state?: string | null
           delete_after?: string | null
           domain: string
           email?: string | null
@@ -187,6 +232,9 @@ export type Database = {
           brand?: string | null
           claimed_at?: string | null
           created_at?: string
+          customers_handle?: string | null
+          customers_started_at?: string | null
+          customers_state?: string | null
           delete_after?: string | null
           domain?: string
           email?: string | null
@@ -1364,6 +1412,19 @@ export type Database = {
         }
         Returns: { status: string; token: string | null }[]
       }
+      reserve_ai_audit_customers: {
+        Args: { p_daily_limit: number; p_now: string; p_token: string }
+        Returns: string
+      }
+      set_ai_audit_customers_handle: {
+        Args: { p_handle: string; p_token: string }
+        Returns: boolean
+      }
+      finish_ai_audit_customers: {
+        Args: { p_now: string; p_rows: Json; p_token: string }
+        Returns: boolean
+      }
+      fail_ai_audit_customers: { Args: { p_token: string }; Returns: boolean }
       purge_ai_audits: { Args: { p_now: string }; Returns: Json }
       link_click_totals: {
         Args: { p_now: string; p_product_id: string }

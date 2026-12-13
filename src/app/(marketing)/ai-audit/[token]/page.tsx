@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { Suspense } from "react";
 import { auditEmailOptional } from "@/server/audit/config";
+import { beginCustomerSearch } from "@/server/audit/customers";
+import { createCustomerDeps } from "@/server/audit/customers-wiring";
 import { buildFixes, publicFixes } from "@/server/audit/fixes";
 import { conversationsWaiting } from "@/server/audit/leads";
 import type { AuditReport } from "@/server/audit/rules";
@@ -139,7 +142,20 @@ export default async function Page({ params }: { params: Promise<{ token: string
           {footer}
         </>
       );
-    case "done":
+    case "done": {
+      // The customers step (13 Dec 2026): start the Reddit search now, so it is under way while the
+      // visitor reads the report. Idempotent, and a no-op while the step is off.
+      const customers = row.result ? createCustomerDeps() : null;
+      const customersOn = customers?.enabled() ?? false;
+      if (customers && customersOn && !claimed)
+        after(() =>
+          beginCustomerSearch(customers, {
+            token: row.token,
+            brand: row.brand ?? row.domain,
+            domain: row.domain,
+            questions: row.questions,
+          }),
+        );
       return row.result ? (
         <>
           <ReportView
@@ -148,6 +164,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
             token={row.token}
             claimed={claimed}
             owner={isOwner}
+            nextHref={customersOn && !claimed ? `/ai-audit/${row.token}/customers` : null}
             fixes={
               <Suspense fallback={<FixesPending />}>
                 <ReportFixes
@@ -177,6 +194,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
           {footer}
         </>
       );
+    }
     default:
       return <AuditMissing />;
   }

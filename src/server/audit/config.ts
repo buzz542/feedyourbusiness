@@ -29,6 +29,17 @@ export function auditDailyUsd(env: Env = process.env): number | null {
   return env.AI_AUDIT_DAILY_USD && Number.isFinite(n) && n > 0 && n <= 1_000 ? n : null;
 }
 
+/**
+ * The free audit also shows up to five Reddit posts (the founder, 13 Dec 2026). Each audit starts
+ * one paid vendor search, so it is off until AI_AUDIT_CUSTOMERS_ENABLED is "1" (and Reddit itself
+ * is on and cleared, src/sources/registry.ts), and a daily limit is counted before any spend.
+ */
+export const customersEnabled = (env: Env = process.env): boolean =>
+  env.AI_AUDIT_CUSTOMERS_ENABLED === "1";
+
+export const customersDailyLimit = (env: Env = process.env): number =>
+  whole(env.AI_AUDIT_CUSTOMERS_DAILY, 40, 500);
+
 export function auditLimits(env: Env = process.env) {
   return {
     ip: whole(env.AI_AUDIT_PER_IP_DAILY, 3, 20),

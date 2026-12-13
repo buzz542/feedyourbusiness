@@ -30,7 +30,7 @@ const Body = z.discriminatedUnion("name", [
   z.strictObject({ name: z.literal("audit_completed") }),
   z.strictObject({
     name: z.literal("fix_unlock_clicked"),
-    placement: z.enum(["report", "locked", "sticky"]),
+    placement: z.enum(["report", "locked", "sticky", "customers"]),
   }),
 ]);
 
