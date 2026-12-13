@@ -49,9 +49,9 @@ describe("enqueueCardDrafts", () => {
     });
     expect(queued).toBe(3);
     expect(store.jobs.map((j) => j.dedupeKey)).toEqual([
-      "draft_replies:card-1",
-      "draft_replies:card-3",
-      "draft_replies:card-4",
+      "draft_replies:v2:card-1",
+      "draft_replies:v2:card-3",
+      "draft_replies:v2:card-4",
     ]);
     expect(store.jobs[0]).toMatchObject({
       kind: "draft_replies",
@@ -181,6 +181,6 @@ describe("createDraftQueue", () => {
     const queue = createDraftQueue({ store, enabled: () => true, allowed: yes, cards });
     expect(await queue("p1", NOW)).toBe(1);
     expect(cards).toHaveBeenCalledWith("p1", new Date(NOW.getTime() - 7 * 24 * 3_600_000));
-    expect(store.jobs.map((j) => j.dedupeKey)).toEqual(["draft_replies:card-1"]);
+    expect(store.jobs.map((j) => j.dedupeKey)).toEqual(["draft_replies:v2:card-1"]);
   });
 });

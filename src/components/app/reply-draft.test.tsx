@@ -91,3 +91,29 @@ describe("ReplyDraft", () => {
     expect(html).not.toContain("<textarea");
   });
 });
+
+describe("the community rules link (the founder, 13 Dec 2026)", () => {
+  const existing = { id: "d1", text: "Try X.", finalText: null, status: "drafted" as const };
+  const render = (source: string, url: string) =>
+    renderToStaticMarkup(
+      <ReplyDraft
+        productPostId="pp"
+        source={source}
+        url={url}
+        existing={existing}
+        suggest={suggest}
+      />,
+    );
+
+  it("sends a Reddit reader to the community's rules page, in their own browser", () => {
+    const html = render("reddit", URL);
+    expect(html).toContain('href="https://www.reddit.com/r/SaaS/about/rules"');
+    expect(html).toContain("Check r/SaaS&#x27;s rules before you post");
+    expect(html).toContain('rel="noopener noreferrer"');
+  });
+
+  it("shows nothing for another platform, or when the thread link has no community", () => {
+    expect(render("bluesky", "https://bsky.app/profile/x/post/1")).not.toContain("rules");
+    expect(render("reddit", "https://example.test/not-a-thread")).not.toContain("rules before");
+  });
+});

@@ -51,6 +51,7 @@ export interface ReplyInput {
   recentOpenings: string[];
   /** Set when the first suggestion read too much like a recent reply. */
   previousTooSimilar?: string;
+  previousWordCounts?: { help: number; product_line: number; total: number };
   /** Rule names the last answer broke. Only the names are fed back, never the text. */
   rulesFailed?: readonly string[];
 }
@@ -75,6 +76,12 @@ export function replyInput(input: ReplyInput): string {
       description: input.product.description,
     },
     recent_openings: input.recentOpenings,
+    ...(input.previousWordCounts
+      ? {
+          previous_word_counts: input.previousWordCounts,
+          note_length: `Your last answer was ${input.previousWordCounts.total} words. The most allowed is ${MAX_DRAFT_WORDS} in total: help at most 18 words and product_line at most 10 words. Count the words before you answer.`,
+        }
+      : {}),
     ...(input.rulesFailed?.length
       ? {
           rules_failed: input.rulesFailed,

@@ -166,6 +166,34 @@ describe("createReplyDrafter", () => {
     expect(client.requests).toHaveLength(3);
   });
 
+  it("tells the model its word counts when a draft is too long, then trims as a last resort", async () => {
+    // The model keeps writing too much (production, 13 Dec 2026: too_long on every try, so no card
+    // had a suggestion). After three tries the longest-but-honest draft is cut to fit.
+    const wordy = {
+      help: "Send the first reminder 7 days after the due date, then a firmer one at 14 days, and keep both short and polite so clients do not feel pushed.",
+      product_line:
+        "I'm the founder of Ledgerly, which sends those reminders on a schedule. It also tracks who paid.",
+    };
+    const { draft, client, store } = setup([answer(wordy), answer(wordy), answer(wordy)]);
+    const result = await draft("pp-1");
+    expect(result).toMatchObject({ kind: "drafted" });
+    expect(client.requests).toHaveLength(3);
+    expect(client.requests[1]!.input).toContain("previous_word_counts");
+    const text = (result as { text: string }).text;
+    expect(text.split(/\s+/).length).toBeLessThanOrEqual(30);
+    expect(hasDisclosure(text.split("\n\n")[1]!, "Ledgerly")).toBe(true);
+    expect(store.inserted).toHaveLength(1);
+  });
+
+  it("does not trim its way past a real rule: a link is still refused", async () => {
+    const linked = {
+      ...GOOD,
+      help: `${GOOD.help} See ledgerly.app for more and then some extra words here.`,
+    };
+    const { draft } = setup([answer(linked), answer(linked), answer(linked)]);
+    expect(await draft("pp-1")).toMatchObject({ kind: "failed", reason: "invalid" });
+  });
+
   it("tries once more for different wording when a draft repeats a recent reply, then warns", async () => {
     const recent = [`${GOOD.help}\n\n${GOOD.product_line}`];
     const fresh = {

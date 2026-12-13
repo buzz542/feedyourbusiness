@@ -38,6 +38,29 @@ export const MAX_DRAFT_WORDS = 30;
 
 export const wordCount = (text: string): number => text.trim().split(/\s+/).filter(Boolean).length;
 
+const firstSentence = (s: string): string => s.trim().match(/^.*?[.!?](?=\s|$)/s)?.[0] ?? s.trim();
+
+/**
+ * A last resort so every card gets a suggestion (the founder, 13 Dec 2026): when the model keeps
+ * writing too much, keep the first sentence of each part, and cut the help to fit the word cap.
+ * The product line's first sentence keeps the disclosure. The result still goes through
+ * checkDraft, so trimming can never get a draft past any other rule.
+ */
+export function trimToFit(parts: DraftParts): DraftParts {
+  if (wordCount(assemble(parts)) <= MAX_DRAFT_WORDS) return parts;
+  const line = firstSentence(parts.product_line);
+  let help = firstSentence(parts.help);
+  const room = Math.max(MAX_DRAFT_WORDS - wordCount(line), 0);
+  if (wordCount(help) > room)
+    help = `${help
+      .trim()
+      .split(/\s+/)
+      .slice(0, room)
+      .join(" ")
+      .replace(/[,;:\s]+$/, "")}.`;
+  return { help, product_line: line };
+}
+
 export interface DraftParts {
   help: string;
   product_line: string;

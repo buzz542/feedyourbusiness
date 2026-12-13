@@ -37,7 +37,9 @@ export async function enqueueCardDrafts(input: {
       kind: "draft_replies" as const,
       productId: input.productId,
       source: card.source,
-      dedupeKey: `draft_replies:${card.id}`,
+      // v2 (13 Dec 2026): the first version's drafts nearly all failed the length rule, so those cards
+      // are queued again. A card that already has a draft is skipped by newDraftableCards.
+      dedupeKey: `draft_replies:v2:${card.id}`,
       runAfter: input.now,
       payload: { productPostId: card.id },
     }));

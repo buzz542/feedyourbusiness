@@ -40,6 +40,17 @@ const OPEN_LABEL: Record<string, string> = {
   bluesky: "Open on Bluesky",
 };
 
+/**
+ * The community's rules page, built from the thread's own link and opened by the user in their own
+ * browser (we never fetch Reddit ourselves). Many communities ban self-promotion or links, and a
+ * suggestion cannot know that, so the reader checks before posting.
+ */
+export function rulesLink(source: string, url: string): { href: string; name: string } | null {
+  if (source !== "reddit") return null;
+  const m = /^(https?:\/\/[^/]+\/r\/([A-Za-z0-9_]+))\//.exec(url);
+  return m ? { href: `${m[1]}/about/rules`, name: `r/${m[2]}` } : null;
+}
+
 export function ReplyDraft({
   productPostId,
   source,
@@ -61,6 +72,7 @@ export function ReplyDraft({
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
   const fieldId = useId();
+  const rules = rulesLink(source, url);
 
   if (source === "hackernews")
     return (
@@ -160,6 +172,20 @@ export function ReplyDraft({
       {notice ? (
         <p role="status" className="text-muted">
           {notice}
+        </p>
+      ) : null}
+      {rules ? (
+        <p className="text-muted">
+          <a
+            href={rules.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4"
+          >
+            Check {rules.name}&apos;s rules before you post
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          . Some communities ban self-promotion or links.
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">

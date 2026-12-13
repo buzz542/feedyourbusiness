@@ -30,5 +30,18 @@ export async function newDraftableCards(
     .order("relevance", { ascending: false, nullsFirst: false })
     .limit(MAX_PREGENERATED_PER_RUN);
   if (error) throw new Error("DraftQueueReadError");
-  return (data ?? []).map((row) => ({ id: row.id, source: row.source }));
+  const cards = data ?? [];
+  if (cards.length === 0) return [];
+  // A card that already has a suggestion is never written again (the job key changed on 13 Dec
+  // 2026 so cards whose first tries failed are retried).
+  const drafted = await admin
+    .from("reply_drafts")
+    .select("product_post_id")
+    .in(
+      "product_post_id",
+      cards.map((c) => c.id),
+    );
+  if (drafted.error) throw new Error("DraftQueueReadError");
+  const have = new Set((drafted.data ?? []).map((r) => r.product_post_id));
+  return cards.filter((c) => !have.has(c.id)).map((row) => ({ id: row.id, source: row.source }));
 }

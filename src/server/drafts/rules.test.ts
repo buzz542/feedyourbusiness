@@ -6,6 +6,8 @@ import {
   draftCap,
   DRAFT_LIMITS,
   MAX_DRAFT_WORDS,
+  trimToFit,
+  wordCount,
   hasDisclosure,
   hasLink,
   openingOf,
@@ -207,5 +209,31 @@ describe("draftCap", () => {
     expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "0" })).toBe(50);
     expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "abc" })).toBe(50);
     expect(draftCap({ REPLY_DRAFTS_DAILY_CAP: "500" })).toBe(50);
+  });
+});
+
+describe("trimToFit (a last resort so every card gets a suggestion)", () => {
+  const long = {
+    help: "Send a reminder 7 days after the due date, then a firmer one at 14 days, and keep each one short and polite so clients do not feel pushed.",
+    product_line:
+      "I'm the founder of Ledgerly, which sends those reminders for you. It also tracks who paid.",
+  };
+
+  it("cuts a long draft down to one sentence each and fits the word cap", () => {
+    expect(checkDraft(long, "reddit", "Ledgerly")).toContain("too_long");
+    const fixed = trimToFit(long);
+    expect(wordCount(`${fixed.help} ${fixed.product_line}`)).toBeLessThanOrEqual(MAX_DRAFT_WORDS);
+    expect(checkDraft(fixed, "reddit", "Ledgerly")).toEqual([]);
+    expect(fixed.product_line).toBe(
+      "I'm the founder of Ledgerly, which sends those reminders for you.",
+    );
+  });
+
+  it("leaves a draft that already fits as it is", () => {
+    const ok = {
+      help: "Send a reminder at day 7.",
+      product_line: "I built Ledgerly, which does it.",
+    };
+    expect(trimToFit(ok)).toEqual(ok);
   });
 });

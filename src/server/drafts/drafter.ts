@@ -14,6 +14,8 @@ import {
   checkDraft,
   openingOf,
   tooSimilar,
+  trimToFit,
+  wordCount,
   type DraftParts,
   type DraftPlatform,
 } from "./rules";
@@ -113,7 +115,11 @@ export function createReplyDrafter(deps: {
       return problems;
     };
 
-    const ask = (input: { previousTooSimilar?: string; rulesFailed?: readonly string[] }) => {
+    const ask = (input: {
+      previousTooSimilar?: string;
+      rulesFailed?: readonly string[];
+      previousWordCounts?: { help: number; product_line: number; total: number };
+    }) => {
       const left = DEADLINE_MS - (deps.clock.now().getTime() - started);
       if (left < MIN_LEFT_MS) throw new LlmUnavailableError();
       return deps.llm.callStructured({
@@ -131,6 +137,7 @@ export function createReplyDrafter(deps: {
           recentOpenings: recent.slice(0, MAX_OPENINGS).map(openingOf),
           previousTooSimilar: input.previousTooSimilar,
           rulesFailed: input.rulesFailed,
+          previousWordCounts: input.previousWordCounts,
         }),
         schema: Parts,
         maxTokens: MAX_TOKENS,
@@ -145,13 +152,31 @@ export function createReplyDrafter(deps: {
     const produce = async (previousTooSimilar?: string): Promise<string | null> => {
       const tally = new Map<string, number>();
       let rulesFailed: readonly string[] | undefined;
+      let previousWordCounts: { help: number; product_line: number; total: number } | undefined;
       let passed: string | null = null;
+      let last: DraftParts | null = null;
       for (let attempt = 0; attempt < MAX_RULE_TRIES && passed === null; attempt++) {
-        const answer = await ask({ previousTooSimilar, rulesFailed });
+        const answer = await ask({ previousTooSimilar, rulesFailed, previousWordCounts });
         const problems = rulesBroken(answer);
         if (problems.length === 0) passed = assemble(answer);
         for (const problem of problems) tally.set(problem, (tally.get(problem) ?? 0) + 1);
         rulesFailed = problems;
+        last = answer;
+        previousWordCounts = {
+          help: wordCount(answer.help),
+          product_line: wordCount(answer.product_line),
+          total: wordCount(assemble(answer)),
+        };
+      }
+      // Too long and nothing else: cut it to fit rather than leave the card with no suggestion.
+      if (
+        passed === null &&
+        last &&
+        rulesFailed?.length &&
+        rulesFailed.every((r) => r === "too_long")
+      ) {
+        const trimmed = trimToFit(last);
+        if (rulesBroken(trimmed).length === 0) passed = assemble(trimmed);
       }
       if (tally.size > 0)
         console.error(
