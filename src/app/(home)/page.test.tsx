@@ -209,16 +209,22 @@ describe("landing page", () => {
     );
     expect(open).not.toContain("See an example");
     // The hero says both halves: get found (audit, search basics), then find customers (Reply feed).
-    expect(open).toContain("Get found. Find them.");
-    expect(open).toContain("fix what leaves you out, and find the people already asking");
-    expect(html).not.toContain("Get found. Find them.");
+    // The founder, 13 Dec 2026 (after a buyer's feedback): lead with the feed, and the audit is
+    // the free way in.
+    expect(open).toContain("Find people already asking for what you built.");
+    expect(open).toContain("Start with a free check of what AI assistants say about your site.");
+    expect(open).not.toContain("Get found. Find them.");
+    expect(html).not.toContain("Start with a free check of what AI assistants say");
     expect(unclaimedBlocks(open).missing).toEqual([]);
     // The hero holds the website box and the audit button itself (12 Dec 2026), then the report.
     const hero = open.slice(open.indexOf('id="hero"'), open.indexOf('id="sample"'));
-    // Two buttons (12 Dec 2026): talk to sales (an email) and start free trial, which goes
-    // straight to the audit; nothing under them (the founder, 12 Dec 2026).
-    expect(hero).toMatch(/<a[^>]*href="mailto:[^"]*"[^>]*>[\s\S]*?Talk to sales<\/a>/);
-    expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Start free trial<\/a>/);
+    // One bigger button, straight to the website box (the founder, 13 Dec 2026), with no "Talk to
+    // sales" and nothing under it. It is not called a trial: it opens the free audit.
+    expect(hero).not.toContain("Talk to sales");
+    expect(hero).not.toContain("mailto:");
+    expect(hero).toMatch(/<a[^>]*href="\/ai-audit"[^>]*>Try it free on your website<\/a>/);
+    expect(hero.match(/<a[^>]*href="\/ai-audit"/g)).toHaveLength(1);
+    expect(hero).not.toContain("Start free trial");
     const heroText = hero.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(heroText).not.toContain("No account needed.");
     expect(heroText).not.toContain("tax included");

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand";
-import { CONTACT_EMAIL } from "@/lib/contact";
 import { isLaunchOpen } from "@/lib/launch";
 import { isEnabled, isLaunchSource, sources, xCollecting } from "@/sources/registry";
 import { listInWords } from "@/app/(marketing)/_components/source-list";
@@ -25,7 +24,7 @@ const META_DESCRIPTION =
 export const maxDuration = 60;
 
 export const metadata: Metadata = {
-  title: { absolute: "FeedYourBusiness: get found, and find people asking for what you built" },
+  title: { absolute: "FeedYourBusiness: find people asking for what you built, and get found" },
   description: META_DESCRIPTION,
   alternates: { canonical: "/" },
 };
@@ -36,10 +35,10 @@ export const metadata: Metadata = {
  * While the audit is closed the hero stays about the Reply feed alone. Neither promises a result.
  */
 const HERO_TITLE = "Find people already asking for what you built.";
-const HERO_TITLE_WITH_AUDIT = "Get found. Find them.";
+const HERO_TITLE_WITH_AUDIT = HERO_TITLE;
 /** The one line under the headline once the audit is open (12 Dec 2026). */
 const HERO_SUB_OPEN =
-  "See which brands AI assistants name when your buyers ask, fix what leaves you out, and find the people already asking for what you built.";
+  "Every day, public posts where someone asks for a tool like yours, and why each one matches. Start with a free check of what AI assistants say about your site.";
 const HERO_SUB_WITH_AUDIT =
   "See which brands an AI assistant names when your buyers ask, and fix the basics that help search engines read your site. Then find the public conversations where people are asking for what you built.";
 
@@ -501,21 +500,15 @@ export default function Home() {
             <p className="max-w-[36rem] text-lg leading-relaxed text-muted sm:text-xl">
               {HERO_SUB_OPEN}
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:flex">
-              <a
-                href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("FeedYourBusiness")}`}
-                className="inline-flex min-h-13 items-center justify-center rounded-lg border border-control bg-surface px-4 sm:px-6 text-base font-medium shadow-sm transition-colors duration-150 hover:border-ink"
-              >
-                Talk to sales
-              </a>
-              {/* The founder, 12 Dec 2026: Start free trial goes straight to the audit, and nothing
-                  sits under the buttons. */}
+            {/* The founder, 13 Dec 2026: one bigger button straight to the website box, no "Talk to
+                sales", nothing under it. It does not say trial: it opens the free audit. */}
+            <div>
               <CtaLink
                 placement="hero"
                 href="/ai-audit"
-                className="inline-flex min-h-13 items-center justify-center rounded-lg bg-accent-fill px-4 text-base sm:px-6 font-medium text-accent-ink transition-opacity duration-150 hover:opacity-90"
+                className="inline-flex min-h-16 w-full items-center justify-center rounded-xl bg-accent-fill px-10 text-lg font-semibold text-accent-ink transition-opacity duration-150 hover:opacity-90 sm:w-auto"
               >
-                Start free trial
+                Try it free on your website
               </CtaLink>
             </div>
           </section>
