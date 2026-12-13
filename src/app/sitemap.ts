@@ -12,6 +12,9 @@ const PUBLIC_PATHS = [
   "/privacy",
   "/cookies",
   "/remove-my-post",
+  "/ai-audit",
+  "/guides/check-if-chatgpt-recommends-you",
+  "/guides/find-people-asking-for-your-product",
 ] as const;
 
 const SITE = SITE_URL;

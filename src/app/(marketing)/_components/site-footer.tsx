@@ -4,6 +4,8 @@ import { CONTACT_EMAIL, CONTACT_EMAIL_LIVE } from "@/lib/contact";
 
 const links = [
   { href: "/pricing", label: "Pricing" },
+  { href: "/guides/check-if-chatgpt-recommends-you", label: "Check your AI visibility" },
+  { href: "/guides/find-people-asking-for-your-product", label: "Find people asking" },
   { href: "/privacy", label: "Privacy notice" },
   { href: "/terms", label: "Terms" },
   { href: "/remove-my-post", label: "Remove my post" },

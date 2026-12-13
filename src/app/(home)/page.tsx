@@ -6,7 +6,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import { isLaunchOpen } from "@/lib/launch";
 import { isEnabled, isLaunchSource, sources, xCollecting } from "@/sources/registry";
 import { listInWords } from "@/app/(marketing)/_components/source-list";
-import { SITE_NAME_SCHEMA, SOFTWARE_APPLICATION } from "@/lib/seo";
+import { faqSchema, SITE_NAME_SCHEMA, softwareApplication } from "@/lib/seo";
 import { auditLinkOpen } from "@/server/audit/wiring";
 import { ADVERTISED_PRICE, TRIAL_DAYS } from "@/server/billing/constants";
 import { PRICE } from "@/app/(marketing)/_components/price";
@@ -458,7 +458,29 @@ export default function Home() {
       {/* What the product is, for search engines (src/lib/seo.ts). Our own constant, not user input. */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(SOFTWARE_APPLICATION) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            softwareApplication(
+              (onSale.length > 0 ? onSale : TIERS.filter((t) => t.id === "founder")).map((t) => ({
+                name: t.name,
+                price: t.unitAmount / 100,
+              })),
+            ),
+          ),
+        }}
+      />
+      {/* The FAQ below as FAQPage data: the questions whose answers are plain text, word for word. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(
+            faqSchema(
+              faq(xOn, collectedNow(), onSale.length > 1).filter(
+                (item): item is [string, string] => typeof item[1] === "string",
+              ),
+            ),
+          ),
+        }}
       />
       <script
         type="application/ld+json"
