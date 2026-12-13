@@ -12,6 +12,7 @@ import type { RivalTrend } from "@/server/audit/insights";
 import { topicFeedHref } from "./topic-feed-href";
 import { fixCount, type SiteState } from "@/server/audit/site-check-copy";
 import { fixPrompt } from "@/server/audit/fix-prompt";
+import type { Fix, Impact } from "@/server/audit/fixes";
 import { CopyPromptButton } from "./copy-prompt-button";
 import { SiteChecksView } from "./site-check-view";
 
@@ -47,12 +48,93 @@ export function onSiteLine(site: SiteState): string {
     : `${n} basic checks of your own site below need a fix.`;
 }
 
+const IMPACT_LABEL: Readonly<Record<Impact, string>> = {
+  high: "High impact",
+  medium: "Medium impact",
+  low: "Low impact",
+};
+
+/** High impact gets the one accent; the rest stay quiet (as on the free report). */
+const IMPACT_BADGE = {
+  high: { className: "rounded-full bg-negative px-2.5 py-0.5 text-xs font-semibold text-paper" },
+  medium: { className: "rounded-full border border-ink px-2.5 py-0.5 text-xs font-semibold" },
+  low: { className: "rounded-full border border-control px-2.5 py-0.5 text-xs text-muted" },
+} as const;
+
+/**
+ * Every fix in one ranked list, right under the results (the founder, 13 Dec 2026): the questions
+ * that did not name you and the failing checks of your own site, worst first, each with a prompt to
+ * paste into your own AI assistant. The steps are the same fixed copy as below; nothing is promised.
+ */
+function FixList({
+  fixes,
+  site,
+  domain,
+}: {
+  fixes: readonly Fix[];
+  site: SiteState;
+  domain: string | null;
+}) {
+  return (
+    <section id="fixes" aria-labelledby="fixes-heading" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="fixes-heading" className="font-serif text-2xl tracking-tight">
+          What to fix
+        </h2>
+        <p className="text-sm text-muted">
+          Ranked by impact, which is our own rule of thumb. No fix can promise that an AI assistant
+          will name you.
+        </p>
+      </div>
+      {site === "pending" ? (
+        <p role="status" className="text-sm text-muted">
+          Checking your site for more fixes...
+        </p>
+      ) : site && site.kind === "unreachable" ? (
+        <p role="status" className="text-sm text-muted">
+          We could not check your site just now, so this list has no site fixes.
+        </p>
+      ) : null}
+      {fixes.length === 0 && site !== "pending" ? (
+        <p>We found nothing to fix in your answers or your site&apos;s basics this time.</p>
+      ) : (
+        <ol className="flex flex-col gap-4">
+          {fixes.map((fix) => (
+            <li
+              key={fix.id}
+              data-fix={fix.id}
+              className="flex flex-col gap-3 rounded-2xl border border-rule bg-surface p-5"
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span {...IMPACT_BADGE[fix.impact]}>{IMPACT_LABEL[fix.impact]}</span>
+              </div>
+              <h3 className="text-lg font-semibold">{fix.title}</h3>
+              {fix.steps.length > 0 ? (
+                <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
+                  {fix.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              ) : null}
+              <div>
+                <CopyPromptButton prompt={fixPrompt(fix, domain)} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 export function GetFoundView({
   plan,
   site = null,
   runs = [],
   insights,
   rivals,
+  fixes,
+  domain = null,
 }: {
   plan: GetFoundPlan | null;
   site?: SiteState;
@@ -62,6 +144,10 @@ export function GetFoundView({
   insights?: Insights;
   /** Rivals over time, for Growth and up (GR3); absent on other plans. */
   rivals?: RivalTrend;
+  /** The ranked fixes (answers and site checks together), shown right under the results. */
+  fixes?: readonly Fix[];
+  /** The audited site's domain, named in each Copy prompt. */
+  domain?: string | null;
 }) {
   if (!plan) {
     return (
@@ -102,6 +188,8 @@ export function GetFoundView({
       {insights && <FoundInsights insights={insights} />}
       {rivals ? <RivalTrendView trend={rivals} /> : null}
 
+      {fixes ? <FixList fixes={fixes} site={site} domain={domain} /> : null}
+
       {plan.gaps.length === 0 ? (
         <p className="text-muted">{GET_FOUND_COPY.allNamed}</p>
       ) : (
@@ -139,14 +227,6 @@ export function GetFoundView({
                     <li key={a}>{a}</li>
                   ))}
                 </ul>
-                <div>
-                  <CopyPromptButton
-                    prompt={fixPrompt(
-                      { title: `Not named for "${gap.question}"`, steps: gap.actions },
-                      null,
-                    )}
-                  />
-                </div>
               </div>
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium text-muted">On your own site</h3>

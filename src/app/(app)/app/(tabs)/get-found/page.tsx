@@ -6,12 +6,14 @@ import { loadAccount } from "@/server/auth/account";
 import { entitlementsFor } from "@/server/billing/tiers";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireEntitledUser } from "@/server/auth/entitled";
+import { buildFixes } from "@/server/audit/fixes";
 import { getFoundPlan, type GetFoundPlan } from "@/server/audit/get-found";
 import { buildInsights, rivalTrend, type Insights, type RivalTrend } from "@/server/audit/insights";
 import { loadOwnedAudits } from "@/server/audit/owned";
 import { loadAuditRuns } from "@/server/audit/owned-runs";
 import type { AuditRun } from "@/server/audit/runs";
 import { checkSite } from "@/server/audit/site-check";
+import type { AuditReport } from "@/server/audit/rules";
 import { fetchOwnSite } from "@/server/net/own-site";
 import { createSupabaseServerClient } from "@/server/supabase/server";
 
@@ -26,12 +28,16 @@ export const maxDuration = 60;
  */
 async function WithSiteChecks({
   plan,
+  report,
+  domain,
   siteUrl,
   runs,
   insights,
   rivals,
 }: {
   plan: GetFoundPlan;
+  report: AuditReport;
+  domain: string;
   siteUrl: string;
   runs: AuditRun[];
   insights: Insights;
@@ -41,7 +47,17 @@ async function WithSiteChecks({
     console.error(`[get-found] ${error instanceof Error ? error.name : "UnknownError"}`);
     return null;
   });
-  return <GetFoundView plan={plan} site={site} runs={runs} insights={insights} rivals={rivals} />;
+  return (
+    <GetFoundView
+      plan={plan}
+      site={site}
+      runs={runs}
+      insights={insights}
+      rivals={rivals}
+      fixes={buildFixes(report, domain, site?.kind === "checked" ? site : null)}
+      domain={domain}
+    />
+  );
 }
 
 /**
@@ -77,11 +93,21 @@ export default async function GetFoundPage() {
   return (
     <Suspense
       fallback={
-        <GetFoundView plan={plan} site="pending" runs={runs} insights={insights} rivals={rivals} />
+        <GetFoundView
+          plan={plan}
+          site="pending"
+          runs={runs}
+          insights={insights}
+          rivals={rivals}
+          fixes={buildFixes(latest.report, latest.domain, null)}
+          domain={latest.domain}
+        />
       }
     >
       <WithSiteChecks
         plan={plan}
+        report={latest.report}
+        domain={latest.domain}
         siteUrl={latest.url}
         runs={runs}
         insights={insights}

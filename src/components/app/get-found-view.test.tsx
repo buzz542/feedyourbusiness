@@ -4,10 +4,17 @@ import { describe, expect, it, vi } from "vitest";
 import { unclaimedBlocks } from "../../../compliance/lib/claims-blocks";
 import { getFoundPlan } from "@/server/audit/get-found";
 import { buildReport } from "@/server/audit/rules";
+import { buildFixes } from "@/server/audit/fixes";
 import { buildInsights } from "@/server/audit/insights";
 import { GET_FOUND_COPY, GetFoundView } from "./get-found-view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+// The prompt is a prop of a client component, so the test sees it through a stand-in button.
+vi.mock("./copy-prompt-button", () => ({
+  CopyPromptButton: ({ prompt }: { prompt: string }) => (
+    <button data-prompt={prompt}>Copy prompt</button>
+  ),
+}));
 
 /** The Get found tab (the founder, 8 Dec 2026), from invented data. */
 
@@ -39,6 +46,7 @@ const text = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
     .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
     .replace(/\s+/g, " ");
 
 describe("GetFoundView", () => {
@@ -130,5 +138,60 @@ describe("GetFoundView", () => {
     const steps = plan.gaps.flatMap((g) => g.actions.map((a) => `<li>${a}</li>`)).join("");
     expect(unclaimedBlocks(steps).missing).toEqual([]);
     expect(readFileSync("docs/claims.md", "utf8")).toMatch(/\| get-found +\|/);
+  });
+});
+
+describe("What to fix, right under the results (the founder, 13 Dec 2026)", () => {
+  const fixes = buildFixes(report, "ledgerly.example", {
+    kind: "checked",
+    site: "https://ledgerly.example",
+    checks: [
+      { id: "title", label: "Page title", ok: false, steps: ["Set a title of a sensible length."] },
+      { id: "h1", label: "Main heading", ok: true, steps: [] },
+    ],
+  });
+  const render = (site: "pending" | null = null) =>
+    renderToStaticMarkup(
+      <GetFoundView
+        plan={plan}
+        site={site}
+        fixes={fixes}
+        domain="ledgerly.example"
+        insights={buildInsights(report, "ledgerly.example", [])}
+      />,
+    );
+
+  it("ranks every fix, answers and site checks together, with a Copy prompt on each", () => {
+    const html = render();
+    const section = html.slice(html.indexOf('id="fixes"'));
+    expect(text(section)).toContain("What to fix");
+    expect(text(section)).toContain('Not named for "Best invoicing tool for freelancers?"');
+    expect(text(section)).toContain("Your page title is too short or too long");
+    expect(html.match(/Copy prompt/g)).toHaveLength(fixes.length);
+  });
+
+  it("comes after the results and before the per-question detail", () => {
+    const html = render();
+    const results = html.indexOf("Who the answers named");
+    const fix = html.indexOf('id="fixes"');
+    const detail = html.indexOf("data-gap");
+    expect(results).toBeGreaterThan(-1);
+    expect(fix).toBeGreaterThan(results);
+    expect(detail).toBeGreaterThan(fix);
+  });
+
+  it("names the user's own site in each prompt", () => {
+    const prompts = [...render().matchAll(/data-prompt="([^"]*)"/g)].map((m) => m[1]!);
+    expect(prompts).toHaveLength(fixes.length);
+    for (const p of prompts) expect(p).toContain("ledgerly.example");
+  });
+
+  it("says the site is still being checked while it runs, never a half list as if complete", () => {
+    expect(text(render("pending"))).toContain("Checking your site for more fixes");
+  });
+
+  it("says plainly when there is nothing to fix", () => {
+    const html = renderToStaticMarkup(<GetFoundView plan={plan} fixes={[]} domain="x.example" />);
+    expect(text(html)).toContain("We found nothing to fix");
   });
 });

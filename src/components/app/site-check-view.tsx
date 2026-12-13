@@ -3,8 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { fixPrompt } from "@/server/audit/fix-prompt";
-import { CopyPromptButton } from "./copy-prompt-button";
 import { fixCount, SITE_CHECK_COPY, type SiteState } from "@/server/audit/site-check-copy";
 
 /**
@@ -73,13 +71,6 @@ export function SiteChecksView({ site }: { site: SiteState }) {
                     ))}
                   </ol>
                 ) : null}
-                {c.ok ? null : (
-                  <div className="pl-14">
-                    <CopyPromptButton
-                      prompt={fixPrompt({ title: c.label, steps: c.steps }, null)}
-                    />
-                  </div>
-                )}
               </li>
             ))}
           </ul>
