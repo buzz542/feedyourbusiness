@@ -44,7 +44,6 @@ const concepts = path.join(root, "docs/design/v2/icon-concepts");
 const INK = "#101010";
 const PAPER = "#ffffff";
 const LIGHT = "#f5f5f5";
-const HIGHLIGHT = "#f3dd6d";
 
 const geist = pathToFileURL(
   path.join(root, "node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2"),
