@@ -21,7 +21,8 @@ import { FEED_VIEWS, type FeedView, type ViewCounts } from "@/lib/feed-views";
 import { useFeedCounts } from "./feed-counts";
 import { VIEW_LABELS } from "./view-labels";
 
-export type NavItem = FeedView | "rivals" | "results" | "get-found" | "product" | "settings";
+export type NavItem =
+  FeedView | "rivals" | "threads" | "results" | "get-found" | "product" | "settings";
 export type Section = "find" | "get-found";
 
 const ICONS: Record<NavItem, ComponentType<{ size?: number }>> = {
@@ -31,6 +32,7 @@ const ICONS: Record<NavItem, ComponentType<{ size?: number }>> = {
   replied: RepliedIcon,
   hidden: HiddenIcon,
   rivals: RivalsIcon,
+  threads: GetFoundIcon,
   results: ResultsIcon,
   "get-found": GetFoundIcon,
   product: ProductIcon,
@@ -44,6 +46,7 @@ export const viewHref = (view: FeedView): string =>
 export function currentNavItem(pathname: string | null, view: string | null): NavItem | null {
   if (pathname === "/app/settings" || pathname?.startsWith("/app/settings/")) return "settings";
   if (pathname === "/app/rivals") return "rivals";
+  if (pathname === "/app/threads") return "threads";
   if (pathname === "/app/results") return "results";
   if (pathname === "/app/get-found") return "get-found";
   if (pathname === "/app/product") return "product";
@@ -85,7 +88,7 @@ function Count({ value, badge }: { value: number; badge?: boolean }) {
 type Item = { id: NavItem; href: string; label: string; count?: number; note?: string };
 
 /** Inside Find clients: the five Reply views with their counts, then Rivals and Results. */
-function findItems(counts: ViewCounts | null): Item[] {
+function findItems(counts: ViewCounts | null, threads = false): Item[] {
   return [
     ...FEED_VIEWS.map((view) => ({
       id: view,
@@ -94,6 +97,8 @@ function findItems(counts: ViewCounts | null): Item[] {
       count: counts?.[view],
     })),
     { id: "rivals", href: "/app/rivals", label: "Rivals", note: "Included" },
+    // Only while the Google threads page is switched on (GOOGLE_THREADS_ENABLED, 13 Dec 2026).
+    ...(threads ? [{ id: "threads" as const, href: "/app/threads", label: "Google threads" }] : []),
     { id: "results", href: "/app/results", label: "Results" },
   ];
 }
@@ -152,11 +157,14 @@ export function ViewNavList({
   current,
   counts,
   className,
+  threads = false,
 }: {
   variant: "panel" | "bar" | "sub";
   current: NavItem | null;
   counts: ViewCounts | null;
   className?: string;
+  /** Lists Google threads, while that page is on. */
+  threads?: boolean;
 }) {
   const section = sectionOf(current);
 
@@ -164,7 +172,7 @@ export function ViewNavList({
     return (
       <nav aria-label="Find clients" className={className}>
         <ul className="flex gap-1 overflow-x-auto">
-          {findItems(counts).map((item) => {
+          {findItems(counts, threads).map((item) => {
             const on = item.id === current;
             return (
               <li key={item.id} className="shrink-0">
@@ -245,7 +253,7 @@ export function ViewNavList({
             </Link>
             {tab.id === "find" ? (
               <ul className="flex flex-col gap-0.5">
-                {findItems(counts).map((item) => (
+                {findItems(counts, threads).map((item) => (
                   <li key={item.id} className={cx(item.id === "rivals" && "mt-2")}>
                     <PanelLink item={item} on={item.id === current} indent />
                   </li>
@@ -288,9 +296,11 @@ export function AccountNav({
 export function ViewNav({
   variant,
   className,
+  threads = false,
 }: {
   variant: "panel" | "bar" | "sub";
   className?: string;
+  threads?: boolean;
 }) {
   const pathname = usePathname();
   const view = useSearchParams()?.get("view") ?? null;
@@ -301,6 +311,7 @@ export function ViewNav({
       current={currentNavItem(pathname, view)}
       counts={counts}
       className={className}
+      threads={threads}
     />
   );
 }

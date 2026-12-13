@@ -214,7 +214,9 @@ export const reddit: CollectSource = {
   },
   termsUrl: "https://brightdata.com/legal",
   allowedHosts: [BRIGHTDATA_API_HOST],
-  linkHosts: ["www.reddit.com", "old.reddit.com"],
+  // www.google.com: named in the vendor's SERP request for Google threads (reddit-google.ts), never
+  // fetched by us; listed here so safeFetch refuses it like the other link hosts.
+  linkHosts: ["www.reddit.com", "old.reddit.com", "www.google.com"],
   dailyBudget: 120,
   retentionDays: 7,
   // $1.50 per 1,000 records (docs/PLAN.md 7.7); the founder confirms their rate (F8).

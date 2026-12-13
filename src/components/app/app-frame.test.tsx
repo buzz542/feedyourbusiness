@@ -41,6 +41,7 @@ describe("currentNavItem", () => {
     expect(currentNavItem("/app/settings", null)).toBe("settings");
     expect(currentNavItem("/app/product", null)).toBe("product");
     expect(currentNavItem("/app/rivals", null)).toBe("rivals");
+    expect(currentNavItem("/app/threads", null)).toBe("threads");
     expect(currentNavItem("/app/get-found", null)).toBe("get-found");
     expect(currentNavItem("/app/elsewhere", null)).toBeNull();
     expect(currentNavItem(null, null)).toBeNull();
@@ -207,5 +208,20 @@ describe("command palette in the frame (docs/DESIGN-V2.md 5)", () => {
     );
     expect(markup.match(/aria-keyshortcuts="Control\+K"/g)).toHaveLength(2);
     expect(markup.match(/<dialog/g)?.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("Google threads in the nav (13 Dec 2026)", () => {
+  it("is listed after Rivals only while the page is on", () => {
+    const on = renderToStaticMarkup(
+      <ViewNavList variant="panel" current="threads" counts={null} threads />,
+    );
+    const off = renderToStaticMarkup(<ViewNavList variant="panel" current={null} counts={null} />);
+    expect(on).toContain('href="/app/threads"');
+    expect(on.indexOf('href="/app/rivals"')).toBeLessThan(on.indexOf('href="/app/threads"'));
+    expect(on).toMatch(
+      /aria-current="page"[^>]*href="\/app\/threads"|href="\/app\/threads"[^>]*aria-current="page"/,
+    );
+    expect(off).not.toContain("/app/threads");
   });
 });

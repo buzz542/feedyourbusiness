@@ -24,12 +24,15 @@ export function AppFrame({
   email,
   counts,
   threshold,
+  threads = false,
   children,
 }: {
   productName: string | null;
   email: string | null;
   counts: ViewCounts | null;
   threshold: number | null;
+  /** The Google threads page is on (GOOGLE_THREADS_ENABLED). */
+  threads?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -52,7 +55,7 @@ export function AppFrame({
           <div className="px-3 pb-3">
             <PaletteTrigger className="w-full" />
           </div>
-          <ViewNav variant="panel" className="flex-1 overflow-y-auto px-3" />
+          <ViewNav threads={threads} variant="panel" className="flex-1 overflow-y-auto px-3" />
           <div className="px-5 py-4">
             <AccountNavFromPath className="-mx-3 mb-3" />
             <AccountMenu email={email} variant="inline" />
@@ -95,7 +98,7 @@ export function AppFrame({
                     {productName}
                   </p>
                 ) : null}
-                <ViewNav variant="panel" />
+                <ViewNav threads={threads} variant="panel" />
                 <div className="border-t border-rule pt-4">
                   <AccountNavFromPath className="-mx-3 mb-3" />
                   <AccountMenu email={email} variant="inline" />
@@ -114,6 +117,7 @@ export function AppFrame({
           </div>
         </div>
         <ViewNav
+          threads={threads}
           variant="bar"
           className="fixed inset-x-0 bottom-0 z-20 border-t border-rule bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden"
         />

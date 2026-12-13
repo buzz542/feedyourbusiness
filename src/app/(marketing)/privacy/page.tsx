@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT_EMAIL } from "@/lib/contact";
 import { auditEmailOptional, customersEnabled } from "@/server/audit/config";
+import { googleThreadsEnabled } from "@/server/threads/wiring";
 import { isLaunchSource, sources, xCollecting } from "@/sources/registry";
 import type { CollectSource } from "@/sources/types";
 import { DataProviderNotice } from "../_components/data-provider-notice";
@@ -124,6 +125,14 @@ export default function Page() {
           they cite. To avoid paying twice for the same question, we keep the brand names and links
           an answer gave, with no link to you, for 7 days, even if you delete your report.
         </p>
+        {googleThreadsEnabled() ? (
+          <p>
+            To show the Reddit threads Google ranks for your buyers, we send up to five of your
+            product&apos;s search terms, as Google searches, to our data provider, Bright Data,
+            which runs them on Google for us. We keep the results, the links and titles of Reddit
+            threads, for up to a day, then discard them. We keep nothing about who wrote them.
+          </p>
+        ) : null}
         {customersEnabled() ? (
           <p>
             When the report opens, we also search Reddit for public posts where someone asks for

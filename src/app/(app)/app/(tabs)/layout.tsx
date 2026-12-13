@@ -4,6 +4,7 @@ import { loadAccount } from "@/server/auth/account";
 import { requireAppUser } from "@/server/auth/session";
 import { loadNavCounts } from "@/server/store/feed-supabase";
 import { createSupabaseServerClient } from "@/server/supabase/server";
+import { googleThreadsEnabled } from "@/server/threads/wiring";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function TabsLayout({ children }: { children: ReactNode }) 
       email={user.email}
       counts={nav?.counts ?? null}
       threshold={nav?.threshold ?? null}
+      threads={googleThreadsEnabled()}
     >
       {children}
     </AppFrame>
