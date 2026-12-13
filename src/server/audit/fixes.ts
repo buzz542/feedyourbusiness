@@ -8,8 +8,7 @@ import type { SiteCheckId, SiteCheckOutcome } from "./site-check-copy";
  * did not name the brand (get-found.ts). No model writes a fix, and no fix promises that doing it
  * changes what an AI assistant says.
  *
- * The visitor without an account sees the top fix in full and only the title and impact of the
- * rest (`publicFixes`). The rest's steps never leave the server: the page is given the output of
+ * The visitor without an account sees only the title and impact of each fix (`publicFixes`). The rest's steps never leave the server: the page is given the output of
  * `publicFixes`, never the full list.
  */
 
@@ -109,11 +108,13 @@ export function buildFixes(
   return [...siteFixes, ...answerFixes].sort((a, b) => RANK[a.impact] - RANK[b.impact]);
 }
 
-/** The top fix in full; for the rest, only what the locked list shows. */
+/**
+ * Titles and impact only, for every fix (the founder, 13 Dec 2026: the fixes are what the trial is
+ * for). No steps leave the server before sign-up, so `sample` is always null.
+ */
 export function publicFixes(fixes: Fix[]): PublicFixes {
-  const [first, ...rest] = fixes;
   return {
-    sample: first ? { ...first, steps: [...first.steps] } : null,
-    locked: rest.map(({ id, title, impact }) => ({ id, title, impact })),
+    sample: null,
+    locked: fixes.map(({ id, title, impact }) => ({ id, title, impact })),
   };
 }

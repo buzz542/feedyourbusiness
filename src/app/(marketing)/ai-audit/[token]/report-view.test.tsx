@@ -276,19 +276,19 @@ describe("the fix list on the free report", () => {
       />,
     );
 
-  it("shows one fix in full, and the count, titles and impact of the rest", () => {
+  it("shows the count, titles and impact of every fix, and none in full", () => {
     const out = view();
     expect(text(out)).toContain(`${all.length} fixes from your answers and your site`);
-    expect(out).toContain("data-sample-fix");
-    expect(text(out)).toContain(SITE_CHECK_STEPS.noindex);
-    expect(text(out)).toContain(`${all.length - 1} more fixes`);
+    expect(out).not.toContain("data-sample-fix");
+    expect(text(out)).not.toContain(SITE_CHECK_STEPS.noindex);
+    expect(text(out)).toContain(`${all.length} fixes in your trial`);
     expect(text(out)).toContain("Search engines cannot find your sitemap");
-    expect(out.match(/data-locked-shape/g)).toHaveLength(all.length - 1);
+    expect(out.match(/data-locked-shape/g)).toHaveLength(all.length);
   });
 
-  it("never sends a locked fix's steps to the browser, not even hidden", () => {
+  it("never sends a fix's steps to the browser, not even hidden", () => {
     const out = view();
-    for (const fix of all.slice(1)) for (const step of fix.steps) expect(out).not.toContain(step);
+    for (const fix of all) for (const step of fix.steps) expect(out).not.toContain(step);
     expect(out).not.toMatch(/blur-|sr-only|class="[^"]*\bhidden\b/);
   });
 

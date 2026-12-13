@@ -106,7 +106,7 @@ export function FixesView({
       {fixes.locked.length > 0 ? (
         <div className="flex flex-col gap-4">
           <h3 className="text-xl tracking-tight">
-            {`${fixes.locked.length} more ${fixes.locked.length === 1 ? "fix" : "fixes"}`}
+            {`${fixes.locked.length} ${fixes.locked.length === 1 ? "fix" : "fixes"} in your trial`}
           </h3>
           <ol
             data-locked-fixes=""

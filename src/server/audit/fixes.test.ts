@@ -131,17 +131,22 @@ describe("publicFixes: what a visitor without an account is sent", () => {
       ]),
     );
 
-  it("shows the top fix in full and only the title and impact of the rest", () => {
+  it("sends only the title and impact of every fix, none in full", () => {
     const out = publicFixes(all());
-    expect(out.sample?.id).toBe("site:indexable");
-    expect(out.sample?.steps).toEqual([SITE_CHECK_STEPS.noindex]);
-    expect(out.locked.map((f) => f.id)).toEqual(["answer:1", "site:sitemap", "answer:2"]);
+    expect(out.sample).toBeNull();
+    expect(out.locked.map((f) => f.id)).toEqual([
+      "site:indexable",
+      "answer:1",
+      "site:sitemap",
+      "answer:2",
+    ]);
     for (const f of out.locked) expect(Object.keys(f).sort()).toEqual(["id", "impact", "title"]);
   });
 
   it("carries no step text of a locked fix anywhere in what it returns", () => {
     const out = JSON.stringify(publicFixes(all()));
     expect(out).not.toContain(SITE_CHECK_STEPS.sitemap);
+    expect(out).not.toContain(SITE_CHECK_STEPS.noindex);
     expect(out).not.toContain("reviews.example.test");
   });
 
