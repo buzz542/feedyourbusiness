@@ -141,6 +141,22 @@ describe("reserving a search", () => {
     expect(await reserve(made.token)).toBe("not_ready");
   });
 
+  it("reserves while the audit is still running, so the search starts with the run (13 Dec 2026)", async () => {
+    const t = await doneAudit();
+    await db.query(
+      "update public.ai_audits set status = 'running', result = null, run_at = null where token = $1",
+      [t],
+    );
+    expect(await reserve(t)).toBe("reserved");
+    await db.query("update public.ai_audits set status = 'failed' where token = $1", [t]);
+    const f = await doneAudit();
+    await db.query(
+      "update public.ai_audits set status = 'failed', result = null, run_at = null where token = $1",
+      [f],
+    );
+    expect(await reserve(f)).toBe("not_ready");
+  });
+
   it("stops at the daily limit before anything is paid for, and the next day starts again", async () => {
     const a = await doneAudit();
     const b = await doneAudit();

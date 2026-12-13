@@ -104,3 +104,17 @@ describe("the audit states", () => {
     expect(unclaimedBlocks(html).missing).toEqual([]);
   });
 });
+
+describe("AuditRunning with the customers step on (13 Dec 2026)", () => {
+  it("says the Reddit search runs at the same time, only while the step is on", () => {
+    const on = renderToStaticMarkup(
+      <AuditRunning token={"c".repeat(64)} questions={15} stalledAfterMinutes={5} customers />,
+    );
+    const off = renderToStaticMarkup(
+      <AuditRunning token={"c".repeat(64)} questions={15} stalledAfterMinutes={5} />,
+    );
+    expect(on).toContain("we are searching Reddit for people asking for what you built");
+    expect(on).toContain("Your customers");
+    expect(off).not.toContain("searching Reddit");
+  });
+});

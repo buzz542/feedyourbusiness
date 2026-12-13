@@ -95,8 +95,24 @@ export type RunStartResult =
     };
 
 /** The second form: the visitor's brand and questions. Claims the audit once, then runs it. */
+/** The audit has just started running: its token, brand, site and questions. */
+export type RunStarted = (audit: {
+  token: string;
+  brand: string;
+  domain: string;
+  questions: string[];
+}) => Promise<unknown>;
+
 export async function startRun(
-  deps: { run: RunDeps | null; clock: { now: () => Date } },
+  deps: {
+    run: RunDeps | null;
+    clock: { now: () => Date };
+    /**
+     * Called once the audit is running, before its questions are asked, and not awaited: the free
+     * audit's Reddit search starts here so it runs while the visitor waits (13 Dec 2026).
+     */
+    onStarted?: RunStarted;
+  },
   token: string,
   input: { brand: string; questions: string[] },
 ): Promise<RunStartResult> {
@@ -112,7 +128,13 @@ export async function startRun(
   if (!checked.ok) return { ok: false, error: checked.error };
   if (!(await deps.run.store.claim(token, brand, checked.questions, deps.clock.now())))
     return { ok: false, error: "already_started" };
-  return { ok: true, outcome: await runAudit(deps.run, token) };
+  // Started alongside the run, never in its way: a failure here is the hook's own business.
+  const started = deps
+    .onStarted?.({ token, brand, domain: row.domain, questions: checked.questions })
+    .catch(() => undefined);
+  const outcome = await runAudit(deps.run, token);
+  await started;
+  return { ok: true, outcome };
 }
 
 /**
@@ -121,7 +143,7 @@ export async function startRun(
  * too_few, and the visitor writes their own on the audit's page.
  */
 export async function runFromDraft(
-  deps: { run: RunDeps | null; clock: { now: () => Date } },
+  deps: { run: RunDeps | null; clock: { now: () => Date }; onStarted?: RunStarted },
   token: string,
 ): Promise<RunStartResult> {
   if (!deps.run) return { ok: false, error: "closed" };

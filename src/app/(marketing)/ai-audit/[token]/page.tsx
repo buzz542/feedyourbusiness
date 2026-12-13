@@ -131,6 +131,7 @@ export default async function Page({ params }: { params: Promise<{ token: string
             token={row.token}
             questions={row.questions.length}
             stalledAfterMinutes={Math.round(STALLED_AFTER_MS / 60_000)}
+            customers={createCustomerDeps().enabled()}
           />
           {footer}
         </>

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { recordPublicEvent } from "@/server/analytics/public-events";
 import { createSupabasePublicEventStore } from "@/server/analytics/supabase-events";
 import { auditEmailOptional, auditLimits } from "@/server/audit/config";
+import { beginCustomerSearch } from "@/server/audit/customers";
+import { createCustomerDeps } from "@/server/audit/customers-wiring";
 import { deleteOwnedAudit } from "@/server/audit/owned";
 import {
   deleteAudit,
@@ -73,13 +75,29 @@ export async function startAuditAction(form: {
   }
 }
 
+/**
+ * The free audit's Reddit search starts the moment the run does (the founder, 13 Dec 2026: "this
+ * should be done whilst I'm waiting"), so the vendor's minutes overlap the audit's own. A no-op
+ * while the customers step is off; never in the run's way.
+ */
+const startCustomers = (audit: {
+  token: string;
+  brand: string;
+  domain: string;
+  questions: string[];
+}) => beginCustomerSearch(createCustomerDeps(), audit);
+
 export async function runAuditAction(
   token: string,
   form: { brand: string; questions: string[] },
 ): Promise<RunOutcomeResult> {
   try {
     const result = await startRun(
-      { run: createRunDeps(siteUrl()), clock: { now: () => new Date() } },
+      {
+        run: createRunDeps(siteUrl()),
+        clock: { now: () => new Date() },
+        onStarted: startCustomers,
+      },
       String(token),
       {
         brand: String(form.brand ?? "").slice(0, 200),
@@ -107,7 +125,11 @@ export async function runDraftAction(token: string): Promise<RunOutcomeResult> {
   if (!/^[0-9a-f]{64}$/.test(id)) return { ok: false, error: "not_found" };
   try {
     const result = await runFromDraft(
-      { run: createRunDeps(siteUrl()), clock: { now: () => new Date() } },
+      {
+        run: createRunDeps(siteUrl()),
+        clock: { now: () => new Date() },
+        onStarted: startCustomers,
+      },
       id,
     );
     revalidatePath(`/ai-audit/${id}`);

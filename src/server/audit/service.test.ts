@@ -194,6 +194,50 @@ describe("running from the draft", () => {
     expect(engine.asked).toHaveLength(11);
   });
 
+  it("tells the caller the run has started, before the questions are asked, once (13 Dec 2026)", async () => {
+    const { run, token, store } = await drafted();
+    const seen: Array<{ status: string | undefined; brand: string; questions: number }> = [];
+    const onStarted = async (a: {
+      token: string;
+      brand: string;
+      domain: string;
+      questions: string[];
+    }) => {
+      seen.push({
+        status: (await store.load(a.token))?.status,
+        brand: a.brand,
+        questions: a.questions.length,
+      });
+    };
+    const mine = QUESTIONS.slice(0, 10);
+    await startRun({ run, clock: { now: () => NOW }, onStarted }, token, {
+      brand: "Ledgerly",
+      questions: mine,
+    });
+    expect(seen).toEqual([{ status: "running", brand: "Ledgerly", questions: 10 }]);
+    await startRun({ run, clock: { now: () => NOW }, onStarted }, token, {
+      brand: "Ledgerly",
+      questions: mine,
+    });
+    expect(seen).toHaveLength(1);
+  });
+
+  it("runs the audit even when the started hook throws", async () => {
+    const { run, token } = await drafted();
+    const result = await startRun(
+      {
+        run,
+        clock: { now: () => NOW },
+        onStarted: async () => {
+          throw new Error("vendor down");
+        },
+      },
+      token,
+      { brand: "Ledgerly", questions: QUESTIONS.slice(0, 10) },
+    );
+    expect(result).toEqual({ ok: true, outcome: "done" });
+  });
+
   it.each([
     ["too few", QUESTIONS.slice(0, 9), "Ledgerly", "too_few"],
     [

@@ -116,18 +116,27 @@ export function AuditRunning({
   token,
   questions,
   stalledAfterMinutes,
+  customers = false,
 }: {
   token: string;
   questions: number;
   stalledAfterMinutes: number;
+  /** The customers step is on: say the Reddit search is under way too (13 Dec 2026). */
+  customers?: boolean;
 }) {
   return (
     <article className="flex flex-col gap-8">
-      <AuditSteps current="report" />
+      <AuditSteps current="report" customers={customers} />
       <AuditHeader title="Your audit is running" />
       <div role="status">
         <RunningNote questions={questions} stalledAfterMinutes={stalledAfterMinutes} />
       </div>
+      {customers ? (
+        <p data-customers-running="" className="leading-relaxed text-muted">
+          At the same time, we are searching Reddit for people asking for what you built. You will
+          see them after your report.
+        </p>
+      ) : null}
       <a href={`/ai-audit/${token}`} {...SECONDARY_ACTION}>
         Refresh this page
       </a>
