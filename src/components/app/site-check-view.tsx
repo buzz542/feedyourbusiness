@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { SITE_CHECK_COPY, type SiteCheckOutcome } from "@/server/audit/site-check-copy";
+import { fixCount, SITE_CHECK_COPY, type SiteState } from "@/server/audit/site-check-copy";
 
 /**
  * The own-site checks in Get found (docs/TASKS.md G4): each basic is a pass or a fix, with fixed
@@ -12,7 +12,7 @@ import { SITE_CHECK_COPY, type SiteCheckOutcome } from "@/server/audit/site-chec
  * server to run the checks again; nothing is stored.
  */
 
-export type SiteState = SiteCheckOutcome | "pending" | null;
+export type { SiteState } from "@/server/audit/site-check-copy";
 
 export function CheckSiteButton() {
   const router = useRouter();
@@ -26,13 +26,6 @@ export function CheckSiteButton() {
       {busy ? SITE_CHECK_COPY.pending : SITE_CHECK_COPY.button}
     </Button>
   );
-}
-
-/** How many checks need a fix, or null when there is no result to count. */
-export function fixCount(site: SiteState): number | null {
-  return site && site !== "pending" && site.kind === "checked"
-    ? site.checks.filter((c) => !c.ok).length
-    : null;
 }
 
 export function SiteChecksView({ site }: { site: SiteState }) {

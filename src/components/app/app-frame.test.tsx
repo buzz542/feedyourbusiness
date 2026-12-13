@@ -61,8 +61,9 @@ describe("ViewNavList", () => {
     <ViewNavList variant="panel" current="saved" counts={COUNTS} />,
   );
 
-  it("has two tabs, Find clients with its views, Rivals and Results inside, and Get found", () => {
+  it("has two tabs, Get found first (13 Dec 2026), then Find clients with its views inside", () => {
     expect(links(panel)).toEqual([
+      ["/app/get-found", "Get found"],
       ["/app/reply", "Find clients"],
       ["/app/reply", "Today 12 conversations"],
       ["/app/reply?view=all", "All conversations 40 conversations"],
@@ -71,7 +72,6 @@ describe("ViewNavList", () => {
       ["/app/reply?view=hidden", "Hidden 2 conversations"],
       ["/app/rivals", "Rivals Included"],
       ["/app/results", "Results"],
-      ["/app/get-found", "Get found"],
     ]);
     // Only two top-level tabs: everything else is inside Find clients.
     const top = /<ul[^>]*data-tabs=""[^>]*>([\s\S]*)<\/ul>/.exec(panel)?.[1] ?? "";
@@ -129,6 +129,7 @@ describe("ViewNavList", () => {
   it("shows no numbers before there is a product to count", () => {
     const out = renderToStaticMarkup(<ViewNavList variant="panel" current={null} counts={null} />);
     expect(links(out).map(([, text]) => text)).toEqual([
+      "Get found",
       "Find clients",
       "Today",
       "All conversations",
@@ -137,7 +138,6 @@ describe("ViewNavList", () => {
       "Hidden",
       "Rivals Included",
       "Results",
-      "Get found",
     ]);
     expect(out).not.toContain("aria-current");
   });

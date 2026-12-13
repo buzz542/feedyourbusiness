@@ -222,7 +222,9 @@ export function ViewNavList({
   return (
     <nav aria-label="Main" className={className}>
       <ul data-tabs="" className="flex flex-col gap-4">
-        {TABS.map((tab) => (
+        {/* Get found first in the side panel (the founder, 13 Dec 2026): below Find clients'
+            seven links it sat under the fold on an iPad, and people missed it. */}
+        {[...TABS].reverse().map((tab) => (
           <li key={tab.id} data-tab={tab.id} className="flex flex-col gap-0.5">
             <Link
               href={tab.href}

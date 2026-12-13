@@ -74,3 +74,16 @@ export interface SiteCheck {
 
 export type SiteCheckOutcome =
   { kind: "checked"; site: string; checks: SiteCheck[] } | { kind: "unreachable"; message: string };
+
+/** What Get found shows for the own-site checks: a result, still running, or none. */
+export type SiteState = SiteCheckOutcome | "pending" | null;
+
+/**
+ * How many checks need a fix, or null when there is no result to count. Lives here, not in the
+ * client view, so server components can call it (tests/deploy/client-boundary.test.ts).
+ */
+export function fixCount(site: SiteState): number | null {
+  return site && site !== "pending" && site.kind === "checked"
+    ? site.checks.filter((c) => !c.ok).length
+    : null;
+}

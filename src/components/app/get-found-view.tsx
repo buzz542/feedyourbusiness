@@ -10,7 +10,8 @@ import { FoundInsights } from "./found-insights";
 import { RivalTrendView } from "./rival-trend-view";
 import type { RivalTrend } from "@/server/audit/insights";
 import { topicFeedHref } from "./topic-feed-href";
-import { fixCount, SiteChecksView, type SiteState } from "./site-check-view";
+import { fixCount, type SiteState } from "@/server/audit/site-check-copy";
+import { SiteChecksView } from "./site-check-view";
 
 /**
  * The Get found tab (the founder, 8 Dec 2026): what the latest claimed audit says to fix. The
