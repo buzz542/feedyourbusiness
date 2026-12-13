@@ -61,3 +61,32 @@ export async function findThreads(
   });
   return { kind: "ready", groups };
 }
+
+/** Vendor searches a product may make a UTC day, reserved in the database before each one. */
+export const DAILY_SEARCH_LIMIT = 10;
+
+export class SearchBudgetSpent extends Error {
+  override name = "SearchBudgetSpent";
+}
+
+/**
+ * Every vendor search reserves a unit first (consume_budget, per product per UTC day), whatever the
+ * cache does: editing terms, reloading during an outage or opening many tabs cannot buy more than
+ * DAILY_SEARCH_LIMIT searches a product a day.
+ */
+export function withBudget(
+  reserve: () => Promise<boolean>,
+  search: (term: string) => Promise<GoogleThread[]>,
+): (term: string) => Promise<GoogleThread[]> {
+  return async (term) => {
+    if (!(await reserve())) throw new SearchBudgetSpent();
+    return search(term);
+  };
+}
+
+/** Worth caching for a day: ready, with at least half the searches working. */
+export function cacheable(view: ThreadsView): boolean {
+  if (view.kind !== "ready") return view.kind !== "failed";
+  const failed = view.groups.filter((g) => g.failed).length;
+  return failed * 2 <= view.groups.length;
+}

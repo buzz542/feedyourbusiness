@@ -98,8 +98,9 @@ describe("reddit source", () => {
       access: "vendor_api",
       vendor: { name: "Bright Data" },
       allowedHosts: [BRIGHTDATA_API_HOST],
+      linkHosts: ["www.reddit.com", "old.reddit.com"],
       // Google is named in the SERP request for Google threads, and never fetched (13 Dec 2026).
-      linkHosts: ["www.reddit.com", "old.reddit.com", "www.google.com"],
+      searchHosts: ["www.google.com"],
       dailyBudget: 120,
       retentionDays: 7,
       costPerUnitUsd: 0.0015,

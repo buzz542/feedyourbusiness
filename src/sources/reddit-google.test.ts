@@ -21,6 +21,7 @@ describe("googleQuery", () => {
     expect(url.searchParams.get("brd_json")).toBe("1");
     expect(url.searchParams.get("num")).toBe("10");
     expect(url.searchParams.get("hl")).toBe("en");
+    expect(url.searchParams.get("safe")).toBe("active");
   });
 
   it("does not double best or reddit", () => {
@@ -51,6 +52,12 @@ describe("assertGoogleRequest", () => {
       ["https://api.brightdata.com/request", "POST", body({ zone: "web unlocker!" })],
       ["https://api.brightdata.com/request", "POST", body({ extra: true })],
       ["https://api.brightdata.com/request", "POST", body({ format: "json" })],
+      [
+        "https://api.brightdata.com/request",
+        "POST",
+        body({ url: "https://www.google.com/search?q=x&brd_json=1" }),
+      ],
+      ["https://api.brightdata.com/request", "POST", body({ url: "not a url" })],
     ] as const)
       expect(() => assertGoogleRequest(url, method, b), `${method} ${url} ${b}`).toThrow();
   });

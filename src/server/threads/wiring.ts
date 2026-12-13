@@ -5,7 +5,15 @@ import { SOURCE_USER_AGENT } from "@/server/pipeline/config";
 import { reddit } from "@/sources/reddit";
 import { searchGoogleThreads } from "@/sources/reddit-google";
 import { isEnabled } from "@/sources/registry";
-import { findThreads, threadTerms, type ThreadsView } from "./google-threads";
+import { createSupabaseAdminClient } from "@/server/supabase/admin";
+import {
+  cacheable,
+  DAILY_SEARCH_LIMIT,
+  findThreads,
+  threadTerms,
+  withBudget,
+  type ThreadsView,
+} from "./google-threads";
 
 type Env = Readonly<Record<string, string | undefined>>;
 
@@ -24,14 +32,16 @@ export function googleThreadsEnabled(env: Env = process.env): boolean {
 }
 
 const DAY_SECONDS = 86_400;
+/** The usage ledger's name for Google searches through the Reddit vendor. */
+const SERP_SOURCE = "reddit_serp";
 
 /**
- * A product's threads, cached a day per product and term list, so a product costs at most five
- * vendor requests a day however often the page opens. A failed search throws inside, so a failure
- * is never cached as an answer.
+ * A product's threads, cached a day per product and term list. The hard ceiling on spend is the
+ * daily budget each search reserves in the database (DAILY_SEARCH_LIMIT), not the cache. A result
+ * where most searches failed throws inside, so it is never cached as an answer.
  */
 const cachedThreads = unstable_cache(
-  async (_productId: string, terms: string[]): Promise<ThreadsView> => {
+  async (productId: string, terms: string[]): Promise<ThreadsView> => {
     const vendorFetch = createSourceFetch(reddit);
     const deps = {
       fetch: vendorFetch,
@@ -39,9 +49,26 @@ const cachedThreads = unstable_cache(
       zone: process.env.BRIGHTDATA_SERP_ZONE ?? "",
       userAgent: SOURCE_USER_AGENT,
     };
-    const view = await findThreads(terms, (term) => searchGoogleThreads(deps, term));
-    if (view.kind === "failed")
-      throw Object.assign(new Error("All searches failed"), { name: "ThreadsFailed" });
+    const admin = createSupabaseAdminClient();
+    const day = new Date().toISOString().slice(0, 10);
+    const reserve = async () => {
+      const r = await admin.rpc("consume_budget", {
+        p_product_id: productId,
+        p_source: SERP_SOURCE,
+        p_day: day,
+        p_units: 1,
+        p_limit: DAILY_SEARCH_LIMIT,
+      });
+      if (r.error) throw Object.assign(new Error("Budget read failed"), { name: "BudgetError" });
+      return r.data === true;
+    };
+    const view = await findThreads(
+      terms,
+      withBudget(reserve, (term) => searchGoogleThreads(deps, term)),
+    );
+    // Not cached: the next view tries again, inside the same daily budget.
+    if (!cacheable(view))
+      throw Object.assign(new Error("Too many searches failed"), { name: "ThreadsFailed" });
     return view;
   },
   ["google-threads-v1"],

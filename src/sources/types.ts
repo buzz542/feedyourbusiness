@@ -19,6 +19,11 @@ interface SourceBase {
   readonly allowedHosts: readonly string[];
   /** Hosts that appear in stored or generated links. Never fetched (safeFetch refuses them). */
   readonly linkHosts: readonly string[];
+  /**
+   * Hosts named only as a search target inside a request to this source's own API (Google, for the
+   * Reddit vendor's SERP search). Never fetched by us (safeFetch refuses them) and never stored.
+   */
+  readonly searchHosts?: readonly string[];
   /** Max reads per product per day. Zero for link sources. */
   readonly dailyBudget: number;
 }

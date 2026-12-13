@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { findThreads, MAX_SEARCHES, threadTerms } from "./google-threads";
+import {
+  cacheable,
+  DAILY_SEARCH_LIMIT,
+  findThreads,
+  MAX_SEARCHES,
+  SearchBudgetSpent,
+  threadTerms,
+  withBudget,
+} from "./google-threads";
 
 const thread = (id: string, position = 1) => ({
   url: `https://www.reddit.com/r/SaaS/comments/${id}/x/`,
@@ -54,5 +62,29 @@ describe("findThreads", () => {
     });
     expect(await findThreads(["crm", "invoices"], search)).toEqual({ kind: "failed" });
     expect(await findThreads(["", "a"], search)).toEqual({ kind: "no_terms" });
+  });
+});
+
+describe("the daily search budget (code review, 13 Dec 2026)", () => {
+  it("reserves before every vendor search and never calls the vendor once the budget is spent", async () => {
+    let left = 2;
+    const reserve = vi.fn(async () => left-- > 0);
+    const search = vi.fn(async () => [thread("a")]);
+    const view = await findThreads(["one", "two", "three"], withBudget(reserve, search));
+    expect(reserve).toHaveBeenCalledTimes(3);
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(view).toMatchObject({ kind: "ready", groups: [{}, {}, { failed: true }] });
+    await expect(withBudget(async () => false, search)("x")).rejects.toBeInstanceOf(
+      SearchBudgetSpent,
+    );
+    expect(DAILY_SEARCH_LIMIT).toBe(10);
+  });
+
+  it("caches a day only a result where at least half the searches worked", () => {
+    const g = (failed: boolean) => ({ term: "t", threads: [], failed });
+    expect(cacheable({ kind: "ready", groups: [g(false), g(true)] })).toBe(true);
+    expect(cacheable({ kind: "ready", groups: [g(false), g(true), g(true)] })).toBe(false);
+    expect(cacheable({ kind: "failed" })).toBe(false);
+    expect(cacheable({ kind: "no_terms" })).toBe(true);
   });
 });

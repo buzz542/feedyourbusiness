@@ -51,6 +51,7 @@ const ownHostsOf = (source: CollectSource): Set<string> =>
     ...source.allowedHosts,
     ...source.linkHosts,
     ...source.linkHosts.map((h) => h.split(".").slice(-2).join(".")),
+    ...(source.searchHosts ?? []),
     new URL(source.termsUrl).hostname,
     ...(source.vendor ? [new URL(source.vendor.dpaUrl).hostname, ...VENDOR_DOMAINS] : []),
     ...OWN_HOSTS,

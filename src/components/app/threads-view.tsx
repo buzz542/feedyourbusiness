@@ -1,4 +1,5 @@
 import type { ThreadsView } from "@/server/threads/google-threads";
+import { googleSearchText } from "@/sources/reddit-google";
 
 /**
  * Reddit threads Google ranks for the product's searches (the founder, 13 Dec 2026). A plain view
@@ -39,7 +40,8 @@ export function ThreadsPage({ view }: { view: ThreadsView }) {
         ? view.groups.map((group) => (
             <section key={group.term} data-thread-group="" className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold">
-                <span className="text-muted">Google: </span>best {group.term} reddit
+                <span className="text-muted">Google: </span>
+                {googleSearchText(group.term)}
               </h2>
               {group.failed ? (
                 <p className="text-sm text-muted">{THREADS_COPY.groupFailed}</p>

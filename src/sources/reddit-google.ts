@@ -33,13 +33,19 @@ export interface GoogleThread {
   position: number;
 }
 
-/** A buyer's search, the way people look for Reddit advice: "best <term> reddit". */
-export function googleQuery(term: string): string {
+/** The words searched, the way people look for Reddit advice: "best <term> reddit". */
+export function googleSearchText(term: string): string {
   let q = term.trim().replace(/\s+/g, " ");
   if (!/\breddit\b/i.test(q)) q = `${q} reddit`;
   if (!/^best\b/i.test(q)) q = `best ${q}`;
+  return q;
+}
+
+/** The Google search URL handed to the vendor, with SafeSearch on (no over-18 results). */
+export function googleQuery(term: string): string {
   const url = new URL(GOOGLE);
-  url.searchParams.set("q", q);
+  url.searchParams.set("q", googleSearchText(term));
+  url.searchParams.set("safe", "active");
   url.searchParams.set("hl", "en");
   url.searchParams.set("num", "10");
   url.searchParams.set("brd_json", "1");
@@ -73,10 +79,16 @@ export function assertGoogleRequest(raw: string, method: string, body: string): 
   } catch {
     throw new VendorRequestRefused("unexpected SERP request body");
   }
-  const target = new URL(parsed.url);
+  let target: URL;
+  try {
+    target = new URL(parsed.url);
+  } catch {
+    throw new VendorRequestRefused("not a URL");
+  }
   if (
     target.origin + target.pathname !== GOOGLE ||
     target.searchParams.get("brd_json") !== "1" ||
+    target.searchParams.get("safe") !== "active" ||
     !target.searchParams.get("q")
   )
     throw new VendorRequestRefused("only a Google search may be requested");

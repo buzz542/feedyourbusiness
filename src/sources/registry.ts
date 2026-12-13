@@ -155,6 +155,7 @@ export function declaredHosts(): string[] {
   const hosts = sources.flatMap((s) => [
     ...s.allowedHosts,
     ...s.linkHosts,
+    ...(s.mode === "collect" ? (s.searchHosts ?? []) : []),
     new URL(s.termsUrl).hostname,
   ]);
   return [...new Set(hosts)];
