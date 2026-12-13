@@ -125,3 +125,11 @@ describe("Get found gaps pair the off-site and on-site parts", () => {
     expect(renderToStaticMarkup(<GetFoundView plan={null} />)).not.toContain("on-site");
   });
 });
+
+describe("Copy prompt (the founder, 13 Dec 2026)", () => {
+  it("is offered on each failing check and never on a passing one", () => {
+    const html = renderToStaticMarkup(<SiteChecksView site={checks(["canonical", "title"])} />);
+    expect(html.match(/Copy prompt/g)).toHaveLength(2);
+    expect(renderToStaticMarkup(<SiteChecksView site={checks([])} />)).not.toContain("Copy prompt");
+  });
+});

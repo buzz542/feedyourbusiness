@@ -11,6 +11,8 @@ import { RivalTrendView } from "./rival-trend-view";
 import type { RivalTrend } from "@/server/audit/insights";
 import { topicFeedHref } from "./topic-feed-href";
 import { fixCount, type SiteState } from "@/server/audit/site-check-copy";
+import { fixPrompt } from "@/server/audit/fix-prompt";
+import { CopyPromptButton } from "./copy-prompt-button";
 import { SiteChecksView } from "./site-check-view";
 
 /**
@@ -137,6 +139,14 @@ export function GetFoundView({
                     <li key={a}>{a}</li>
                   ))}
                 </ul>
+                <div>
+                  <CopyPromptButton
+                    prompt={fixPrompt(
+                      { title: `Not named for "${gap.question}"`, steps: gap.actions },
+                      null,
+                    )}
+                  />
+                </div>
               </div>
               <div className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium text-muted">On your own site</h3>

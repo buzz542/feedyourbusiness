@@ -1,3 +1,5 @@
+import { CopyPromptButton } from "@/components/app/copy-prompt-button";
+import { fixPrompt } from "@/server/audit/fix-prompt";
 import type { Impact, PublicFixes } from "@/server/audit/fixes";
 import type { Waiting } from "@/server/audit/leads";
 import { UnlockLink } from "./unlock-link";
@@ -95,6 +97,9 @@ export function FixesView({
               <li key={step}>{step}</li>
             ))}
           </ol>
+          <div>
+            <CopyPromptButton prompt={fixPrompt(fixes.sample, null)} />
+          </div>
         </article>
       ) : null}
 
