@@ -12,5 +12,5 @@ export const ICON_RASTERS: Record<string, string> = {
   "src/app/favicon.ico": "56f41cceac30b59f38ad9de84d7ac6692ccee12fcf65af7a7969265b1590e755",
   "src/app/icon.png": "8daa3a21ffe7a39b3420b3ba76aab18662463527908cfeedda3ef529bf634290",
   "src/app/apple-icon.png": "eaec2ca410639914d5bf024e0bd38fb23ff80875cb9a91ad9690815ee5495b27",
-  "src/app/opengraph-image.png": "de8cba92919d55abdb94854adbad2415684c35c805c0af172621d06babf9ccd3",
+  "src/app/opengraph-image.png": "9b0a25a4ac27347fac132424796567d509318c76f5b823057155e02cfbd41eec",
 };

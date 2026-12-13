@@ -69,9 +69,10 @@ const og = `<div style="width:1200px;height:630px;background:${PAPER};color:${IN
     <svg viewBox="0 0 32 32" width="64" height="64"><path fill="${INK}" d="${d}"/></svg>
     <span style="font-size:40px;font-weight:600;letter-spacing:-0.01em">FeedYourBusiness</span>
   </div>
-  <p style="margin:0;font-family:Fraunces;font-weight:560;font-size:84px;line-height:1.04;letter-spacing:-0.025em;max-width:980px">
-    Find people already <span style="background:${HIGHLIGHT};border-bottom:3px solid ${INK};padding:0 6px">asking for</span> what you built.
-  </p>
+  <div style="display:flex;flex-direction:column;gap:28px">
+    <p style="margin:0;font-weight:600;font-size:104px;line-height:1;letter-spacing:-0.045em">Get found.<br>Find them.</p>
+    <p style="margin:0;font-size:30px;line-height:1.3;color:#4a4a50;max-width:900px">See which brands AI assistants name when your buyers ask, and find the people asking for what you built.</p>
+  </div>
   <p style="margin:0;font-size:28px;color:#66666c">feedyourbusiness.app</p>
 </div>`;
 
