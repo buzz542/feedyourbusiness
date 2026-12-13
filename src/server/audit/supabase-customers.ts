@@ -16,7 +16,7 @@ const must = <T>(result: { data: T; error: unknown }): T => {
   return result.data;
 };
 
-const STATES: readonly string[] = ["starting", "searching", "ready", "none", "failed"];
+const STATES: readonly string[] = ["starting", "searching", "rating", "ready", "none", "failed"];
 const RESERVED: readonly string[] = ["reserved", "already", "limit", "not_found", "not_ready"];
 const TOKEN = /^[0-9a-f]{64}$/;
 
@@ -27,7 +27,9 @@ export function createSupabaseCustomerStore(db: AdminClient): CustomerStore {
       const audit = must(
         await db
           .from("ai_audits")
-          .select("id, customers_state, customers_handle, customers_started_at")
+          .select(
+            "id, customers_state, customers_handle, customers_started_at, customers_checked_at",
+          )
           .eq("token", token)
           .maybeSingle(),
       );
@@ -57,6 +59,7 @@ export function createSupabaseCustomerStore(db: AdminClient): CustomerStore {
         state,
         handle: audit.customers_handle,
         startedAt: audit.customers_started_at ? new Date(audit.customers_started_at) : null,
+        checkedAt: audit.customers_checked_at ? new Date(audit.customers_checked_at) : null,
         posts,
       };
     },
@@ -79,6 +82,30 @@ export function createSupabaseCustomerStore(db: AdminClient): CustomerStore {
       return (
         must(
           await db.rpc("set_ai_audit_customers_handle", { p_token: token, p_handle: handle }),
+        ) === true
+      );
+    },
+
+    async claimPoll(token, now, everySeconds) {
+      return (
+        must(
+          await db.rpc("claim_ai_audit_customers_poll", {
+            p_token: token,
+            p_now: now.toISOString(),
+            p_every_seconds: everySeconds,
+          }),
+        ) === true
+      );
+    },
+
+    async claimRating(token, now, leaseSeconds) {
+      return (
+        must(
+          await db.rpc("claim_ai_audit_customers_rating", {
+            p_token: token,
+            p_now: now.toISOString(),
+            p_lease_seconds: leaseSeconds,
+          }),
         ) === true
       );
     },

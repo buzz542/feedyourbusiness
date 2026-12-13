@@ -25,8 +25,7 @@ function Trial({ href, label, priceLine }: { href: string; label: string; priceL
     <div data-audit-action="" className="flex flex-col gap-3 rounded-3xl bg-panel p-6">
       <h2 className="text-2xl tracking-tight">New posts every day</h2>
       <p className="leading-relaxed">
-        These are a first look. With a free account we search every day and show why each post
-        matches.
+        These are a first look. The Founder plan searches every day and shows why each post matches.
       </p>
       <UnlockLink href={href} placement="customers" className={UNLOCK.className}>
         {label}
@@ -71,8 +70,14 @@ export function CustomersStep({
         ) : null}
         {view.kind === "none" ? (
           <p data-customers="none" className="leading-relaxed">
-            We did not find a clear match this time. Reddit changes every day, and a free account
-            checks it for you each day.
+            We did not find a clear match this time. Reddit changes every day, so you can run the
+            audit again another day.
+          </p>
+        ) : null}
+        {view.kind === "busy" ? (
+          <p data-customers="busy" className="leading-relaxed">
+            We search for a limited number of visitors each day, and today&apos;s are used up. Come
+            back to this link tomorrow, or start the free trial to see people asking every day.
           </p>
         ) : null}
         {view.kind === "failed" ? (

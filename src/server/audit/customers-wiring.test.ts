@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { rateForAudit } from "@/server/classify/classifier";
-import { toSearchPosts } from "./customers-wiring";
+import { dropSuppressed, toSearchPosts } from "./customers-wiring";
 
 /** The customers step's glue (the founder, 13 Dec 2026), from invented data. */
 
@@ -82,5 +82,53 @@ describe("rateForAudit", () => {
     await expect(rateForAudit({ callStructured } as never, profile, many)).rejects.toThrow(
       RangeError,
     );
+  });
+});
+
+describe("dropSuppressed (every write path respects the suppression list)", () => {
+  const collected = (id: string, author: string) => ({
+    externalId: id,
+    url: `https://www.reddit.com/r/SaaS/comments/${id}/x/`,
+    excerpt: "Is there a tool for this?",
+    postedAt: new Date("2026-12-10T08:00:00Z"),
+    authorKey: author,
+    community: "r/SaaS",
+    termId: null,
+    nsfw: false,
+  });
+  const hash = (source: string, key: string) => `${source}:${key}`;
+
+  it("drops the posts of an author who asked for removal, before anything is rated or kept", async () => {
+    const lookup = vi.fn(
+      async (hashes: string[]) => new Set(hashes.filter((h) => h === "reddit:gone")),
+    );
+    const kept = await dropSuppressed(
+      [collected("a", "fine"), collected("b", "gone"), collected("c", "gone")],
+      hash,
+      lookup,
+    );
+    expect(kept.map((p) => p.externalId)).toEqual(["a"]);
+    // The lookup gets hashes, each once, never a raw author key.
+    expect(lookup).toHaveBeenCalledWith(["reddit:fine", "reddit:gone"]);
+  });
+
+  it("makes no lookup for no posts, and fails closed when the list cannot be read", async () => {
+    const lookup = vi.fn(async () => new Set<string>());
+    expect(await dropSuppressed([], hash, lookup)).toEqual([]);
+    expect(lookup).not.toHaveBeenCalled();
+    await expect(
+      dropSuppressed([collected("a", "x")], hash, async () => {
+        throw new Error("read failed");
+      }),
+    ).rejects.toThrow();
+    await expect(
+      dropSuppressed(
+        [collected("a", "x")],
+        () => {
+          throw new Error("no pepper");
+        },
+        lookup,
+      ),
+    ).rejects.toThrow();
   });
 });

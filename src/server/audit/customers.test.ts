@@ -6,6 +6,7 @@ import {
   searchTerms,
   type CustomerDeps,
   type CustomerRow,
+  type CustomerState,
   type CustomerStore,
   type RatePost,
   type Rated,
@@ -24,14 +25,21 @@ const Q = [
 ];
 
 class FakeStore implements CustomerStore {
-  state: "starting" | "searching" | "ready" | "none" | "failed" | null = null;
+  state: CustomerState | null = null;
   handle: string | null = null;
   startedAt: Date | null = null;
+  checkedAt: Date | null = null;
   posts: CustomerRow[] = [];
   reserved = 0;
   constructor(public limitHit = false) {}
   async load() {
-    return { state: this.state, handle: this.handle, startedAt: this.startedAt, posts: this.posts };
+    return {
+      state: this.state,
+      handle: this.handle,
+      startedAt: this.startedAt,
+      checkedAt: this.checkedAt,
+      posts: this.posts,
+    };
   }
   async reserve(_t: string, now: Date) {
     if (this.state) return "already" as const;
@@ -47,15 +55,31 @@ class FakeStore implements CustomerStore {
     this.handle = h;
     return true;
   }
-  async finish(_t: string, rows: CustomerRow[]) {
+  async claimPoll(_t: string, now: Date, every: number) {
     if (this.state !== "searching") return false;
+    if (this.checkedAt && now.getTime() - this.checkedAt.getTime() < every * 1000) return false;
+    this.checkedAt = now;
+    return true;
+  }
+  async claimRating(_t: string, now: Date, lease: number) {
+    const expired = this.checkedAt && now.getTime() - this.checkedAt.getTime() >= lease * 1000;
+    if (this.state === "searching" || (this.state === "rating" && expired)) {
+      this.state = "rating";
+      this.checkedAt = now;
+      return true;
+    }
+    return false;
+  }
+  async finish(_t: string, rows: CustomerRow[]) {
+    if (this.state !== "rating") return false;
     this.posts = rows.slice(0, 5);
     this.state = rows.length > 0 ? "ready" : "none";
     this.handle = null;
     return true;
   }
   async fail() {
-    if (this.state !== "starting" && this.state !== "searching") return false;
+    if (this.state !== "starting" && this.state !== "searching" && this.state !== "rating")
+      return false;
     this.state = "failed";
     this.handle = null;
     return true;
@@ -70,7 +94,9 @@ const post = (i: number): SearchPost => ({
   postedAt: new Date("2026-12-10T08:00:00Z"),
 });
 
+let clockNow = NOW;
 function deps(over: Partial<CustomerDeps> = {}, store = new FakeStore()) {
+  clockNow = NOW;
   const search = {
     start: vi.fn<(terms: string[], now: Date) => Promise<string | null>>(async () => "snap-1"),
     poll: vi.fn(
@@ -92,7 +118,7 @@ function deps(over: Partial<CustomerDeps> = {}, store = new FakeStore()) {
     store,
     search,
     rate,
-    clock: { now: () => NOW },
+    clock: { now: () => clockNow },
     dailyLimit: 40,
     ...over,
   };
@@ -140,31 +166,66 @@ describe("beginCustomerSearch", () => {
     expect(store.state).toBe("failed");
   });
 
+  it("says what happened: started, already, limit or failed", async () => {
+    const a = deps();
+    expect(await beginCustomerSearch(a.d, row)).toBe("started");
+    expect(await beginCustomerSearch(a.d, row)).toBe("already");
+    expect(await beginCustomerSearch(deps({}, new FakeStore(true)).d, row)).toBe("limit");
+    expect(await beginCustomerSearch(deps({ enabled: () => false }).d, row)).toBe("off");
+    const b = deps();
+    b.search.start.mockResolvedValueOnce(null);
+    expect(await beginCustomerSearch(b.d, row)).toBe("failed");
+  });
+
   it("marks it failed, and does not throw, when the vendor call throws", async () => {
     const { d, store, search } = deps();
     search.start.mockRejectedValueOnce(new Error("boom"));
-    await expect(beginCustomerSearch(d, row)).resolves.toBeUndefined();
+    await expect(beginCustomerSearch(d, row)).resolves.toBe("failed");
     expect(store.state).toBe("failed");
   });
 });
 
 describe("customersView", () => {
+  const later = (seconds: number) => {
+    clockNow = new Date(NOW.getTime() + seconds * 1000);
+  };
+
   it("is off when the feature is off", async () => {
     const { d } = deps({ enabled: () => false });
     expect(await customersView(d, row)).toEqual({ kind: "off" });
   });
 
-  it("says searching before the search has been reserved, and while the vendor works", async () => {
-    const { d, search } = deps();
+  it("starts the search itself on a first visit, and says searching while the vendor works", async () => {
+    const { d, store, search } = deps();
     expect((await customersView(d, row)).kind).toBe("searching");
-    await beginCustomerSearch(d, row);
+    expect(store.state).toBe("searching");
+    expect(search.start).toHaveBeenCalledTimes(1);
+    later(20);
     expect((await customersView(d, row)).kind).toBe("searching");
     expect(search.poll).toHaveBeenCalledTimes(1);
+  });
+
+  it("says busy, never a spinner, when today's searches are spent, and starts nothing", async () => {
+    const { d, search } = deps({}, new FakeStore(true));
+    expect(await customersView(d, row)).toEqual({ kind: "busy" });
+    expect(search.start).not.toHaveBeenCalled();
+  });
+
+  it("asks the vendor at most once every ten seconds, however many views arrive", async () => {
+    const { d, search } = deps();
+    await beginCustomerSearch(d, row);
+    later(20);
+    await Promise.all(Array.from({ length: 8 }, () => customersView(d, row)));
+    expect(search.poll).toHaveBeenCalledTimes(1);
+    later(35);
+    await customersView(d, row);
+    expect(search.poll).toHaveBeenCalledTimes(2);
   });
 
   it("rates the posts when they arrive, keeps the best five, and says ready", async () => {
     const { d, store, search, rate } = deps();
     await beginCustomerSearch(d, row);
+    later(20);
     search.poll.mockResolvedValueOnce({
       kind: "done",
       posts: Array.from({ length: 9 }, (_, i) => post(i)),
@@ -182,9 +243,22 @@ describe("customersView", () => {
     expect(JSON.stringify(rate.mock.calls[0]![1])).not.toContain("reddit.com");
   });
 
+  it("pays for the rating once when many views find the search done at the same moment", async () => {
+    const { d, search, rate } = deps();
+    await beginCustomerSearch(d, row);
+    later(20);
+    search.poll.mockResolvedValue({ kind: "done", posts: [post(1), post(2), post(3)] });
+    const views = await Promise.all(Array.from({ length: 6 }, () => customersView(d, row)));
+    expect(rate).toHaveBeenCalledTimes(1);
+    expect(views.filter((v) => v.kind === "ready").length).toBeGreaterThanOrEqual(1);
+    // The views that lost the claim wait; none of them errors or fails the search.
+    expect(views.every((v) => v.kind === "ready" || v.kind === "searching")).toBe(true);
+  });
+
   it("is served from the store once ready, with no more vendor or model calls", async () => {
     const { d, search, rate } = deps();
     await beginCustomerSearch(d, row);
+    later(20);
     search.poll.mockResolvedValueOnce({ kind: "done", posts: [post(1), post(2)] });
     await customersView(d, row);
     await customersView(d, row);
@@ -195,6 +269,7 @@ describe("customersView", () => {
   it("says none when no post is a good fit, and failed when the vendor fails", async () => {
     const a = deps();
     await beginCustomerSearch(a.d, row);
+    later(20);
     a.search.poll.mockResolvedValueOnce({ kind: "done", posts: [post(1)] });
     a.rate.mockResolvedValueOnce([
       { id: "p1", relevance: 20, category: "not_relevant", reason: "No." },
@@ -203,25 +278,50 @@ describe("customersView", () => {
 
     const b = deps();
     await beginCustomerSearch(b.d, row);
+    later(20);
     b.search.poll.mockResolvedValueOnce({ kind: "failed" });
     expect((await customersView(b.d, row)).kind).toBe("failed");
   });
 
   it("gives up on a search that has run for 45 minutes", async () => {
-    const { d, store } = deps({ clock: { now: () => new Date(NOW.getTime() + 46 * 60_000) } });
+    const { d, store } = deps();
     store.state = "searching";
     store.handle = "snap-1";
     store.startedAt = NOW;
+    later(46 * 60);
     expect((await customersView(d, row)).kind).toBe("failed");
     expect(store.state).toBe("failed");
   });
 
-  it("falls back to failed, not an error page, when rating throws", async () => {
-    const { d, search, rate } = deps();
-    await beginCustomerSearch(d, row);
-    search.poll.mockResolvedValueOnce({ kind: "done", posts: [post(1)] });
-    rate.mockRejectedValueOnce(new Error("model down"));
+  it("fails a search stuck in starting for five minutes, so no one waits for ever", async () => {
+    const { d, store } = deps();
+    store.state = "starting";
+    store.startedAt = NOW;
+    later(60);
+    expect((await customersView(d, row)).kind).toBe("searching");
+    later(6 * 60);
     expect((await customersView(d, row)).kind).toBe("failed");
+    expect(store.state).toBe("failed");
+  });
+
+  it("keeps a paid search alive through a hiccup: a throwing vendor check or model is retried", async () => {
+    const { d, store, search, rate } = deps();
+    await beginCustomerSearch(d, row);
+    later(20);
+    search.poll.mockRejectedValueOnce(new Error("network"));
+    expect((await customersView(d, row)).kind).toBe("searching");
+    expect(store.state).toBe("searching");
+
+    later(40);
+    search.poll.mockResolvedValue({ kind: "done", posts: [post(1)] });
+    rate.mockRejectedValueOnce(new Error("model down"));
+    expect((await customersView(d, row)).kind).toBe("searching");
+    expect(store.state).toBe("rating");
+    // While the lease is held, other views wait; after it, one takes over and finishes.
+    later(60);
+    expect((await customersView(d, row)).kind).toBe("searching");
+    later(240);
+    expect((await customersView(d, row)).kind).toBe("ready");
   });
 });
 

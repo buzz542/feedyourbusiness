@@ -1,5 +1,6 @@
 import "server-only";
 import { createSourceFetch } from "@/server/net/source-fetch";
+import { authorHasher, type AuthorHasher } from "@/server/privacy/author-hash";
 import { rateForAudit } from "@/server/classify/classifier";
 import { createLlmFromEnv } from "@/server/llm";
 import { SOURCE_USER_AGENT } from "@/server/pipeline/config";
@@ -8,7 +9,7 @@ import { isEnabled } from "@/sources/registry";
 import { reddit } from "@/sources/reddit";
 import type { CollectContext, CollectedPost } from "@/sources/types";
 import { auditEnabled, customersDailyLimit, customersEnabled } from "./config";
-import type { CustomerDeps, Rated, RedditSearch, SearchPost } from "./customers";
+import type { CustomerDeps, CustomerStore, Rated, RedditSearch, SearchPost } from "./customers";
 import { createSupabaseCustomerStore } from "./supabase-customers";
 
 /**
@@ -49,6 +50,35 @@ export function toSearchPosts(posts: readonly CollectedPost[]): SearchPost[] {
   }));
 }
 
+/** Which of these author hashes asked us to remove their posts (the suppression list). */
+export type SuppressedLookup = (hashes: string[]) => Promise<Set<string>>;
+
+/**
+ * Every write path respects the suppression list (docs/PLAN.md section 2): a post whose author asked
+ * for removal is dropped before it is rated or kept. Fails closed: if the author cannot be hashed
+ * or the list cannot be read, this throws and nothing is shown.
+ */
+export async function dropSuppressed(
+  posts: readonly CollectedPost[],
+  hash: AuthorHasher,
+  suppressed: SuppressedLookup,
+): Promise<CollectedPost[]> {
+  if (posts.length === 0) return [];
+  const hashed = posts.map((p) => ({ post: p, hash: hash("reddit", p.authorKey) }));
+  const blocked = await suppressed([...new Set(hashed.map((h) => h.hash))]);
+  return hashed.filter((h) => !blocked.has(h.hash)).map((h) => h.post);
+}
+
+const suppressedFromDatabase: SuppressedLookup = async (hashes) => {
+  const found = await createSupabaseAdminClient()
+    .from("suppression")
+    .select("author_hash")
+    .eq("source", "reddit")
+    .in("author_hash", hashes);
+  if (found.error) throw new Error("SuppressionReadError");
+  return new Set((found.data ?? []).map((r) => r.author_hash));
+};
+
 const search: RedditSearch = {
   async start(terms, now) {
     const run = await reddit.start(context(now, terms));
@@ -60,7 +90,8 @@ const search: RedditSearch = {
       : ({ kind: "failed", errorClass: "NoPoll" } as const);
     if (run.kind === "pending") return { kind: "pending" };
     if (run.kind === "failed") return { kind: "failed" };
-    return { kind: "done", posts: toSearchPosts(run.posts) };
+    const allowed = await dropSuppressed(run.posts, authorHasher(), suppressedFromDatabase);
+    return { kind: "done", posts: toSearchPosts(allowed) };
   },
 };
 
@@ -92,6 +123,20 @@ async function rate(
   }));
 }
 
+function lazyStore(): CustomerStore {
+  let real: CustomerStore | null = null;
+  const get = () => (real ??= createSupabaseCustomerStore(createSupabaseAdminClient()));
+  return {
+    load: (...a) => get().load(...a),
+    reserve: (...a) => get().reserve(...a),
+    setHandle: (...a) => get().setHandle(...a),
+    claimPoll: (...a) => get().claimPoll(...a),
+    claimRating: (...a) => get().claimRating(...a),
+    finish: (...a) => get().finish(...a),
+    fail: (...a) => get().fail(...a),
+  };
+}
+
 /** Everything the feature needs, or null while it is off (switch, Reddit, the vendor or a key). */
 export function createCustomerDeps(): CustomerDeps {
   return {
@@ -100,7 +145,8 @@ export function createCustomerDeps(): CustomerDeps {
       customersEnabled() &&
       Boolean(process.env.ANTHROPIC_API_KEY) &&
       isEnabled(reddit),
-    store: createSupabaseCustomerStore(createSupabaseAdminClient()),
+    // Built on first use, so a page view with the feature off never makes a database client.
+    store: lazyStore(),
     search,
     rate,
     clock: { now: () => new Date() },

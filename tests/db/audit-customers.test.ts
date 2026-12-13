@@ -71,6 +71,28 @@ const setHandle = (token: string, handle = "h1") =>
       handle,
     ]),
   ).then((x) => x.r);
+const claimPoll = (token: string, now = NOW, every = 10) =>
+  asService(() =>
+    one<{ r: boolean }>("select public.claim_ai_audit_customers_poll($1, $2, $3) as r", [
+      token,
+      now,
+      every,
+    ]),
+  ).then((x) => x.r);
+const claimRating = (token: string, now = NOW, lease = 180) =>
+  asService(() =>
+    one<{ r: boolean }>("select public.claim_ai_audit_customers_rating($1, $2, $3) as r", [
+      token,
+      now,
+      lease,
+    ]),
+  ).then((x) => x.r);
+/** Reserve, hand over the vendor's handle and win the rating claim: ready to finish. */
+async function rated(token: string) {
+  await reserve(token);
+  await setHandle(token);
+  await claimRating(token);
+}
 const rows = (k: number) =>
   JSON.stringify(
     Array.from({ length: k }, (_, i) => ({
@@ -157,8 +179,7 @@ describe("the handle, the finish and the posts kept", () => {
 
   it("keeps at most five posts, with no author, and finishes once", async () => {
     const t = await doneAudit();
-    await reserve(t);
-    await setHandle(t);
+    await rated(t);
     expect(await finish(t, rows(7))).toBe(true);
     expect((await state(t)).customers_state).toBe("ready");
     expect((await state(t)).customers_handle).toBeNull();
@@ -178,8 +199,7 @@ describe("the handle, the finish and the posts kept", () => {
 
   it("says none when nothing fit, and failed when the search failed", async () => {
     const t = await doneAudit();
-    await reserve(t);
-    await setHandle(t);
+    await rated(t);
     expect(await finish(t, "[]")).toBe(true);
     expect((await state(t)).customers_state).toBe("none");
 
@@ -198,8 +218,7 @@ describe("the handle, the finish and the posts kept", () => {
 
   it("refuses an excerpt over 280 characters and a post with no link", async () => {
     const t = await doneAudit();
-    await reserve(t);
-    await setHandle(t);
+    await rated(t);
     const long = JSON.stringify([
       {
         url: "https://www.reddit.com/r/x/comments/a/b/",
@@ -216,8 +235,7 @@ describe("the handle, the finish and the posts kept", () => {
 describe("who can read them and how long they stay", () => {
   it("shows anon and signed-in users nothing", async () => {
     const t = await doneAudit();
-    await reserve(t);
-    await setHandle(t);
+    await rated(t);
     await finish(t, rows(3));
     const seen = await asAnon(() =>
       db.query("select * from public.ai_audit_customers").catch(() => ({ rows: [] as unknown[] })),
@@ -227,8 +245,7 @@ describe("who can read them and how long they stay", () => {
 
   it("deletes the posts 7 days after they are made, before the audit itself goes", async () => {
     const t = await doneAudit();
-    await reserve(t);
-    await setHandle(t);
+    await rated(t);
     await finish(t, rows(2));
     await asService(() => db.query("select public.purge_ai_audits($1)", [LATER]));
     const left = await one<{ c: number }>(
@@ -237,5 +254,54 @@ describe("who can read them and how long they stay", () => {
     );
     expect(left.c).toBe(0);
     expect((await state(t)).customers_state).toBe("ready");
+  });
+});
+
+describe("the poll throttle and the rating claim (code review, 13 Dec 2026)", () => {
+  it("lets one page view in ten ask the vendor, and only while searching", async () => {
+    const t = await doneAudit();
+    expect(await claimPoll(t)).toBe(false);
+    await reserve(t);
+    expect(await claimPoll(t)).toBe(false);
+    await setHandle(t);
+    expect(await claimPoll(t, NOW)).toBe(true);
+    expect(await claimPoll(t, "2026-12-13T12:00:05Z")).toBe(false);
+    expect(await claimPoll(t, "2026-12-13T12:00:11Z")).toBe(true);
+  });
+
+  it("gives the rating to one view only, and lets another take over after the lease", async () => {
+    const t = await doneAudit();
+    await reserve(t);
+    await setHandle(t);
+    expect(await claimRating(t, NOW)).toBe(true);
+    expect((await state(t)).customers_state).toBe("rating");
+    expect(await claimRating(t, "2026-12-13T12:01:00Z")).toBe(false);
+    expect(await claimRating(t, "2026-12-13T12:03:01Z")).toBe(true);
+  });
+
+  it("will not finish a search nobody has claimed for rating, and lets a rating fail", async () => {
+    const t = await doneAudit();
+    await reserve(t);
+    await setHandle(t);
+    expect(await finish(t, rows(2))).toBe(false);
+    await claimRating(t);
+    expect(
+      (
+        await asService(() =>
+          one<{ r: boolean }>("select public.fail_ai_audit_customers($1) as r", [t]),
+        )
+      ).r,
+    ).toBe(true);
+    expect(await claimRating(t, "2026-12-13T13:00:00Z")).toBe(false);
+  });
+
+  it("takes only the service role", async () => {
+    const t = await doneAudit();
+    await expect(
+      asAnon(() => one("select public.claim_ai_audit_customers_rating($1, $2, 60)", [t, NOW])),
+    ).rejects.toThrow();
+    await expect(
+      asAnon(() => one("select public.claim_ai_audit_customers_poll($1, $2, 10)", [t, NOW])),
+    ).rejects.toThrow();
   });
 });

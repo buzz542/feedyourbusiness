@@ -2,7 +2,8 @@
 -- Reddit posts that fit the visitor's product, before any sign-up.
 --
 --   1. ai_audits gets the state of that search: starting (a place reserved), searching (the vendor
---      has the job), ready, none (nothing fit) or failed. The vendor's job handle is kept only while
+--      has the job), rating (one page view holds a short lease to rate the posts), ready, none
+--      (nothing fit) or failed. The vendor's job handle is kept only while
 --      it searches.
 --   2. ai_audit_customers: the five best posts. A link, the community, an excerpt of at most 280
 --      characters, a time and our own one-line reason. No author, no handle, no hash. Server only,
@@ -14,10 +15,13 @@
 
 alter table public.ai_audits
   add column customers_state text
-    check (customers_state in ('starting', 'searching', 'ready', 'none', 'failed')),
+    check (customers_state in ('starting', 'searching', 'rating', 'ready', 'none', 'failed')),
   add column customers_handle text
     check (customers_handle is null or char_length(customers_handle) <= 1000),
-  add column customers_started_at timestamptz;
+  add column customers_started_at timestamptz,
+  -- The last vendor check or rating claim: a short lease, so parallel page views cannot all poll
+  -- the vendor or all pay for the rating.
+  add column customers_checked_at timestamptz;
 
 create table public.ai_audit_customers (
   id uuid primary key default gen_random_uuid(),
@@ -97,7 +101,52 @@ begin
 end;
 $$;
 
--- searching to ready or none, once: keeps the best five posts and drops the handle. False when the
+-- A page view may ask the vendor about a search at most once every p_every_seconds: true for the one
+-- view that gets to.
+create function public.claim_ai_audit_customers_poll(
+  p_token text, p_now timestamptz, p_every_seconds integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_id uuid;
+begin
+  update public.ai_audits
+     set customers_checked_at = p_now
+   where token = p_token and customers_state = 'searching'
+     and (customers_checked_at is null
+          or customers_checked_at <= p_now - make_interval(secs => p_every_seconds))
+  returning id into v_id;
+  return v_id is not null;
+end;
+$$;
+
+-- searching to rating: the one page view that pays to rate the posts. A lease: a view that dies
+-- mid-rating loses it after p_lease_seconds and another may take over. True for the winner only.
+create function public.claim_ai_audit_customers_rating(
+  p_token text, p_now timestamptz, p_lease_seconds integer
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_id uuid;
+begin
+  update public.ai_audits
+     set customers_state = 'rating', customers_checked_at = p_now
+   where token = p_token
+     and (customers_state = 'searching'
+          or (customers_state = 'rating'
+              and customers_checked_at <= p_now - make_interval(secs => p_lease_seconds)))
+  returning id into v_id;
+  return v_id is not null;
+end;
+$$;
+
+-- rating to ready or none, once: keeps the best five posts and drops the handle. False when the
 -- search is not in that state (another page view finished it first).
 create function public.finish_ai_audit_customers(p_token text, p_rows jsonb, p_now timestamptz)
 returns boolean
@@ -114,7 +163,7 @@ begin
     raise exception 'finish_ai_audit_customers needs an array' using errcode = '22023';
   end if;
   select * into v_audit from public.ai_audits where token = p_token for update;
-  if not found or v_audit.customers_state is distinct from 'searching' then return false; end if;
+  if not found or v_audit.customers_state is distinct from 'rating' then return false; end if;
   for v_row in select * from jsonb_array_elements(p_rows) loop
     exit when v_pos >= 5;
     v_pos := v_pos + 1;
@@ -133,7 +182,7 @@ begin
 end;
 $$;
 
--- starting or searching to failed, once.
+-- starting, searching or rating to failed, once.
 create function public.fail_ai_audit_customers(p_token text)
 returns boolean
 language plpgsql
@@ -144,7 +193,7 @@ declare v_id uuid;
 begin
   update public.ai_audits
      set customers_state = 'failed', customers_handle = null
-   where token = p_token and customers_state in ('starting', 'searching')
+   where token = p_token and customers_state in ('starting', 'searching', 'rating')
   returning id into v_id;
   return v_id is not null;
 end;
@@ -154,12 +203,20 @@ revoke all on function public.reserve_ai_audit_customers(text, timestamptz, inte
   from public, anon, authenticated;
 revoke all on function public.set_ai_audit_customers_handle(text, text)
   from public, anon, authenticated;
+revoke all on function public.claim_ai_audit_customers_poll(text, timestamptz, integer)
+  from public, anon, authenticated;
+revoke all on function public.claim_ai_audit_customers_rating(text, timestamptz, integer)
+  from public, anon, authenticated;
 revoke all on function public.finish_ai_audit_customers(text, jsonb, timestamptz)
   from public, anon, authenticated;
 revoke all on function public.fail_ai_audit_customers(text) from public, anon, authenticated;
 grant execute on function public.reserve_ai_audit_customers(text, timestamptz, integer)
   to service_role;
 grant execute on function public.set_ai_audit_customers_handle(text, text) to service_role;
+grant execute on function public.claim_ai_audit_customers_poll(text, timestamptz, integer)
+  to service_role;
+grant execute on function public.claim_ai_audit_customers_rating(text, timestamptz, integer)
+  to service_role;
 grant execute on function public.finish_ai_audit_customers(text, jsonb, timestamptz)
   to service_role;
 grant execute on function public.fail_ai_audit_customers(text) to service_role;

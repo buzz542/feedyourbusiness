@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { after } from "next/server";
 import { redirect } from "next/navigation";
-import { beginCustomerSearch, customersView } from "@/server/audit/customers";
+import { customersView } from "@/server/audit/customers";
 import { createCustomerDeps } from "@/server/audit/customers-wiring";
 import { loadAudit } from "@/server/audit/service";
 import { auditStore } from "@/server/audit/wiring";
@@ -26,7 +25,8 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const { token } = await params;
   const row = await loadAudit(auditStore(), token, new Date());
   if (!row) return <AuditMissing />;
-  if (row.status !== "done" || !row.result) redirect(`/ai-audit/${token}`);
+  // Only a finished, unclaimed audit: a claimed one is in an account, and never starts a paid search.
+  if (row.status !== "done" || !row.result || row.claimedAt) redirect(`/ai-audit/${token}`);
   const deps = createCustomerDeps();
   // The step is off (switch, Reddit or a key): back to the report, which has no Next button.
   if (!deps.enabled()) redirect(`/ai-audit/${token}`);
@@ -36,8 +36,8 @@ export default async function Page({ params }: { params: Promise<{ token: string
     domain: row.domain,
     questions: row.questions,
   };
-  // Idempotent: normally the report page started it already. A direct visit starts it here.
-  after(() => beginCustomerSearch(deps, audit));
+  // The view starts the search itself when the report page has not (a direct visit), under the
+  // same daily limit, and says "busy" when today's are spent.
   const view = await customersView(deps, audit);
   return (
     <CustomersStep

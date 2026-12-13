@@ -192,6 +192,7 @@ export type Database = {
           brand: string | null
           claimed_at: string | null
           created_at: string
+          customers_checked_at: string | null
           customers_handle: string | null
           customers_started_at: string | null
           customers_state: string | null
@@ -212,6 +213,7 @@ export type Database = {
           brand?: string | null
           claimed_at?: string | null
           created_at?: string
+          customers_checked_at?: string | null
           customers_handle?: string | null
           customers_started_at?: string | null
           customers_state?: string | null
@@ -232,6 +234,7 @@ export type Database = {
           brand?: string | null
           claimed_at?: string | null
           created_at?: string
+          customers_checked_at?: string | null
           customers_handle?: string | null
           customers_started_at?: string | null
           customers_state?: string | null
@@ -1411,6 +1414,14 @@ export type Database = {
           p_url: string
         }
         Returns: { status: string; token: string | null }[]
+      }
+      claim_ai_audit_customers_poll: {
+        Args: { p_every_seconds: number; p_now: string; p_token: string }
+        Returns: boolean
+      }
+      claim_ai_audit_customers_rating: {
+        Args: { p_lease_seconds: number; p_now: string; p_token: string }
+        Returns: boolean
       }
       reserve_ai_audit_customers: {
         Args: { p_daily_limit: number; p_now: string; p_token: string }

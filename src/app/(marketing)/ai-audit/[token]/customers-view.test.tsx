@@ -54,6 +54,20 @@ describe("CustomersStep", () => {
     expect(text(render({ kind: "failed" }))).toContain("We could not search Reddit just now.");
   });
 
+  it("says plainly that today's searches are spent, and offers the trial", () => {
+    const html = render({ kind: "busy" });
+    expect(text(html)).toContain("are used up");
+    expect(html).not.toContain('role="status"');
+    expect(html).toContain("Start 3-day free trial");
+  });
+
+  it("never calls the trial a free account, and promises nothing daily", () => {
+    for (const kind of ["none", "ready", "searching", "failed", "busy"] as const) {
+      const t = text(render(kind === "ready" ? { kind, posts } : { kind }));
+      expect(t).not.toMatch(/free account|checks it for you/i);
+    }
+  });
+
   it("offers the trial with its full price after the posts, and a way back to the report", () => {
     const html = render({ kind: "ready", posts });
     expect(html.indexOf("data-customer=")).toBeLessThan(html.indexOf("Start 3-day free trial"));
