@@ -15,9 +15,8 @@ const answer = (parts: unknown): LlmReply => ({
 });
 
 const GOOD = {
-  help: "Send the first reminder 7 days after the due date and a firmer one at 14. Most clients pay after the first nudge.",
-  product_line:
-    "Full disclosure, I'm the founder of Ledgerly, which sends those reminders on a schedule.",
+  help: "Send the first reminder 7 days after the due date and a firmer one at 14.",
+  product_line: "I'm the founder of Ledgerly, which sends those reminders on a schedule.",
 };
 
 const card = (over: Partial<DraftCard> = {}): DraftCard => ({
@@ -170,9 +169,8 @@ describe("createReplyDrafter", () => {
   it("tries once more for different wording when a draft repeats a recent reply, then warns", async () => {
     const recent = [`${GOOD.help}\n\n${GOOD.product_line}`];
     const fresh = {
-      help: "Ask for a deposit up front from new clients. It filters out slow payers before any work starts.",
-      product_line:
-        "I'm the founder of Ledgerly, so I'm biased, but it handles the follow-ups too.",
+      help: "Ask new clients for a deposit up front. It filters out slow payers.",
+      product_line: "I'm the founder of Ledgerly, which handles the follow-ups too.",
     };
     const varied = setup([answer(GOOD), answer(fresh)], new FakeStore(card(), 0, recent));
     const ok = await varied.draft("pp-1");
@@ -265,7 +263,7 @@ describe("REPLY_SYSTEM", () => {
       "No links, URLs, addresses or domain names anywhere.",
       "Do not quote the post back",
       "Open differently from every line in recent_openings",
-      "Stay inside the character limits given for the platform.",
+      "Stay inside the character limits given for the platform, and 30 words at most in total.",
       "Never run a competitor down.",
       "posts it themselves",
     ])

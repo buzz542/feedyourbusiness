@@ -30,6 +30,14 @@ export const DRAFT_LIMITS: Readonly<
   reddit: { help: 200, productLine: 110, total: 312 },
 };
 
+/**
+ * The whole reply, help and product line together, is at most this many words (the founder, 13 Dec
+ * 2026: "30 words max short and concise way more will actually read it").
+ */
+export const MAX_DRAFT_WORDS = 30;
+
+export const wordCount = (text: string): number => text.trim().split(/\s+/).filter(Boolean).length;
+
 export interface DraftParts {
   help: string;
   product_line: string;
@@ -110,7 +118,12 @@ export function checkDraft(
   if (namesProduct(help, productName)) problems.push("product_before_help");
   if (hasLink(text, productName)) problems.push("link");
   if (posesAsCustomer(text)) problems.push("poses_as_customer");
-  if (help.length > limits.help || line.length > limits.productLine || text.length > limits.total)
+  if (
+    help.length > limits.help ||
+    line.length > limits.productLine ||
+    text.length > limits.total ||
+    wordCount(text) > MAX_DRAFT_WORDS
+  )
     problems.push("too_long");
   return problems;
 }

@@ -5,6 +5,7 @@ import {
   checkDraft,
   draftCap,
   DRAFT_LIMITS,
+  MAX_DRAFT_WORDS,
   hasDisclosure,
   hasLink,
   openingOf,
@@ -108,9 +109,8 @@ describe("posesAsCustomer", () => {
 
 describe("checkDraft", () => {
   const good = {
-    help: "Set a reminder for 7 days after the due date, then a firmer one at 14. Most clients pay after the first nudge.",
-    product_line:
-      "Full disclosure: I'm the founder of Ledgerly, which sends those reminders for you.",
+    help: "Send a reminder 7 days after the due date, then a firmer one at 14.",
+    product_line: "I'm the founder of Ledgerly, which sends those reminders for you.",
   };
 
   it("passes a draft that leads with help, discloses, has no link and fits the platform", () => {
@@ -136,6 +136,20 @@ describe("checkDraft", () => {
       ),
     ).toContain("poses_as_customer");
     expect(checkDraft({ ...good, help: "x".repeat(400) }, "x", NAME)).toContain("too_long");
+  });
+
+  it("refuses a reply over 30 words, on every platform (the founder, 13 Dec 2026)", () => {
+    const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
+    const line = "I built Acme, which tracks this.";
+    for (const platform of ["reddit", "x", "bluesky"] as const) {
+      expect(
+        checkDraft({ help: words(30 - 6), product_line: line }, platform, "Acme"),
+      ).not.toContain("too_long");
+      expect(checkDraft({ help: words(30 - 5), product_line: line }, platform, "Acme")).toContain(
+        "too_long",
+      );
+    }
+    expect(MAX_DRAFT_WORDS).toBe(30);
   });
 
   it("keeps the assembled reply within each platform's limit", () => {

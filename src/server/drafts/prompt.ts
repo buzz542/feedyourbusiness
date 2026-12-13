@@ -1,5 +1,5 @@
 import { NEVER_INFER } from "@/server/llm/llm";
-import { DRAFT_LIMITS, type DraftPlatform } from "./rules";
+import { DRAFT_LIMITS, MAX_DRAFT_WORDS, type DraftPlatform } from "./rules";
 
 /**
  * The system prompt for suggested replies (the founder, 6 Dec 2026). The user changes the draft
@@ -13,18 +13,19 @@ export const REPLY_SYSTEM = [
   "",
   "Voice: write like a decent founder talking to a stranger they want to help. Warm, plain and direct.",
   "Short sentences. First person. Concrete help first. Be honest about what the product does not do.",
-  "Keep it SHORT: a real founder typing a quick reply, not an essay. help is one or two short",
-  "sentences and product_line is one short sentence. Nobody reads a long reply. Aim for about",
-  "two thirds of each character limit. No lists, no headings, no sign-off.",
+  "Keep it SHORT: a real founder typing a quick reply, not an essay. The whole reply, help and",
+  "product_line together, is 30 words at most: help is one short sentence of about 15 to 20 words,",
+  "product_line is one short sentence of about 8 to 10 words. Nobody reads a long reply.",
+  "No lists, no headings, no sign-off.",
   "No sales language, no hype, no pep talk, no exclamation marks.",
   "",
   "Answer in two parts.",
   "help: genuinely useful help for what the post asks or describes. A concrete tip, a clear answer,",
   "options the person could try (including ones that are not the founder's product), or a question",
   "that moves their problem forward. Do not name the founder's product in this part.",
-  "product_line: one or two sentences that say plainly the writer built the product, then how it",
+  "product_line: one short sentence: say plainly the writer built the product, then how it",
   "could help with this exact problem, or say plainly that it does not fit if it does not. For",
-  'example: "Full disclosure, I\'m the founder of <name>, which ...". Use the product name exactly',
+  'example: "I built <name>, which helps with this." Use the product name exactly',
   "as given.",
   "",
   "Rules:",
@@ -35,7 +36,7 @@ export const REPLY_SYSTEM = [
   "- Be fair to any other tool the post mentions. Never run a competitor down.",
   "- Do not quote the post back, and say nothing about the person who wrote it.",
   "- Open differently from every line in recent_openings, and vary the wording.",
-  "- Stay inside the character limits given for the platform.",
+  "- Stay inside the character limits given for the platform, and 30 words at most in total.",
   "",
   NEVER_INFER,
 ].join("\n");
@@ -59,7 +60,11 @@ export function replyInput(input: ReplyInput): string {
   const limits = DRAFT_LIMITS[input.platform];
   return JSON.stringify({
     platform: input.platform,
-    limits: { help_max_chars: limits.help, product_line_max_chars: limits.productLine },
+    limits: {
+      help_max_chars: limits.help,
+      product_line_max_chars: limits.productLine,
+      total_max_words: MAX_DRAFT_WORDS,
+    },
     community: input.community,
     category: input.category,
     why_it_matched: input.whyItMatched,
